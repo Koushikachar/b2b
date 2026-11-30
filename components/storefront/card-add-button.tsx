@@ -5,8 +5,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Clock01Icon,
   Delete02Icon,
-  MinusSignIcon,
-  PlusSignIcon,
   ShoppingCart01Icon,
 } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
@@ -114,16 +112,18 @@ export function CardAddButton({
  * − qty + for a product already in the cart. Updates instantly and syncs in
  * the background; a failed save puts the old quantity back.
  */
-function CartStepper({
+export function CartStepper({
   productId,
   line,
   min,
-  compact,
+  compact = false,
+  className,
 }: {
   productId: string;
   line: CartLine;
   min: number;
-  compact: boolean;
+  compact?: boolean;
+  className?: string;
 }) {
   const [pending, startTransition] = useTransition();
   const atMin = line.quantity <= min;
@@ -147,29 +147,33 @@ function CartStepper({
       }
     });
 
+  // Same look as the product page quantity box: white, grey border, plain − / +.
   const button = cn(
-    "flex h-full items-center justify-center text-primary transition-colors hover:bg-primary/10 disabled:opacity-50",
+    "flex h-full items-center justify-center text-lg font-semibold text-foreground/70 transition-colors hover:text-foreground disabled:opacity-40",
     compact ? "w-8" : "w-10",
   );
   return (
     <div
+      role="group"
+      aria-label="Quantity in cart"
       className={cn(
-        "flex items-center overflow-hidden rounded-md border border-primary bg-primary/5",
+        "flex items-center rounded-md border border-input bg-card",
         compact ? "h-8 shrink-0" : "h-9 w-full justify-between",
+        className,
       )}
     >
       <button
         type="button"
-        className={cn(button, atMin && "text-destructive hover:bg-destructive/10")}
+        className={cn(button, atMin && "text-destructive hover:text-destructive")}
         onClick={() => change(atMin ? 0 : line.quantity - 1)}
         disabled={pending}
         aria-label={atMin ? "Remove from cart" : "Decrease quantity"}
       >
-        <HugeiconsIcon icon={atMin ? Delete02Icon : MinusSignIcon} strokeWidth={2} className="size-4" />
+        {atMin ? <HugeiconsIcon icon={Delete02Icon} strokeWidth={2} className="size-4" /> : "−"}
       </button>
       <span
         aria-live="polite"
-        className={cn("text-center font-bold text-primary tabular-nums", compact ? "min-w-6 text-xs" : "flex-1 text-sm")}
+        className={cn("text-center font-bold text-foreground tabular-nums", compact ? "min-w-6 text-xs" : "flex-1 text-sm")}
       >
         {pending ? <Spinner className="mx-auto size-4" /> : line.quantity}
       </span>
@@ -180,7 +184,7 @@ function CartStepper({
         disabled={pending}
         aria-label="Increase quantity"
       >
-        <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} className="size-4" />
+        +
       </button>
     </div>
   );

@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { ViewToggle, useProductView } from "@/components/storefront/view-toggle";
 import {
   deleteProduct,
   deleteProducts,
@@ -286,6 +287,7 @@ export function ProductTable({
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkPending, startBulk] = useTransition();
   const router = useRouter();
+  const [view, setView] = useProductView("supplier-products", "list");
 
   const visibleIds = products.map((p) => p.id);
   const allChecked =
@@ -356,6 +358,64 @@ export function ProductTable({
           ) : null}
         </div>
       ) : null}
+      <div className="flex items-center justify-end gap-2 border-b border-border px-4 py-2">
+        <ViewToggle view={view} onChange={setView} />
+      </div>
+      {view === "grid" ? (
+        <ul className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {products.map((p) => (
+            <li
+              key={p.id}
+              data-state={selected.includes(p.id) ? "selected" : undefined}
+              className="flex flex-col overflow-hidden rounded-lg border border-border bg-card data-[state=selected]:ring-2 data-[state=selected]:ring-primary"
+            >
+              <div className="relative aspect-square bg-muted">
+                {p.cover ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img loading="lazy" decoding="async" src={p.cover} alt="" className="h-full w-full object-cover" />
+                ) : null}
+                <span className="absolute top-2 left-2 rounded-sm bg-card/90 p-1">
+                  <Checkbox
+                    checked={selected.includes(p.id)}
+                    onCheckedChange={() => toggleOne(p.id)}
+                    aria-label={`Select ${p.title}`}
+                  />
+                </span>
+                <span className="absolute top-1.5 right-1.5 rounded-md bg-card/90">
+                  <ProductRowMenu
+                    productId={p.id}
+                    title={p.title}
+                    status={p.status}
+                    isHidden={p.is_hidden}
+                    verified={verified}
+                    baseHref={baseHref}
+                  />
+                </span>
+              </div>
+              <div className="flex flex-1 flex-col gap-1.5 p-2.5">
+                <Link href={`${baseHref}/${p.id}/edit`} className="line-clamp-2 text-sm font-medium hover:underline">
+                  {p.title}
+                </Link>
+                <p className="text-sm">
+                  <span className="font-medium tabular-nums">₹{p.price.toLocaleString("en-IN")}</span>
+                  <span className="text-muted-foreground"> / {p.unit}</span>
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <StatusBadge status="product" value={p.status} />
+                  {p.is_hidden ? (
+                    <Badge variant="outline" className="text-muted-foreground">
+                      Hidden
+                    </Badge>
+                  ) : null}
+                </div>
+                <div className="mt-auto pt-1">
+                  <StockToggle productId={p.id} title={p.title} inStock={p.inStock} />
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
       <Table>
         <TableHeader>
           <TableRow>
@@ -456,6 +516,7 @@ export function ProductTable({
           ))}
         </TableBody>
       </Table>
+      )}
 
       <AlertDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
         <AlertDialogContent size="default">

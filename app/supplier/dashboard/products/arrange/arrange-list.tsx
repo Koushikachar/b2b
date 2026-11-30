@@ -6,6 +6,8 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import {
   Add01Icon,
   ArrowDown01Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
   ArrowUp01Icon,
   Cancel01Icon,
   Delete02Icon,
@@ -19,6 +21,7 @@ import { toast } from "@/components/ui/toast"
 import { cn } from "@/lib/utils"
 import type { ArrangeResult, ShowcaseCandidate } from "@/lib/supplier/arrange-actions"
 import { ShowcaseAdder } from "./showcase-adder"
+import { ViewToggle, useProductView } from "@/components/storefront/view-toggle"
 
 export type ArrangeItem = { id: string; label: string; imageUrl?: string | null }
 
@@ -58,6 +61,9 @@ export function ArrangeList({
   const [filter, setFilter] = useState("")
   const [adding, setAdding] = useState(false)
   const [removingId, setRemovingId] = useState<string | null>(null)
+  const [view, setView] = useProductView(`arrange-${id}`, "list")
+  // Grid only for product lists (they have photos); categories stay a list.
+  const grid = Boolean(manage) && view === "grid"
   const dragStart = useRef<{ y: number; moved: boolean } | null>(null)
   // Scopes drop targets to this list (a page has several).
   const listId = useId()
@@ -133,6 +139,7 @@ export function ArrangeList({
           <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
         </div>
         <div className="flex gap-2">
+          {manage ? <ViewToggle view={view} onChange={setView} /> : null}
           {manage ? (
             <Button size="sm" variant={adding ? "secondary" : "outline"} onClick={() => setAdding((open) => !open)}>
               <HugeiconsIcon icon={adding ? Cancel01Icon : Add01Icon} strokeWidth={2} />
@@ -176,32 +183,25 @@ export function ArrangeList({
       ) : shown.length === 0 ? (
         <p className="p-4 text-sm text-muted-foreground">Nothing here matches “{filter}”.</p>
       ) : (
-        <ol data-list={listId} className="divide-y divide-border">
+        <ol
+          data-list={listId}
+          className={grid ? "grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4" : "divide-y divide-border"}
+        >
           {shown.map((item) => {
             const index = items.indexOf(item)
-            return (
-            <li
-              key={item.id}
-              data-item-id={item.id}
-              onPointerDown={term ? undefined : (e) => onPointerDown(e, item.id)}
-              onPointerMove={onPointerMove}
-              onPointerUp={endDrag}
-              onPointerCancel={endDrag}
-              className={cn(
-                "flex items-center gap-2 px-2 py-2 select-none sm:gap-3 sm:px-4",
-                !term && "[@media(pointer:fine)]:cursor-grab",
-                dragId === item.id && "relative z-10 bg-brand-50 shadow-md ring-1 ring-primary/40 [@media(pointer:fine)]:cursor-grabbing",
-              )}
-            >
-              {term ? null : (
-                <span
-                  data-grip
-                  aria-hidden
-                  className="flex size-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted active:cursor-grabbing"
-                >
-                  <HugeiconsIcon icon={DragDropVerticalIcon} strokeWidth={2} className="size-5" />
-                </span>
-              )}
+            const grip = term ? null : (
+              <span
+                data-grip
+                aria-hidden
+                className={cn(
+                  "flex size-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted active:cursor-grabbing",
+                  grid && "absolute top-1.5 left-1.5 z-10 bg-card/90",
+                )}
+              >
+                <HugeiconsIcon icon={DragDropVerticalIcon} strokeWidth={2} className="size-5" />
+              </span>
+            )
+            const position = (
               <PositionInput
                 key={`${item.id}-${index}`}
                 position={index + 1}
@@ -210,38 +210,45 @@ export function ArrangeList({
                 disabled={pending}
                 onMove={(to) => moveTo(item.id, to - 1)}
               />
-              {item.imageUrl !== undefined ? (
-                <span className="relative size-10 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
+            )
+            const thumb =
+              item.imageUrl !== undefined ? (
+                <span
+                  className={cn(
+                    "relative shrink-0 overflow-hidden rounded-md border border-border bg-muted",
+                    grid ? "aspect-square w-full" : "size-10",
+                  )}
+                >
                   {item.imageUrl ? (
-                    <Image src={item.imageUrl} alt="" fill sizes="40px" draggable={false} className="object-cover" />
+                    <Image src={item.imageUrl} alt="" fill sizes={grid ? "200px" : "40px"} draggable={false} className="object-cover" />
                   ) : null}
                 </span>
-              ) : null}
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">{item.label}</span>
+              ) : null
+            const controls = (
               <span className="flex shrink-0 gap-1">
                 {term ? null : (
-                <>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="size-9"
-                  aria-label={`Move ${item.label} up`}
-                  disabled={index === 0 || pending}
-                  onClick={() => moveTo(item.id, index - 1)}
-                >
-                  <HugeiconsIcon icon={ArrowUp01Icon} strokeWidth={2} />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="size-9"
-                  aria-label={`Move ${item.label} down`}
-                  disabled={index === items.length - 1 || pending}
-                  onClick={() => moveTo(item.id, index + 1)}
-                >
-                  <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} />
-                </Button>
-                </>
+                  <>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="size-9"
+                      aria-label={`Move ${item.label} up`}
+                      disabled={index === 0 || pending}
+                      onClick={() => moveTo(item.id, index - 1)}
+                    >
+                      <HugeiconsIcon icon={grid ? ArrowLeft01Icon : ArrowUp01Icon} strokeWidth={2} />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="size-9"
+                      aria-label={`Move ${item.label} down`}
+                      disabled={index === items.length - 1 || pending}
+                      onClick={() => moveTo(item.id, index + 1)}
+                    >
+                      <HugeiconsIcon icon={grid ? ArrowRight01Icon : ArrowDown01Icon} strokeWidth={2} />
+                    </Button>
+                  </>
                 )}
                 {manage ? (
                   <Button
@@ -256,7 +263,44 @@ export function ArrangeList({
                   </Button>
                 ) : null}
               </span>
-            </li>
+            )
+            return (
+              <li
+                key={item.id}
+                data-item-id={item.id}
+                onPointerDown={term ? undefined : (e) => onPointerDown(e, item.id)}
+                onPointerMove={onPointerMove}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+                className={cn(
+                  "select-none",
+                  grid
+                    ? "relative flex flex-col gap-2 rounded-lg border border-border bg-card p-2"
+                    : "flex items-center gap-2 px-2 py-2 sm:gap-3 sm:px-4",
+                  !term && "[@media(pointer:fine)]:cursor-grab",
+                  dragId === item.id && "relative z-10 bg-brand-50 shadow-md ring-1 ring-primary/40 [@media(pointer:fine)]:cursor-grabbing",
+                )}
+              >
+                {grid ? (
+                  <>
+                    {grip}
+                    {thumb}
+                    <span className="line-clamp-2 min-h-10 text-sm font-medium">{item.label}</span>
+                    <span className="flex flex-wrap items-center justify-between gap-1">
+                      {position}
+                      {controls}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    {grip}
+                    {position}
+                    {thumb}
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium">{item.label}</span>
+                    {controls}
+                  </>
+                )}
+              </li>
             )
           })}
         </ol>

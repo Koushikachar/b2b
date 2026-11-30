@@ -808,10 +808,15 @@ export function Catalogue({
           </div>
         )}
 
-        <div
-          className={isPending ? "pointer-events-none opacity-60" : undefined}
-          aria-busy={isPending}
-        >
+        <div className="relative" aria-busy={isPending}>
+          {/* Loader over the current results while a filter applies in place
+              (this page's own changes, or a "Shop by category" tile). */}
+          <div className="catalogue-loading" data-active={isPending || undefined}>
+            <div className="sticky top-28 flex flex-col items-center gap-1 rounded-xl bg-card/90 px-5 py-3 shadow-sm">
+              <Image src="/loading-globe.svg" alt="" width={64} height={64} unoptimized className="size-16" />
+              <span aria-hidden className="text-xs font-semibold">Loading products</span>
+            </div>
+          </div>
           <InfiniteCatalogueGrid
             key={filterKey}
             initialPage={initialPage}
