@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { getPostLoginPath, isSignedOutOnlyPath } from '@/lib/auth/paths'
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -31,7 +32,18 @@ export async function updateSession(request: NextRequest) {
 
   // Refresh the session. Route protection lives in layouts and Server
   // Actions via getUser()/getClaims() — never trust proxy alone.
-  await supabase.auth.getClaims()
+  const { data } = await supabase.auth.getClaims()
+
+  // Already signed in: the login and code pages only send you on (this is a
+  // convenience redirect, not protection). The callback must still run.
+  const { pathname, searchParams } = request.nextUrl
+  if (data?.claims && pathname !== '/auth/callback' && isSignedOutOnlyPath(pathname)) {
+    const target = new URL(getPostLoginPath(searchParams.get('next')), request.url)
+    const redirect = NextResponse.redirect(target)
+    supabaseResponse.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
+    redirect.headers.set('Cache-Control', 'private, no-store')
+    return redirect
+  }
 
   // IMPORTANT: You *must* return the supabaseResponse object as it is.
   // If you're creating a new response object with NextResponse.next() make sure to:

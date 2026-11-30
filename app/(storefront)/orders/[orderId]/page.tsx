@@ -236,7 +236,7 @@ export default async function BuyerOrderPage({
       <OrderLiveRefresh orderId={orderRow.id} />
       <BuyerOrderFlow status={status} paid={paid} cancelledReason={orderRow.rejection_reason} />
 
-      {canBuyerCancel(status) ? (
+      {canBuyerCancel(status, orderRow.payment_status) ? (
         <Card className="flex-row! flex-wrap items-center justify-between gap-3 rounded-lg p-4">
           <div className="min-w-0">
             <p className="text-sm font-semibold">Need to cancel?</p>

@@ -10,7 +10,8 @@ export type CancelOrderResult = { ok: boolean; message: string };
 
 /**
  * Buyer cancels their own order with a reason. cancel_my_order enforces who
- * and when (own order, not yet shipped); this only shapes the reason.
+ * and when (own order, not yet shipped, payment not confirmed); this only
+ * shapes the reason.
  */
 export async function cancelMyOrder(
   _prev: CancelOrderResult,
@@ -39,7 +40,7 @@ export async function cancelMyOrder(
       ok: false,
       message:
         error.code === "P0001"
-          ? "This order can no longer be cancelled — it may have shipped. Message us on WhatsApp for help."
+          ? "This order can no longer be cancelled — it's paid or already shipped. Message us on WhatsApp for help."
           : "Couldn't cancel the order. Try again.",
     };
   }

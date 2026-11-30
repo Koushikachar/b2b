@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -197,5 +197,7 @@ export async function placeOrder(
   // Navigate from the server: the revalidated /checkout renders "Nothing to
   // check out" (cart now empty) and would unmount the form before any
   // client-side redirect could run, hiding the confirmation.
-  redirect(`/checkout/success?orders=${orderIds.join(",")}`);
+  // Replace checkout in history: Back from the confirmation goes to the cart,
+  // not to a stale "Place order" screen for an order that's already placed.
+  redirect(`/checkout/success?orders=${orderIds.join(",")}`, RedirectType.replace);
 }

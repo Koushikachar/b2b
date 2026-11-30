@@ -28,3 +28,26 @@ export function getSafeNextPath(next: string | null | undefined): string {
     return "/";
   }
 }
+
+/** Pages that show a signed-in person's own data (mirrors the proxy matcher). */
+const SIGNED_IN_ONLY = ["/account", "/cart", "/checkout", "/orders", "/supplier", "/admin"];
+
+export function isSignedInOnlyPath(pathname: string): boolean {
+  return SIGNED_IN_ONLY.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
+/** Pages only a signed-out visitor needs; a signed-in one is sent on. */
+const SIGNED_OUT_ONLY = ["/auth/login", "/auth/verify", "/auth/callback"];
+
+export function isSignedOutOnlyPath(pathname: string): boolean {
+  return SIGNED_OUT_ONLY.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
+/**
+ * Where to land once signed in: the safe `next`, but never back on a login or
+ * code page (that would loop, or show the form again after login).
+ */
+export function getPostLoginPath(next: string | null | undefined): string {
+  const safe = getSafeNextPath(next);
+  return isSignedOutOnlyPath(new URL(safe, SAFE_BASE).pathname) ? "/" : safe;
+}

@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { ensureProfile } from "@/lib/auth/profile";
-import { getSafeNextPath } from "@/lib/auth/paths";
+import { getPostLoginPath } from "@/lib/auth/paths";
 
 const TOKEN_HASH_TYPES: readonly EmailOtpType[] = [
   "magiclink",
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const token_hash = searchParams.get("token_hash");
   const type = searchParams.get("type");
-  const next = getSafeNextPath(searchParams.get("next"));
+  const next = getPostLoginPath(searchParams.get("next"));
 
   const supabase = await createClient();
 

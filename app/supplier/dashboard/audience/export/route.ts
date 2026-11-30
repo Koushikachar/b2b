@@ -1,3 +1,4 @@
+import { istDay } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { getSupplierContext } from "@/lib/auth/guard";
 import { parseDashboardRange, resolveRangeBounds } from "@/lib/supplier/analytics";
@@ -72,7 +73,7 @@ export async function GET(request: Request) {
         ].join(","),
       ),
     ];
-    const stamp = new Date().toISOString().slice(0, 10);
+    const stamp = istDay();
     return new Response(lines.join("\n"), {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",

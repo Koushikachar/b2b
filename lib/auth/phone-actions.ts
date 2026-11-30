@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getAuthUser } from "@/lib/auth/session";
-import { getSafeNextPath } from "@/lib/auth/paths";
+import { getPostLoginPath } from "@/lib/auth/paths";
 import { ensureProfile } from "@/lib/auth/profile";
 import { isSmsEnabled, toIndianE164 } from "@/lib/auth/sms";
 import type { AuthActionState } from "@/lib/auth/actions";
@@ -37,7 +37,7 @@ export async function requestPhoneLogin(
   if (!isSmsEnabled()) return { ok: false, message: NOT_READY };
   const phone = toIndianE164(String(formData.get("phone") ?? ""));
   if (!phone) return { ok: false, message: BAD_NUMBER };
-  const next = getSafeNextPath(formData.get("next")?.toString());
+  const next = getPostLoginPath(formData.get("next")?.toString());
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({ phone, options: { shouldCreateUser: true } });
@@ -56,7 +56,7 @@ export async function verifyPhoneLogin(
   const phone = toIndianE164(String(formData.get("phone") ?? ""));
   const token = tokenSchema.safeParse(formData.get("token"));
   if (!phone || !token.success) return { ok: false, message: "Enter the 6-digit code." };
-  const next = getSafeNextPath(formData.get("next")?.toString());
+  const next = getPostLoginPath(formData.get("next")?.toString());
 
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({ phone, token: token.data, type: "sms" });
@@ -65,7 +65,8 @@ export async function verifyPhoneLogin(
     return { ok: false, message: "That code did not work. Check it and try again." };
   }
   await ensureProfile(supabase);
-  redirect(next);
+  // Replace the code page in history, so Back doesn't return to it.
+  redirect(next, RedirectType.replace);
 }
 
 export type PhoneVerifyState = { ok: boolean; message: string };

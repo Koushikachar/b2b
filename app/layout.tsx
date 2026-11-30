@@ -11,6 +11,7 @@ import { serializeJsonLd } from "@/lib/json-ld"
 import { siteJsonLd } from "@/lib/seo"
 import { AnalyticsConsent } from "@/components/layout/analytics-consent"
 import { NavigationProgress } from "@/components/layout/navigation-progress"
+import { SignedOutRedirect } from "@/components/auth/signed-out-redirect"
 import { Suspense } from "react"
 
 // Organization + WebSite schema (knowledge panel, entity for AI engines, site search).
@@ -120,6 +121,7 @@ export default function RootLayout({
         <MotionConfig reducedMotion="user">
           <Suspense fallback={null}>
             <NavigationProgress />
+            <SignedOutRedirect />
           </Suspense>
           {children}
           <Toaster />

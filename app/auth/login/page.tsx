@@ -10,8 +10,9 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { signInWithGoogle } from "@/lib/auth/actions";
-import { getSafeNextPath } from "@/lib/auth/paths";
+import { getPostLoginPath } from "@/lib/auth/paths";
 import { AuthShell } from "../shell";
+import { SignedInRedirect } from "../signed-in-redirect";
 import { LoginMethods } from "./login-form";
 import { isSmsEnabled } from "@/lib/auth/sms";
 
@@ -31,7 +32,7 @@ type LoginPageProps = {
  */
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { next, reason, mode } = await searchParams;
-  const safeNext = getSafeNextPath(next);
+  const safeNext = getPostLoginPath(next);
   // Sent here from Add to cart, the cart or checkout: say why.
   const purchaseNotice = reason === "purchase";
   // From "Register" / "Sign up" links: lead with account creation.
@@ -46,6 +47,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         "Enter the code here, or continue with Google instead.",
       ]}
     >
+      <SignedInRedirect next={safeNext} />
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>{signup ? "Create your account" : "Log in or sign up"}</CardTitle>
