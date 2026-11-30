@@ -2,12 +2,12 @@
 
 import { headers } from "next/headers";
 import { canReceiveEmail } from "@/lib/auth/email-deliverable";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { ensureProfile } from "@/lib/auth/profile";
 import { buildAuthCallbackUrl } from "@/lib/auth/origin";
-import { getSafeNextPath, LOGIN_PATH } from "@/lib/auth/paths";
+import { getPostLoginPath, LOGIN_PATH } from "@/lib/auth/paths";
 
 const emailSchema = z.object({
   email: z.email("Enter a valid email address."),
@@ -33,7 +33,7 @@ export async function requestOtp(
   const parsed = emailSchema.safeParse({
     email: formData.get("email"),
   });
-  const next = getSafeNextPath(formData.get("next")?.toString());
+  const next = getPostLoginPath(formData.get("next")?.toString());
 
   if (!parsed.success) {
     return { ok: false, message: parsed.error.issues[0]?.message ?? "Invalid email." };
@@ -90,7 +90,7 @@ export async function verifyOtp(
     email: formData.get("email"),
     token: formData.get("token"),
   });
-  const next = getSafeNextPath(formData.get("next")?.toString());
+  const next = getPostLoginPath(formData.get("next")?.toString());
 
   if (!parsed.success) {
     return { ok: false, message: parsed.error.issues[0]?.message ?? "Invalid code." };
@@ -118,11 +118,12 @@ export async function verifyOtp(
   }
 
   await ensureProfile(supabase);
-  redirect(next);
+  // Replace the code page in history, so Back doesn't return to it.
+  redirect(next, RedirectType.replace);
 }
 
 export async function signInWithGoogle(formData: FormData): Promise<never> {
-  const next = getSafeNextPath(formData.get("next")?.toString());
+  const next = getPostLoginPath(formData.get("next")?.toString());
   const redirectTo = buildAuthCallbackUrl(await headers(), next);
   const supabase = await createClient();
 
@@ -145,5 +146,6 @@ export async function signInWithGoogle(formData: FormData): Promise<never> {
 export async function signOut(): Promise<never> {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect(LOGIN_PATH);
+  // Replace the signed-in page in history, so Back doesn't step into it.
+  redirect(LOGIN_PATH, RedirectType.replace);
 }

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PromoEvent } from "@/lib/promotions";
 import { getBuyerOrders } from "@/lib/buyer/order-history";
+import { istDay } from "@/lib/format";
 import {
   PAYMENT_STATUS_LABELS,
   parsePaymentStatus,
@@ -315,7 +316,7 @@ export async function getAccountStatement(
 export function parseStatementRange(fromRaw?: string, toRaw?: string) {
   const DAY = /^\d{4}-\d{2}-\d{2}$/;
   const today = new Date();
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const iso = istDay;
   const defaultFrom = new Date(today.getTime() - 89 * 86_400_000);
   const fromDay = fromRaw && DAY.test(fromRaw) ? fromRaw : iso(defaultFrom);
   const toDay = toRaw && DAY.test(toRaw) ? toRaw : iso(today);

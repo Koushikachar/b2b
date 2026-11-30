@@ -1,10 +1,14 @@
 import type { OrderStatus } from "@/lib/orders/lifecycle";
 
-/** Store policy: free cancellation before the order is shipped. Mirrors cancel_my_order. */
+/**
+ * Store policy: free cancellation before the order ships, and only while the
+ * payment isn't confirmed (a paid order needs the support team). Mirrors
+ * cancel_my_order.
+ */
 const BUYER_CANCELLABLE: readonly OrderStatus[] = ["new", "quoted", "confirmed", "processing"];
 
-export function canBuyerCancel(status: OrderStatus): boolean {
-  return BUYER_CANCELLABLE.includes(status);
+export function canBuyerCancel(status: OrderStatus, paymentStatus: string | null | undefined): boolean {
+  return BUYER_CANCELLABLE.includes(status) && paymentStatus !== "paid";
 }
 
 export const BUYER_CANCEL_REASONS = [

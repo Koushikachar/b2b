@@ -41,6 +41,7 @@ function supplierMarginPct(s: unknown): number | null {
 function formatDate(value: string | null | undefined): string {
   if (!value) return "—";
   return new Date(value).toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata",
     day: "numeric",
     month: "short",
   });

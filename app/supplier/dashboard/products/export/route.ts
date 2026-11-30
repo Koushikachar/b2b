@@ -1,3 +1,4 @@
+import { istDay } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { getSupplierContext } from "@/lib/auth/guard";
 import { publicImageUrl } from "@/lib/storage";
@@ -135,7 +136,7 @@ export async function GET() {
       });
     }
 
-    const stamp = new Date().toISOString().slice(0, 10);
+    const stamp = istDay();
     // BOM so Excel shows ₹ and other non-ASCII text correctly.
     return new Response("﻿" + toCsv(rows), {
       headers: {

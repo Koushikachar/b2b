@@ -7,13 +7,19 @@ import {
 
 describe("buyer order cancellation", () => {
   it("is allowed until the order ships", () => {
-    expect(canBuyerCancel("new")).toBe(true);
-    expect(canBuyerCancel("quoted")).toBe(true);
-    expect(canBuyerCancel("confirmed")).toBe(true);
-    expect(canBuyerCancel("processing")).toBe(true);
-    expect(canBuyerCancel("shipped")).toBe(false);
-    expect(canBuyerCancel("delivered")).toBe(false);
-    expect(canBuyerCancel("cancelled")).toBe(false);
+    expect(canBuyerCancel("new", "not_requested")).toBe(true);
+    expect(canBuyerCancel("quoted", "pending")).toBe(true);
+    expect(canBuyerCancel("confirmed", "claimed")).toBe(true);
+    expect(canBuyerCancel("processing", null)).toBe(true);
+    expect(canBuyerCancel("shipped", "pending")).toBe(false);
+    expect(canBuyerCancel("delivered", "pending")).toBe(false);
+    expect(canBuyerCancel("cancelled", "pending")).toBe(false);
+  });
+
+  it("is not offered once the payment is confirmed", () => {
+    for (const status of ["new", "quoted", "confirmed", "processing"] as const) {
+      expect(canBuyerCancel(status, "paid"), status).toBe(false);
+    }
   });
 
   it("offers between 5 and 7 reasons, ending with Other", () => {

@@ -50,6 +50,7 @@ const UUID_RE =
 function formatDateTime(value: string | null): string {
   if (!value) return "";
   return new Date(value).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
     day: "numeric",
     month: "short",
     year: "numeric",

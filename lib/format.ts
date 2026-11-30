@@ -25,10 +25,23 @@ export function stockLabel(stock: number | null | undefined): string {
 export function formatDateMed(value: string | Date): string {
   const date = value instanceof Date ? value : new Date(value);
   return date.toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata",
     day: "numeric",
     month: "short",
     year: "numeric",
   });
+}
+
+const IST_DAY = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Kolkata",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** The Indian calendar day as YYYY-MM-DD (toISOString gives the UTC day). */
+export function istDay(value: Date = new Date()): string {
+  return IST_DAY.format(value);
 }
 
 /** Whole-number discount of `price` against a higher MRP, else 0. */

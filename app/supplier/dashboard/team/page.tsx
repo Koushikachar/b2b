@@ -42,6 +42,7 @@ type MemberRow = {
 
 function formatDate(value: string): string {
   return new Date(value).toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata",
     day: "numeric",
     month: "short",
     year: "numeric",

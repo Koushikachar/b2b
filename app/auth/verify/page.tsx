@@ -7,8 +7,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { getSafeNextPath } from "@/lib/auth/paths";
+import { getPostLoginPath } from "@/lib/auth/paths";
 import { AuthShell } from "../shell";
+import { SignedInRedirect } from "../signed-in-redirect";
 import { VerifyOtpForm } from "./verify-form";
 import { toIndianE164 } from "@/lib/auth/sms";
 
@@ -31,6 +32,7 @@ export default async function VerifyPage({ searchParams }: VerifyPageProps) {
     redirect("/auth/login");
   }
   const sentTo = phone ? phone.replace(/^\+91/, "+91 ") : email;
+  const safeNext = getPostLoginPath(next);
 
   return (
     <AuthShell
@@ -49,6 +51,7 @@ export default async function VerifyPage({ searchParams }: VerifyPageProps) {
             ]
       }
     >
+      <SignedInRedirect next={safeNext} />
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>{phone ? "Check your SMS" : "Check your inbox"}</CardTitle>
@@ -57,7 +60,7 @@ export default async function VerifyPage({ searchParams }: VerifyPageProps) {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <VerifyOtpForm email={email} phone={phone} next={getSafeNextPath(next)} />
+          <VerifyOtpForm email={email} phone={phone} next={safeNext} />
           <p className="text-xs text-muted-foreground">
             Use the latest {phone ? "SMS" : "email"} — each new code expires the previous ones.
           </p>
