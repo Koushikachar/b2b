@@ -10,6 +10,8 @@ import { toast } from "@/components/ui/toast";
 import { addToCart, type BuyerActionState } from "@/lib/buyer/cart-actions";
 import { announceCartCount } from "@/lib/cart-count-event";
 import { MIN_CART_VALUE, formatRupees, parseQuantityInput } from "@/lib/buyer/cart";
+import { setCartLine, useCartLine } from "@/lib/cart-lines-store";
+import { CartStepper } from "@/components/storefront/card-add-button";
 import { useVariantSelection } from "./variant-selection";
 
 const initialState: BuyerActionState = { ok: false, message: "" };
@@ -68,14 +70,20 @@ export function AddToCartForm({
     setBoth(next ?? quantity);
   }
 
+  // The base product's cart line (shared with the listing cards): when it's
+  // already in the cart, show that quantity with − / + instead of a fresh add.
+  const cartLine = useCartLine(productId);
+  const inCart = signedIn && variantId === "base" && cartLine !== null;
+
   useEffect(() => {
     if (state.ok) {
       toast.add({ type: "success", title: "Added to cart" });
       // Only the cart badge changes: no page refresh, so nothing reloads or jumps.
       announceCartCount(state.cartCount);
+      if (state.line?.id) setCartLine(productId, state.line);
     }
     // Each add returns a new state object, so repeat adds toast again.
-  }, [state]);
+  }, [state, productId]);
 
   const stickyBar = (
     <div
@@ -96,7 +104,14 @@ export function AddToCartForm({
           <HugeiconsIcon icon={ShoppingCart01Icon} strokeWidth={2} className="size-5" />
           View Cart
         </Button>
-        {signedIn ? (
+        {inCart && cartLine ? (
+          <CartStepper
+            productId={productId}
+            line={cartLine}
+            min={effectiveMoq}
+            className="h-11 flex-[1.6] text-base"
+          />
+        ) : signedIn ? (
           <Button
             type="submit"
             form={formId}
@@ -131,6 +146,37 @@ export function AddToCartForm({
             Add to Cart
           </Button>
         </Link>
+        {stickyBar}
+      </>
+    );
+  }
+
+  if (inCart && cartLine) {
+    return (
+      <>
+        <div className="flex flex-col gap-2">
+          <div className="hidden items-center gap-2 lg:flex">
+            <CartStepper
+              productId={productId}
+              line={cartLine}
+              min={effectiveMoq}
+              className="h-11 w-40 shrink-0"
+            />
+            <Button
+              size="lg"
+              className="h-11 flex-1 text-base font-semibold"
+              nativeButton={false}
+              render={<Link href="/cart" />}
+            >
+              <HugeiconsIcon icon={ShoppingCart01Icon} strokeWidth={2} className="size-5" />
+              Go to Cart
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            In your cart · MOQ: {effectiveMoq} {unit}
+            {effectiveMoq > 1 ? "s" : ""} · Minimum cart value {formatRupees(MIN_CART_VALUE)}
+          </p>
+        </div>
         {stickyBar}
       </>
     );

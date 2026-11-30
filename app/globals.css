@@ -509,3 +509,20 @@
   .brand-loader-dots::after { content: "…"; }
 }
 
+/* Catalogue results loader: shown while a filter or "Shop by category" tile
+   applies in place (components/storefront/catalogue.tsx, soft-link.tsx). */
+.catalogue-loading {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 2rem;
+  background: color-mix(in oklch, var(--background) 65%, transparent);
+}
+.catalogue-loading[data-active],
+:root[data-catalogue-loading] .catalogue-loading {
+  display: flex;
+}
+

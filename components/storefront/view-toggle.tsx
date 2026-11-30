@@ -9,15 +9,20 @@ export type ProductView = "grid" | "list"
 
 /**
  * Grid or list, remembered per section in this browser (a convenience only:
- * storage may be blocked, so it falls back to grid).
+ * storage may be blocked, so it falls back to `initial`).
  */
-export function useProductView(key: string): [ProductView, (view: ProductView) => void] {
+export function useProductView(
+  key: string,
+  initial: ProductView = "grid",
+): [ProductView, (view: ProductView) => void] {
   const storageKey = `d2h:view:${key}`
-  const [view, setView] = useState<ProductView>("grid")
+  const [view, setView] = useState<ProductView>(initial)
   useEffect(() => {
     try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once after hydration
-      if (localStorage.getItem(storageKey) === "list") setView("list")
+      const saved = localStorage.getItem(storageKey)
+      // Read once after hydration: storage doesn't exist on the server.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (saved === "grid" || saved === "list") setView(saved)
     } catch {}
   }, [storageKey])
   const choose = (next: ProductView) => {

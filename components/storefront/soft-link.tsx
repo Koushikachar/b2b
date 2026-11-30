@@ -1,6 +1,6 @@
 "use client"
 
-import { useTransition, type ComponentProps, type MouseEvent } from "react"
+import { useEffect, useTransition, type ComponentProps, type MouseEvent } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 
@@ -22,6 +22,17 @@ export function SoftLink({
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
+
+  // While new results load, the catalogue shows its loader over the old ones
+  // (globals.css: html[data-catalogue-loading] .catalogue-loading).
+  useEffect(() => {
+    if (!pending) return
+    const root = document.documentElement
+    root.dataset.catalogueLoading = ""
+    return () => {
+      delete root.dataset.catalogueLoading
+    }
+  }, [pending])
 
   function handleClick(e: MouseEvent<HTMLAnchorElement>) {
     onClick?.(e)
