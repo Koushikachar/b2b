@@ -148,14 +148,14 @@ export function AddToCartForm({
           <div
             role="group"
             aria-label="Quantity"
-            className="flex h-11 items-center rounded-md border border-input bg-card"
+            className="flex h-11 w-full items-center rounded-md border border-input bg-card lg:w-auto"
           >
             <button
               type="button"
               aria-label="Decrease quantity"
               disabled={quantity <= effectiveMoq || pending}
               onClick={() => setBoth(Math.max(effectiveMoq, quantity - 1))}
-              className="flex h-full w-10 items-center justify-center text-lg font-semibold text-foreground/70 transition-colors hover:text-foreground disabled:opacity-40"
+              className="flex h-full w-14 items-center justify-center text-xl font-semibold text-foreground/70 transition-colors hover:text-foreground disabled:opacity-40 lg:w-10 lg:text-lg"
             >
               −
             </button>
@@ -175,14 +175,14 @@ export function AddToCartForm({
                   (e.target as HTMLInputElement).blur();
                 }
               }}
-              className="w-12 bg-transparent text-center text-sm font-bold tabular-nums outline-none disabled:opacity-40"
+              className="w-12 min-w-0 flex-1 bg-transparent text-center text-base font-bold tabular-nums outline-none disabled:opacity-40 lg:flex-none lg:text-sm"
             />
             <button
               type="button"
               aria-label="Increase quantity"
               disabled={pending}
               onClick={() => setBoth(quantity + 1)}
-              className="flex h-full w-10 items-center justify-center text-lg font-semibold text-foreground/70 transition-colors hover:text-foreground disabled:opacity-40"
+              className="flex h-full w-14 items-center justify-center text-xl font-semibold text-foreground/70 transition-colors hover:text-foreground disabled:opacity-40 lg:w-10 lg:text-lg"
             >
               +
             </button>

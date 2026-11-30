@@ -4,6 +4,12 @@
 export const STOREFRONT_SESSION_COOKIE = "b2b_sid";
 export const STOREFRONT_SOURCE_COOKIE = "b2b_src";
 export const STOREFRONT_DEVICE_COOKIE = "b2b_dev";
+/**
+ * Session ids minted when a request has no b2b_sid cookie (mostly crawlers).
+ * Every one would count as a new visitor, so analytics ignores them.
+ */
+export const EPHEMERAL_SESSION_PREFIX = "ephemeral-";
+export const EPHEMERAL_SESSION_LIKE = `${EPHEMERAL_SESSION_PREFIX}%`;
 
 export type TrafficSource = "direct" | "search" | "social" | "referral";
 

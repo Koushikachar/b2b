@@ -20,8 +20,17 @@ export type BuyerDetails = {
  * input credit), registered name and address, and the one-time
  * "what describes you best" answer.
  */
-export function BuyerDetailsCard({ details }: { details: BuyerDetails | null }) {
+export function BuyerDetailsCard({
+  details,
+  deliveryName,
+}: {
+  details: BuyerDetails | null
+  /** Name the buyer typed on this order's delivery address: the one shown. */
+  deliveryName?: string | null
+}) {
   if (!details) return null
+  const name = deliveryName?.trim() || details.full_name || "Name not set"
+  const accountName = details.full_name && details.full_name !== name ? details.full_name : null
   const kind = BUSINESS_TYPES.find((type) => type.value === details.business_type)?.label ?? null
 
   return (
@@ -32,7 +41,8 @@ export function BuyerDetailsCard({ details }: { details: BuyerDetails | null }) 
         </span>
         <div className="min-w-0">
           <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Buyer</p>
-          <p className="truncate text-sm font-semibold">{details.full_name || "Name not set"}</p>
+          <p className="truncate text-sm font-semibold">{name}</p>
+          {accountName ? <p className="truncate text-xs text-muted-foreground">Account name: {accountName}</p> : null}
           <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
             <HugeiconsIcon icon={Store01Icon} strokeWidth={2} className="size-3.5 shrink-0" />
             {kind ?? "Hasn't said what describes them yet"}

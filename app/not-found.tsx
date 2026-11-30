@@ -1,4 +1,5 @@
 import Link from "next/link"
+import Image from "next/image"
 import type { Metadata } from "next"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Home01Icon, Search01Icon, Store01Icon } from "@hugeicons/core-free-icons"
@@ -20,7 +21,16 @@ export default function NotFound() {
   return (
     <main className="flex min-h-svh flex-col items-center justify-center bg-background px-4 py-16 text-center">
       <Logo className="size-10" />
-      <p className="mt-6 text-6xl font-extrabold tracking-tight text-primary tabular-nums">404</p>
+      {/* Animated "404" cat (SVG/SMIL, brand colours). */}
+      <Image
+        src="/not-found-cat.svg"
+        alt="404"
+        width={950}
+        height={847}
+        unoptimized
+        priority
+        className="mt-4 h-auto w-full max-w-xs sm:max-w-sm"
+      />
       <h1 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">Page not found</h1>
       <p className="mt-2 max-w-sm text-sm text-muted-foreground">
         The page you were looking for doesn&apos;t exist or has moved. Try one of these instead.

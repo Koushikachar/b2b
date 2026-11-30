@@ -5,6 +5,7 @@ import { StorefrontSearchOverlay } from "@/components/layout/storefront-search-o
 import { useHeroSearchVisible } from "@/components/layout/use-hero-search"
 import type { MegaMenuCategory } from "@/components/storefront/search-mega-menu"
 import { glassBarClass } from "@/components/storefront/glass"
+import { Logo } from "@/components/layout/logo"
 import { cn } from "@/lib/utils"
 
 /** Product-browsing pages that get the floating search icon on phones. */
@@ -51,7 +52,13 @@ export function MobileSearchBar({ categories }: { categories: MegaMenuCategory[]
         !visible && "-translate-y-full",
       )}
     >
-      <StorefrontSearchOverlay key={key} categories={categories} variant="field" />
+      {/* Logo on the left: tapping it glides back up to the hero. */}
+      <div className="flex items-center gap-2.5">
+        <Logo className="size-10 shrink-0 rounded-md object-contain" />
+        <div className="min-w-0 flex-1">
+          <StorefrontSearchOverlay key={key} categories={categories} variant="field" />
+        </div>
+      </div>
     </header>
   )
 }

@@ -4,6 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { Clock01Icon } from "@hugeicons/core-free-icons"
 import { STORE_PROGRAMMES } from "@/lib/stores"
 import { getCachedProducts, getCachedStoreId } from "@/lib/storefront-cache"
+import { Breadcrumbs } from "@/components/layout/breadcrumbs"
 import { StoreCard } from "@/components/stores/store-card"
 
 export const metadata: Metadata = {
@@ -24,6 +25,7 @@ export default async function StoresPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-5">
+      <Breadcrumbs desktopOnly items={[{ label: "Home", href: "/" }, { label: "Stores" }]} />
       <h1 className="text-xl font-bold tracking-tight">Stores</h1>
       <p className="mt-1 text-sm text-muted-foreground">Pick a store to start sourcing.</p>
 

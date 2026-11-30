@@ -5,8 +5,15 @@ import { getAuthUser } from "@/lib/auth/session"
 import { getSupplierContext } from "@/lib/auth/guard"
 import { LOGIN_PATH } from "@/lib/auth/paths"
 import { publicTransformedImageUrl } from "@/lib/storage"
-import { saveCategoryOrder, saveShowcaseOrder } from "@/lib/supplier/arrange-actions"
+import {
+  removeFromShowcase,
+  saveCategoryOrder,
+  saveShowcaseOrder,
+  searchShowcaseCandidates,
+  addToShowcase,
+} from "@/lib/supplier/arrange-actions"
 import { ArrangeList, type ArrangeItem } from "./arrange-list"
+import { ArrangeTabs } from "./arrange-tabs"
 
 export const metadata: Metadata = { title: "Arrange home page" }
 
@@ -68,32 +75,69 @@ export default async function ArrangePage() {
       <div>
         <h1 className="text-xl font-bold tracking-tight">Arrange home page</h1>
         <p className="text-sm text-muted-foreground">
-          Choose which products and categories buyers see first. Use the arrows, then save.
+          Add or remove products, then drag, use the arrows or type a position to order them. Save when done.
         </p>
       </div>
-      <ArrangeList
-        title="Winning products"
-        description="Top of the list shows first in the home page Winning tab."
-        items={toItems((winning.data ?? []) as ProductRow[])}
-        emptyText="No live Winning products yet. Switch on “Winning product” in a product’s Promotions."
-        save={saveShowcaseOrder.bind(null, "winning")}
+      <ArrangeTabs
+        tabs={[
+          {
+            id: "winning",
+            label: "Winning",
+            content: (
+              <ArrangeList
+                id="winning"
+                title="Winning products"
+                description="Top of the list shows first in the home page Winning tab."
+                items={toItems((winning.data ?? []) as ProductRow[])}
+                emptyText="No Winning products yet. Tap “Add products” to pick some."
+                save={saveShowcaseOrder.bind(null, "winning")}
+                manage={{
+                  search: searchShowcaseCandidates,
+                  add: addToShowcase.bind(null, "winning"),
+                  remove: removeFromShowcase.bind(null, "winning"),
+                }}
+              />
+            ),
+          },
+          {
+            id: "hot-selling",
+            label: "Hot selling",
+            content: (
+              <ArrangeList
+                id="hot-selling"
+                title="Hot selling products"
+                description="Top of the list shows first in the home page Hot Selling tab."
+                items={toItems((hot.data ?? []) as ProductRow[])}
+                emptyText="No Hot selling products yet. Tap “Add products” to pick some."
+                save={saveShowcaseOrder.bind(null, "hot_selling")}
+                manage={{
+                  search: searchShowcaseCandidates,
+                  add: addToShowcase.bind(null, "hot_selling"),
+                  remove: removeFromShowcase.bind(null, "hot_selling"),
+                }}
+              />
+            ),
+          },
+          ...(canArrangeCategories
+            ? [
+                {
+                  id: "categories",
+                  label: "Categories",
+                  content: (
+                    <ArrangeList
+                      id="categories"
+                      title="Categories"
+                      description="Order of Top categories on the home page and the category menus, for the whole site."
+                      items={((categories.data ?? []) as { id: string; name: string }[]).map((c) => ({ id: c.id, label: c.name }))}
+                      emptyText="No categories yet."
+                      save={saveCategoryOrder}
+                    />
+                  ),
+                },
+              ]
+            : []),
+        ]}
       />
-      <ArrangeList
-        title="Hot selling products"
-        description="Top of the list shows first in the home page Hot Selling tab."
-        items={toItems((hot.data ?? []) as ProductRow[])}
-        emptyText="No live Hot selling products yet. Switch on “Hot selling product” in a product’s Promotions."
-        save={saveShowcaseOrder.bind(null, "hot_selling")}
-      />
-      {canArrangeCategories ? (
-        <ArrangeList
-          title="Categories"
-          description="Order of Top categories on the home page and the category menus, for the whole site."
-          items={((categories.data ?? []) as { id: string; name: string }[]).map((c) => ({ id: c.id, label: c.name }))}
-          emptyText="No categories yet."
-          save={saveCategoryOrder}
-        />
-      ) : null}
     </div>
   )
 }

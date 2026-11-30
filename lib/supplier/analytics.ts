@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { latestAcceptedQuotation } from "@/lib/orders/quotation";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
+import { EPHEMERAL_SESSION_LIKE } from "@/lib/storefront/session-cookie";
 
 export const DASHBOARD_RANGES = [
   "today",
@@ -302,7 +303,9 @@ export function buildTrendSeries(args: {
 
 export type DashboardMetrics = {
   range: DashboardRange;
+  /** Products price of paid, non-cancelled orders, by payment date. */
   salesTotal: number;
+  /** Paid orders behind salesTotal. */
   orderCount: number;
   sessions: number;
   conversionPct: number;
@@ -336,6 +339,21 @@ function orderValue(order: OrderMetricRow): number {
   return Number(latestAcceptedQuotation(order.quotations)?.total ?? order.subtotal);
 }
 
+type PaidOrderRow = {
+  id: string;
+  subtotal: number;
+  payment_confirmed_at: string;
+  quotations?: (QuotationLink & { subtotal: number })[];
+};
+
+/**
+ * What a paid order adds to "Total sales": the products' price (accepted
+ * quotation's products subtotal, else the order's), without GST or delivery.
+ */
+export function paidProductsValue(order: Pick<PaidOrderRow, "subtotal" | "quotations">): number {
+  return Number(latestAcceptedQuotation(order.quotations)?.subtotal ?? order.subtotal);
+}
+
 /**
  * Fetch every dashboard metric in three paginated queries and fold them in
  * memory. Throws on query failure or a truncated scan — the page renders the
@@ -351,7 +369,7 @@ export async function getDashboardMetrics(
   const fromISO = from?.toISOString() ?? null;
   const toISO = to.toISOString();
 
-  const [orders, eventRows, shipList, quotedList] = await Promise.all([
+  const [orders, paidOrders, eventRows, shipList, quotedList] = await Promise.all([
     fetchAllRows<OrderMetricRow>("Dashboard orders", (offset, limit) => {
       let query = supabase
         .from("orders")
@@ -364,11 +382,28 @@ export async function getDashboardMetrics(
       if (fromISO) query = query.gte("created_at", fromISO);
       return query;
     }),
+    // Sales count once payment is marked paid, on the day it was marked;
+    // a cancelled order drops out.
+    fetchAllRows<PaidOrderRow>("Dashboard paid orders", (offset, limit) => {
+      let query = supabase
+        .from("orders")
+        .select("id, subtotal, payment_confirmed_at, quotations(status, version, total, subtotal)")
+        .eq("supplier_id", supplierId)
+        .eq("payment_status", "paid")
+        .neq("status", "cancelled")
+        .lt("payment_confirmed_at", toISO)
+        .order("payment_confirmed_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(offset, limit);
+      if (fromISO) query = query.gte("payment_confirmed_at", fromISO);
+      return query;
+    }),
     fetchAllRows<EventRow>("Dashboard events", (offset, limit) => {
       let query = supabase
         .from("storefront_events")
         .select("session_id, event, created_at")
         .eq("supplier_id", supplierId)
+        .not("session_id", "like", EPHEMERAL_SESSION_LIKE)
         .lt("created_at", toISO)
         .order("created_at", { ascending: true })
         .order("id", { ascending: true })
@@ -407,7 +442,11 @@ export async function getDashboardMetrics(
     (event) => event.event === "view" || event.event === "cart" || event.event === "order",
   );
 
-  const salesTotal = liveOrders.reduce((sum, order) => sum + orderValue(order), 0);
+  const paidSales = paidOrders.map((order) => ({
+    created_at: order.payment_confirmed_at,
+    subtotal: paidProductsValue(order),
+  }));
+  const salesTotal = paidSales.reduce((sum, sale) => sum + sale.subtotal, 0);
   const newInWindow = liveOrders.filter((order) => order.status === "new");
 
   const sessionIds = new Set(events.map((event) => event.session_id));
@@ -426,19 +465,11 @@ export async function getDashboardMetrics(
     if (!orderingSessions.has(session)) abandonedCount += 1;
   }
 
-  const series = buildTrendSeries({
-    orders: liveOrders.map((order) => ({
-      created_at: order.created_at,
-      subtotal: orderValue(order),
-    })),
-    events,
-    from,
-    to,
-  });
+  const series = buildTrendSeries({ orders: paidSales, events, from, to });
   const seriesStart =
     from ??
     earliestDate([
-      ...liveOrders.map((order) => order.created_at),
+      ...paidSales.map((sale) => sale.created_at),
       ...events.map((event) => event.created_at),
     ]) ??
     to;
@@ -449,7 +480,7 @@ export async function getDashboardMetrics(
   return {
     range,
     salesTotal,
-    orderCount: liveOrders.length,
+    orderCount: paidSales.length,
     sessions,
     conversionPct,
     newOrders: {

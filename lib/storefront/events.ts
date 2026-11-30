@@ -4,6 +4,7 @@
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
+  EPHEMERAL_SESSION_PREFIX,
   STOREFRONT_DEVICE_COOKIE,
   STOREFRONT_SESSION_COOKIE,
   STOREFRONT_SOURCE_COOKIE,
@@ -26,7 +27,7 @@ export async function getStorefrontSessionId(): Promise<string> {
   } catch {
     // Cookies unavailable (e.g. unit tests) — fall through to ephemeral id.
   }
-  return `ephemeral-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return `${EPHEMERAL_SESSION_PREFIX}${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
 /** Acquisition bucket from the `b2b_src` cookie, or null when unset. */
@@ -71,6 +72,8 @@ export async function logStorefrontEvent(input: {
       input.device ?? getStorefrontDevice(),
       input.sessionId ?? getStorefrontSessionId(),
     ]);
+    // No visitor cookie (crawlers): would count as a new visitor every time.
+    if (sessionId.startsWith(EPHEMERAL_SESSION_PREFIX)) return;
     const { error } = await supabase.from("storefront_events").insert({
       supplier_id: input.supplierId,
       product_id: input.productId ?? null,

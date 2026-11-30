@@ -31,6 +31,8 @@ export type BuyerActionState = {
   message: string;
   /** After a successful add: lines now in the cart (updates the badge without a page refresh). */
   cartCount?: number;
+  /** After add: the base-product cart line, so a card can switch to its − qty + stepper. */
+  line?: { id: string; quantity: number };
 };
 
 const okState: BuyerActionState = { ok: true, message: "" };
@@ -129,7 +131,9 @@ export async function addToCart(
     ? await existingQuery.eq("variant_id", variantId).maybeSingle()
     : await existingQuery.is("variant_id", null).maybeSingle();
 
+  let line: { id: string; quantity: number };
   if (existing) {
+    line = { id: existing.id as string, quantity: (existing.quantity as number) + quantity };
     const { error } = await supabase
       .from("cart_items")
       .update({
@@ -143,12 +147,17 @@ export async function addToCart(
       return errState("Could not update your cart. Try again.");
     }
   } else {
-    const { error } = await supabase.from("cart_items").insert({
-      buyer_id: user.id,
-      product_id: productId,
-      variant_id: variantId ?? null,
-      quantity,
-    });
+    const { data: inserted, error } = await supabase
+      .from("cart_items")
+      .insert({
+        buyer_id: user.id,
+        product_id: productId,
+        variant_id: variantId ?? null,
+        quantity,
+      })
+      .select("id")
+      .single();
+    line = { id: (inserted?.id as string | undefined) ?? "", quantity };
     if (error) {
       console.error("addToCart insert failed:", error.code, error.message);
       return errState("Could not add to your cart. Try again.");
@@ -166,7 +175,32 @@ export async function addToCart(
       buyerId: user.id,
     }),
   );
-  return { ...okState, cartCount: await getCartCount(supabase, user.id) };
+  return {
+    ...okState,
+    cartCount: await getCartCount(supabase, user.id),
+    line: variantId ? undefined : line,
+  };
+}
+
+/**
+ * The signed-in buyer's base-product cart lines by product id, so listing
+ * cards show a − qty + stepper for products already in the cart.
+ */
+export async function getMyCartLines(): Promise<Record<string, { id: string; quantity: number }>> {
+  const supabase = await createClient();
+  const user = await getSessionUser(supabase);
+  if (!user) return {};
+  const { data } = await supabase
+    .from("cart_items")
+    .select("id, product_id, quantity")
+    .eq("buyer_id", user.id)
+    .is("variant_id", null)
+    .limit(500);
+  const lines: Record<string, { id: string; quantity: number }> = {};
+  for (const row of (data ?? []) as { id: string; product_id: string; quantity: number }[]) {
+    lines[row.product_id] = { id: row.id, quantity: Number(row.quantity) };
+  }
+  return lines;
 }
 
 const cartItemSchema = z.object({
@@ -276,7 +310,7 @@ export async function removeFromCart(
   }
 
   revalidatePath("/cart");
-  return okState;
+  return { ...okState, cartCount: await getCartCount(supabase, user.id) };
 }
 
 // ---------------------------------------------------------------------------

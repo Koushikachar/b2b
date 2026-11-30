@@ -5,14 +5,6 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
 import { getCachedMegaMenuCategories } from "@/lib/storefront-cache"
 import { publicTransformedImageUrl } from "@/lib/storage"
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -25,6 +17,7 @@ import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ProductImage } from "@/components/storefront/product-image"
 import { CategoryPageGridSkeleton } from "@/components/storefront/skeletons"
+import { Breadcrumbs } from "@/components/layout/breadcrumbs"
 import { DEFAULT_OG_IMAGE } from "@/lib/seo"
 
 const CATEGORY_GRID = "grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4"
@@ -136,17 +129,7 @@ async function CategoryGrid() {
 export default function CategoriesPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-5">
-      <Breadcrumb className="mb-4">
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink render={<Link href="/" />}>Home</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>Categories</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Categories" }]} />
 
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3 pb-4">
         <div>

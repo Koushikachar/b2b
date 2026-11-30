@@ -392,7 +392,7 @@ export default async function SupplierOverviewPage({
               <KpiStat
                 label="Total sales"
                 value={formatRupees(metrics.salesTotal)}
-                caption={`${metrics.orderCount} order${metrics.orderCount === 1 ? "" : "s"} · ${DASHBOARD_RANGE_LABELS[range].toLowerCase()}`}
+                caption={`${metrics.orderCount} paid order${metrics.orderCount === 1 ? "" : "s"} · products price · ${DASHBOARD_RANGE_LABELS[range].toLowerCase()}`}
                 icon={Wallet01Icon}
               />
             </Link>

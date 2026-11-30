@@ -2,6 +2,7 @@
 // device mix from storefront_events. View events only — order counts are
 // never treated as traffic. Pure helpers are unit-tested.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { EPHEMERAL_SESSION_LIKE } from "@/lib/storefront/session-cookie";
 import {
   DAY_MS,
   addBucket,
@@ -122,6 +123,7 @@ function windowedViews(
       .select("session_id, device, source, created_at")
       .eq("supplier_id", supplierId)
       .eq("event", "view")
+      .not("session_id", "like", EPHEMERAL_SESSION_LIKE)
       .lt("created_at", to.toISOString())
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })
@@ -142,6 +144,7 @@ function sessionsBefore(
       .from("storefront_events")
       .select("session_id")
       .eq("supplier_id", supplierId)
+      .not("session_id", "like", EPHEMERAL_SESSION_LIKE)
       .lt("created_at", before.toISOString())
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })

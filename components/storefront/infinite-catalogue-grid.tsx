@@ -9,6 +9,7 @@ import { restoreGrid, saveGrid } from "@/lib/catalogue-grid-cache"
 import type { CataloguePage } from "@/lib/storefront"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty"
+import { ViewToggle, useProductView } from "@/components/storefront/view-toggle"
 import {
   ProductCard,
   type ProductCardData,
@@ -29,6 +30,7 @@ export function InfiniteCatalogueGrid({
   // Coming back from a product page: pick up the pages already loaded instead
   // of starting over (empty on a full reload, so SSR hydration still matches).
   const [restored] = useState(() => restoreGrid(filters, initialPage.items[0]?.id))
+  const [view, setView] = useProductView("catalogue")
   const [items, setItems] = useState(restored?.items ?? initialPage.items)
   const [cursor, setCursor] = useState(restored ? restored.cursor : initialPage.nextCursor)
   const [status, setStatus] = useState<GridStatus>(
@@ -132,12 +134,16 @@ export function InfiniteCatalogueGrid({
 
   return (
     <div aria-busy={status === "loading"}>
-      <div className={GRID_CLASS}>
+      <div className="mb-3 flex justify-end">
+        <ViewToggle view={view} onChange={setView} />
+      </div>
+      <div className={view === "list" ? "grid gap-2 md:grid-cols-2 xl:grid-cols-3" : GRID_CLASS}>
         {items.map((product, index) => (
           <ProductCard
             key={product.id}
             product={product as ProductCardData}
             priority={index < 2}
+            layout={view}
             sizes="(min-width: 1200px) 13vw, (min-width: 1024px) 14vw, (min-width: 768px) 30vw, 46vw"
           />
         ))}

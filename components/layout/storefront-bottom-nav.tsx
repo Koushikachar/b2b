@@ -12,6 +12,7 @@ import {
 } from "@hugeicons/core-free-icons"
 import { cn } from "cn"
 import { isStorefrontTabActive } from "@/lib/nav"
+import { scrollHomeToTop } from "@/lib/scroll-home-to-top"
 
 type User = { email: string; user_type: string; isStaff?: boolean } | null
 
@@ -77,6 +78,7 @@ export function StorefrontBottomNav({
       >
         <Link
           href="/"
+          onClick={(e) => scrollHomeToTop(e, pathname)}
           aria-current={homeActive ? "page" : undefined}
           className={itemClass(homeActive)}
         >

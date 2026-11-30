@@ -3,12 +3,22 @@
 import { useId, useRef, useState, useTransition, type PointerEvent as ReactPointerEvent } from "react"
 import Image from "next/image"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { ArrowDown01Icon, ArrowUp01Icon, DragDropVerticalIcon } from "@hugeicons/core-free-icons"
+import {
+  Add01Icon,
+  ArrowDown01Icon,
+  ArrowUp01Icon,
+  Cancel01Icon,
+  Delete02Icon,
+  DragDropVerticalIcon,
+  Search01Icon,
+} from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { cn } from "@/lib/utils"
-import type { ArrangeResult } from "@/lib/supplier/arrange-actions"
+import type { ArrangeResult, ShowcaseCandidate } from "@/lib/supplier/arrange-actions"
+import { ShowcaseAdder } from "./showcase-adder"
 
 export type ArrangeItem = { id: string; label: string; imageUrl?: string | null }
 
@@ -20,25 +30,51 @@ export type ArrangeItem = { id: string; label: string; imageUrl?: string | null 
  * - ↑ / ↓ buttons for precise moves and keyboard use.
  */
 export function ArrangeList({
+  id,
   title,
   description,
   items: initial,
   emptyText,
   save,
+  manage,
 }: {
+  id: string
   title: string
   description: string
   items: ArrangeItem[]
   emptyText: string
   save: (ids: string[]) => Promise<ArrangeResult>
+  /** Winning / Hot Selling: add products from the whole catalogue, remove them. */
+  manage?: {
+    search: (query: string) => Promise<ShowcaseCandidate[]>
+    add: (productId: string) => Promise<ArrangeResult>
+    remove: (productId: string) => Promise<ArrangeResult>
+  }
 }) {
   const [items, setItems] = useState(initial)
   const [dirty, setDirty] = useState(false)
   const [pending, startTransition] = useTransition()
   const [dragId, setDragId] = useState<string | null>(null)
+  const [filter, setFilter] = useState("")
+  const [adding, setAdding] = useState(false)
+  const [removingId, setRemovingId] = useState<string | null>(null)
   const dragStart = useRef<{ y: number; moved: boolean } | null>(null)
   // Scopes drop targets to this list (a page has several).
   const listId = useId()
+
+  // Searching narrows the list; reordering needs the full list, so the
+  // grip and arrows hide while a search is active.
+  const term = filter.trim().toLowerCase()
+  const shown = term ? items.filter((item) => item.label.toLowerCase().includes(term)) : items
+
+  const onRemove = async (item: ArrangeItem) => {
+    if (!manage) return
+    setRemovingId(item.id)
+    const result = await manage.remove(item.id)
+    setRemovingId(null)
+    toast.add({ type: result.ok ? "success" : "error", title: result.message })
+    if (result.ok) setItems((current) => current.filter((row) => row.id !== item.id))
+  }
 
   const moveTo = (id: string, toIndex: number) => {
     setItems((current) => {
@@ -88,42 +124,92 @@ export function ArrangeList({
     })
 
   return (
-    <section className="rounded-lg border border-border bg-card">
+    <section id={id} className="scroll-mt-24 rounded-lg border border-border bg-card">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border p-4">
         <div className="min-w-0">
-          <h2 className="text-base font-bold tracking-tight">{title}</h2>
+          <h2 className="text-base font-bold tracking-tight">
+            {title} <span className="font-medium text-muted-foreground tabular-nums">({items.length})</span>
+          </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
         </div>
-        <Button size="sm" onClick={onSave} disabled={!dirty || pending}>
-          {pending ? <Spinner className="size-4" /> : null}
-          {dirty ? "Save order" : "Saved"}
-        </Button>
+        <div className="flex gap-2">
+          {manage ? (
+            <Button size="sm" variant={adding ? "secondary" : "outline"} onClick={() => setAdding((open) => !open)}>
+              <HugeiconsIcon icon={adding ? Cancel01Icon : Add01Icon} strokeWidth={2} />
+              {adding ? "Done" : "Add products"}
+            </Button>
+          ) : null}
+          <Button size="sm" onClick={onSave} disabled={!dirty || pending}>
+            {pending ? <Spinner className="size-4" /> : null}
+            {dirty ? "Save order" : "Saved"}
+          </Button>
+        </div>
       </div>
+      {manage && adding ? (
+        <ShowcaseAdder
+          listName={title}
+          existingIds={new Set(items.map((item) => item.id))}
+          search={manage.search}
+          add={manage.add}
+          onAdded={(item) => setItems((current) => [...current, item])}
+        />
+      ) : null}
+      {items.length > 0 ? (
+        <div className="relative border-b border-border px-4 py-2.5">
+          <HugeiconsIcon
+            icon={Search01Icon}
+            strokeWidth={2}
+            className="pointer-events-none absolute top-1/2 left-6.5 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder={`Search ${title.toLowerCase()}`}
+            aria-label={`Search ${title.toLowerCase()}`}
+            className="pl-8"
+          />
+        </div>
+      ) : null}
       {items.length === 0 ? (
         <p className="p-4 text-sm text-muted-foreground">{emptyText}</p>
+      ) : shown.length === 0 ? (
+        <p className="p-4 text-sm text-muted-foreground">Nothing here matches “{filter}”.</p>
       ) : (
         <ol data-list={listId} className="divide-y divide-border">
-          {items.map((item, index) => (
+          {shown.map((item) => {
+            const index = items.indexOf(item)
+            return (
             <li
               key={item.id}
               data-item-id={item.id}
-              onPointerDown={(e) => onPointerDown(e, item.id)}
+              onPointerDown={term ? undefined : (e) => onPointerDown(e, item.id)}
               onPointerMove={onPointerMove}
               onPointerUp={endDrag}
               onPointerCancel={endDrag}
               className={cn(
-                "flex items-center gap-2 px-2 py-2 select-none sm:gap-3 sm:px-4 [@media(pointer:fine)]:cursor-grab",
+                "flex items-center gap-2 px-2 py-2 select-none sm:gap-3 sm:px-4",
+                !term && "[@media(pointer:fine)]:cursor-grab",
                 dragId === item.id && "relative z-10 bg-brand-50 shadow-md ring-1 ring-primary/40 [@media(pointer:fine)]:cursor-grabbing",
               )}
             >
-              <span
-                data-grip
-                aria-hidden
-                className="flex size-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted active:cursor-grabbing"
-              >
-                <HugeiconsIcon icon={DragDropVerticalIcon} strokeWidth={2} className="size-5" />
-              </span>
-              <span className="w-5 shrink-0 text-right text-sm font-bold text-muted-foreground tabular-nums">{index + 1}</span>
+              {term ? null : (
+                <span
+                  data-grip
+                  aria-hidden
+                  className="flex size-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted active:cursor-grabbing"
+                >
+                  <HugeiconsIcon icon={DragDropVerticalIcon} strokeWidth={2} className="size-5" />
+                </span>
+              )}
+              <PositionInput
+                key={`${item.id}-${index}`}
+                position={index + 1}
+                max={items.length}
+                label={item.label}
+                disabled={pending}
+                onMove={(to) => moveTo(item.id, to - 1)}
+              />
               {item.imageUrl !== undefined ? (
                 <span className="relative size-10 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
                   {item.imageUrl ? (
@@ -133,6 +219,8 @@ export function ArrangeList({
               ) : null}
               <span className="min-w-0 flex-1 truncate text-sm font-medium">{item.label}</span>
               <span className="flex shrink-0 gap-1">
+                {term ? null : (
+                <>
                 <Button
                   variant="outline"
                   size="icon"
@@ -153,11 +241,70 @@ export function ArrangeList({
                 >
                   <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} />
                 </Button>
+                </>
+                )}
+                {manage ? (
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="size-9 text-destructive hover:text-destructive"
+                    aria-label={`Remove ${item.label} from ${title}`}
+                    disabled={removingId !== null || pending}
+                    onClick={() => onRemove(item)}
+                  >
+                    {removingId === item.id ? <Spinner className="size-4" /> : <HugeiconsIcon icon={Delete02Icon} strokeWidth={2} />}
+                  </Button>
+                ) : null}
               </span>
             </li>
-          ))}
+            )
+          })}
         </ol>
       )}
     </section>
+  )
+}
+
+/**
+ * The row's position, editable: type 15 and press Enter (or leave the box) to
+ * move the product to 15th. Works while searching, so a product can be found
+ * and placed without dragging through the list.
+ */
+function PositionInput({
+  position,
+  max,
+  label,
+  disabled,
+  onMove,
+}: {
+  position: number
+  max: number
+  label: string
+  disabled: boolean
+  onMove: (to: number) => void
+}) {
+  const [value, setValue] = useState(String(position))
+  const commit = () => {
+    const to = Math.round(Number(value))
+    if (Number.isFinite(to) && to >= 1 && to !== position) onMove(Math.min(to, max))
+    else setValue(String(position))
+  }
+  return (
+    <input
+      type="number"
+      inputMode="numeric"
+      min={1}
+      max={max}
+      value={value}
+      disabled={disabled}
+      aria-label={`Position of ${label}`}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur()
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      className="h-8 w-12 shrink-0 rounded-md border border-border bg-background text-center text-sm font-bold tabular-nums [appearance:textfield] focus:border-primary focus:outline-none [&::-webkit-inner-spin-button]:appearance-none"
+    />
   )
 }

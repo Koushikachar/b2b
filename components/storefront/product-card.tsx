@@ -61,12 +61,16 @@ export function ProductCard({
   product,
   priority = false,
   sizes = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw",
+  layout = "grid",
 }: {
   product: ProductCardData
   priority?: boolean
   sizes?: string
+  /** "list": a full-width row (photo left, details right) for list view. */
+  layout?: "grid" | "list"
 }) {
   const soldOut = product.is_out_of_stock === true
+  if (layout === "list") return <ProductRow product={product} priority={priority} soldOut={soldOut} />
   return (
     <Card className="group flex h-full flex-col gap-0! overflow-hidden border-border py-0! transition-shadow hover:shadow-md">
       <Link href={`/products/${product.id}`} className="block press">
@@ -109,6 +113,42 @@ export function ProductCard({
           moq={product.moq}
           outOfStock={product.is_out_of_stock}
         />
+      </div>
+    </Card>
+  )
+}
+
+/** List-view row: photo on the left, title, price and the cart control on the right. */
+function ProductRow({
+  product,
+  priority,
+  soldOut,
+}: {
+  product: ProductCardData
+  priority: boolean
+  soldOut: boolean
+}) {
+  const href = `/products/${product.id}`
+  return (
+    <Card className="flex-row! items-stretch gap-0! overflow-hidden border-border py-0! transition-shadow hover:shadow-md">
+      <Link href={href} className="press relative block aspect-square w-28 shrink-0 bg-muted sm:w-36" tabIndex={-1} aria-hidden>
+        <div className={soldOut ? "relative size-full opacity-55" : "relative size-full"}>
+          <ProductImage src={coverUrl(product)} alt="" priority={priority} sizes="144px" />
+        </div>
+      </Link>
+      <div className="flex min-w-0 flex-1 flex-col gap-1 p-2.5">
+        <Link href={href} className="line-clamp-2 text-sm leading-snug font-semibold hover:underline">
+          {product.title}
+        </Link>
+        {product.pricing ? (
+          <PriceLine price={product.pricing.customer_price} mrp={product.mrp ?? null} />
+        ) : (
+          <p className="text-sm font-medium text-muted-foreground">Price on request</p>
+        )}
+        <p className="text-xs text-muted-foreground">MOQ {product.moq}</p>
+        <div className="mt-auto pt-1 sm:max-w-56">
+          <CardAddButton productId={product.id} moq={product.moq} outOfStock={soldOut} />
+        </div>
       </div>
     </Card>
   )

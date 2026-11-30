@@ -324,18 +324,18 @@ export default async function SupplierOrderDetailPage({
         hasAcceptedQuote={acceptedQuote !== null}
       />
 
-      <BuyerDetailsCard details={(buyerDetails ?? null) as BuyerDetails | null} />
+      <BuyerDetailsCard details={(buyerDetails ?? null) as BuyerDetails | null} deliveryName={delivery?.fullName} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Buyer + delivery ------------------------------------------------------ */}
-        <Card className="rounded-lg p-4">
+        <Card className="gap-3! rounded-lg p-4">
           <CardHeader className="p-0">
-            <CardTitle className="text-base">Delivery</CardTitle>
-            <CardDescription>Needed to fulfil this order.</CardDescription>
+            <CardTitle className="text-base">Delivery address</CardTitle>
+            <CardDescription>Where to ship this order.</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
             {delivery ? (
-              <div className="mt-2 flex flex-col gap-0.5 text-sm">
+              <div className="flex flex-col gap-0.5 text-sm">
                 <p className="flex items-center gap-1 font-semibold">
                   {delivery.fullName}
                   <CopyButton value={delivery.fullName} label="name" />

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refreshCatalogue } from "@/lib/supplier/catalogue-cache";
 import { after } from "next/server";
 import { requireUser, getVerifiedSupplierId } from "@/lib/auth/guard";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -297,7 +297,8 @@ export async function importProductsChunk(
   }
 
   indexLater(indexIds);
-  revalidatePath("/supplier/dashboard/products");
+  // Storefront too: imported products show on the home page right away.
+  refreshCatalogue();
   return { results };
 }
 
@@ -353,7 +354,8 @@ export async function attachUploadedImages(
     return { ok: false, message: err instanceof Error ? err.message : "Could not attach the images." };
   }
   if (images.length > 0) indexLater([productId]);
-  revalidatePath("/supplier/dashboard/products");
+  // Storefront too: imported products show on the home page right away.
+  refreshCatalogue();
   return { ok: true };
 }
 
