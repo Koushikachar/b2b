@@ -10,6 +10,7 @@ import {
 } from "@/lib/orders/invoice";
 import { INVOICE_LOGO_PNG_BASE64 } from "@/lib/orders/invoice-logo";
 import { COMPANY } from "@/lib/company";
+import { buyerCanSeeInvoice } from "@/lib/orders/buyer-invoice";
 
 // Only D2H Core is open for orders today (lib/store-context-types.ts).
 const STORE_NAME = "Direct2Hub Core";
@@ -67,7 +68,7 @@ export async function orderInvoiceResponse(
   ] = await Promise.all([
     supabase
       .from("orders")
-      .select("id, reference, subtotal, discount, gst_amount, wallet_amount, delivery, created_at")
+      .select("id, reference, status, payment_status, subtotal, discount, gst_amount, wallet_amount, delivery, created_at")
       .eq("id", orderId)
       .eq(ownerColumn, ownerId)
       .maybeSingle(),
@@ -95,6 +96,9 @@ export async function orderInvoiceResponse(
   // A missing GSTIN never blocks the invoice; it is printed when available.
   if (sellerError) console.error("Invoice seller query failed:", sellerError.code);
   if (!order) return new Response("Not found", { status: 404 });
+  if ("buyerId" in scope && !buyerCanSeeInvoice(order as { status: string; payment_status: string })) {
+    return new Response("The invoice is available once your payment is confirmed.", { status: 404 });
+  }
 
   const accepted = latestAcceptedQuotation(
     (quotations ?? []) as {

@@ -14,6 +14,7 @@ import { OrderListSkeleton } from "@/components/storefront/skeletons"
 import { createClient } from "@/lib/supabase/server"
 import { getSessionUser } from "@/lib/auth/session"
 import { getBuyerOrders } from "@/lib/buyer/order-history"
+import { Breadcrumbs } from "@/components/layout/breadcrumbs"
 import { formatRupees } from "@/lib/format"
 
 export const metadata: Metadata = {
@@ -71,6 +72,7 @@ export default async function BuyerOrdersPage({
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-5">
       <div>
+        <Breadcrumbs items={[{ label: "My Account", href: "/account" }, { label: "My Orders" }]} />
         <h1 className="text-2xl font-bold tracking-tight">My Orders</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Track every order you have placed, newest first.

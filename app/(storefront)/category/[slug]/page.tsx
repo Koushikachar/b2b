@@ -9,14 +9,6 @@ import {
   getCachedCategoryProductCount,
   getCachedProducts,
 } from "@/lib/storefront-cache"
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty"
 import { Separator } from "@/components/ui/separator"
@@ -37,6 +29,7 @@ import { ProductGridSkeleton } from "@/components/storefront/skeletons"
 import { DEFAULT_OG_IMAGE, listingJsonLd } from "@/lib/seo"
 import { serializeJsonLd } from "@/lib/json-ld"
 import { SITE_URL } from "@/lib/site"
+import { Breadcrumbs } from "@/components/layout/breadcrumbs"
 import { categorySeoDescription, categorySeoTitle } from "@/lib/category-seo"
 
 export async function generateMetadata({
@@ -196,17 +189,7 @@ export default async function CategoryPage({
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-5">
-      <Breadcrumb className="mb-4">
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink render={<Link href="/" />}>Home</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>{category.name}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Categories", href: "/categories" }, { label: category.name }]} />
 
       {/* Category header */}
       <div className="mb-5 flex items-center gap-4 pb-4">

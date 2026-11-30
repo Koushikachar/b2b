@@ -40,6 +40,7 @@ import { BuyerOrderFlow } from "./buyer-order-flow";
 import { CancelOrderButton } from "./cancel-order-button";
 import { ReorderButton } from "./reorder-button";
 import { canReorder } from "@/lib/orders/reorder";
+import { buyerCanSeeInvoice } from "@/lib/orders/buyer-invoice";
 
 export const metadata: Metadata = { title: "Order details" };
 
@@ -310,6 +311,14 @@ export default async function BuyerOrderPage({
             <HugeiconsIcon icon={File01Icon} strokeWidth={2} className="size-4 text-primary" />
             <p className="text-sm font-semibold">Invoice {orderRow.reference}</p>
           </div>
+          {!buyerCanSeeInvoice(orderRow) ? (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {status === "cancelled"
+                ? "This order was cancelled, so there is no invoice."
+                : "Your invoice appears here once your payment is confirmed."}
+            </p>
+          ) : (
+          <>
           <p className="mt-1 text-xs text-muted-foreground">
             Sold by {COMPANY.legalName}. View it here or save a PDF copy.
           </p>
@@ -328,6 +337,8 @@ export default async function BuyerOrderPage({
               Download
             </Button>
           </div>
+          </>
+          )}
         </Card>
       </div>
 

@@ -5,6 +5,9 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getAuthUser } from "@/lib/auth/session";
 import { refreshCatalogue } from "@/lib/supplier/catalogue-cache";
+import { getSupplierContext } from "@/lib/auth/guard";
+import { publicTransformedImageUrl } from "@/lib/storage";
+import { escapeIlikePattern } from "@/lib/search-suggest";
 
 export type ArrangeResult = { ok: boolean; message: string };
 
@@ -50,4 +53,108 @@ export async function saveCategoryOrder(ids: string[]): Promise<ArrangeResult> {
   refreshCatalogue();
   updateTag("nav");
   return { ok: true, message: "Category order saved." };
+}
+
+const SHOWCASE_COLUMNS = {
+  winning: { flag: "is_winning", rank: "winning_rank" },
+  hot_selling: { flag: "is_hot_selling", rank: "hot_rank" },
+} as const;
+
+export type ShowcaseCandidate = { id: string; label: string; imageUrl: string | null };
+
+/** The signed-in supplier's company, or null. */
+async function supplierCompany() {
+  const supabase = await createClient();
+  const user = await getAuthUser(supabase);
+  const ctx = user ? await getSupplierContext(supabase, user.id) : null;
+  return ctx ? { supabase, companyId: ctx.companyId } : null;
+}
+
+/**
+ * Arrange → "Add products": the supplier's live products whose title matches,
+ * to add to Winning or Hot Selling. Max 20 results.
+ */
+export async function searchShowcaseCandidates(query: string): Promise<ShowcaseCandidate[]> {
+  const term = String(query ?? "").trim().slice(0, 80);
+  const company = await supplierCompany();
+  if (!company) return [];
+
+  let request = company.supabase
+    .from("products")
+    .select("id, title, images:product_images(path, sort)")
+    .eq("supplier_id", company.companyId)
+    .eq("status", "approved")
+    .eq("is_hidden", false)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (term) request = request.ilike("title", `%${escapeIlikePattern(term)}%`);
+  const { data, error } = await request;
+  if (error) {
+    console.error("searchShowcaseCandidates failed:", error.code);
+    return [];
+  }
+  return ((data ?? []) as { id: string; title: string; images: { path: string; sort: number }[] | null }[]).map((row) => {
+    const cover = [...(row.images ?? [])].sort((a, b) => a.sort - b.sort)[0];
+    return {
+      id: row.id,
+      label: row.title,
+      imageUrl: cover ? publicTransformedImageUrl("product_images", cover.path, { width: 80, height: 80 }) : null,
+    };
+  });
+}
+
+/**
+ * Add a product to (or remove it from) the home page Winning / Hot Selling
+ * list. Only the supplier's own products; a removed product loses its place.
+ */
+async function setShowcaseMembership(
+  list: "winning" | "hot_selling",
+  productId: string,
+  on: boolean,
+): Promise<ArrangeResult> {
+  const columns = SHOWCASE_COLUMNS[list];
+  if (!columns || !z.string().uuid().safeParse(productId).success) return { ok: false, message: "Unknown product." };
+  const company = await supplierCompany();
+  if (!company) return { ok: false, message: "Sign in again to continue." };
+
+  const { data, error } = await company.supabase
+    .from("products")
+    .update({ [columns.flag]: on, [columns.rank]: null })
+    .eq("id", productId)
+    .eq("supplier_id", company.companyId)
+    .select("id");
+  if (error || !data?.length) {
+    if (error) console.error("setShowcaseMembership failed:", error.code);
+    return { ok: false, message: "Couldn't update the list. Try again." };
+  }
+
+  if (on) {
+    // A new product goes to the end: save the list's current order (as the
+    // home page shows it) with this product appended. Unranked products would
+    // otherwise sort newest-first and put it at the top.
+    const { data: listed } = await company.supabase
+      .from("products")
+      .select("id")
+      .eq("supplier_id", company.companyId)
+      .eq(columns.flag, true)
+      .neq("id", productId)
+      .order(columns.rank, { ascending: true, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .limit(499);
+    const ids = [...((listed ?? []) as { id: string }[]).map((row) => row.id), productId];
+    const { error: rankError } = await company.supabase.rpc("set_showcase_order", { p_flag: list, p_ids: ids });
+    if (rankError) console.error("set_showcase_order after add failed:", rankError.code);
+  }
+  refreshCatalogue();
+  return { ok: true, message: on ? "Added at the end of the list." : "Removed from the home page." };
+}
+
+/** Arrange → Add: put a product on the Winning / Hot Selling list. */
+export async function addToShowcase(list: "winning" | "hot_selling", productId: string): Promise<ArrangeResult> {
+  return setShowcaseMembership(list, productId, true);
+}
+
+/** Arrange → Remove: take a product off the Winning / Hot Selling list. */
+export async function removeFromShowcase(list: "winning" | "hot_selling", productId: string): Promise<ArrangeResult> {
+  return setShowcaseMembership(list, productId, false);
 }

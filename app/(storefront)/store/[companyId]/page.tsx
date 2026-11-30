@@ -89,7 +89,7 @@ export default async function SupplierStorePage({ params }: StorePageProps) {
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-5">
-      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: store.business_name }]} />
+      <Breadcrumbs desktopOnly items={[{ label: "Home", href: "/" }, { label: store.business_name }]} />
 
       <div className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
         {store.logo_path ? (

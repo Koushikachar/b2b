@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildTrendSeries,
+  paidProductsValue,
   parseDashboardRange,
   resolvePreviousBounds,
   resolveRangeBounds,
@@ -180,5 +181,20 @@ describe("buildUnitsSeries", () => {
     expect(points[0]?.units).toBe(10);
     expect(points[1]?.units).toBe(0);
     expect(points[2]?.units).toBe(2);
+  });
+});
+
+describe("paidProductsValue (dashboard Total sales)", () => {
+  it("counts the order's products price when there is no quotation", () => {
+    expect(paidProductsValue({ subtotal: 1200, quotations: [] })).toBe(1200);
+  });
+
+  it("uses the accepted quotation's products subtotal, never its GST/delivery total", () => {
+    const quotations = [
+      { status: "accepted", version: 1, total: 1500, subtotal: 1100 },
+      { status: "accepted", version: 2, total: 1400, subtotal: 1000 },
+      { status: "sent", version: 3, total: 900, subtotal: 800 },
+    ];
+    expect(paidProductsValue({ subtotal: 1200, quotations })).toBe(1000);
   });
 });

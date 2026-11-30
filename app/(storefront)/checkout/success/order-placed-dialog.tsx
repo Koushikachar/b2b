@@ -1,8 +1,9 @@
 "use client"
 
 import { useState } from "react"
+import Image from "next/image"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { CheckmarkCircle02Icon, WhatsappIcon } from "@hugeicons/core-free-icons"
+import { WhatsappIcon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -30,9 +31,8 @@ export function OrderPlacedDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="sm:max-w-sm">
         <div className="flex flex-col items-center gap-3 text-center">
-          <span className="flex size-12 items-center justify-center rounded-full bg-success/10 text-success [&_svg]:size-7">
-            <HugeiconsIcon icon={CheckmarkCircle02Icon} strokeWidth={2} />
-          </span>
+          {/* Animated tick (SVG/SMIL: plays without JavaScript). */}
+          <Image src="/order-success.svg" alt="" width={112} height={112} unoptimized priority className="size-28" />
           <DialogTitle className="text-lg">Your order is placed</DialogTitle>
           <DialogDescription>
             Our team will contact you soon.

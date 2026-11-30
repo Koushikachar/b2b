@@ -462,3 +462,50 @@
     box-shadow: inset 0 0 0 1px var(--border);
   }
 }
+
+/* Branded catalogue loader (components/storefront/brand-loader.tsx).
+   Waits 180ms before fading in so quick pages never flash it. */
+@keyframes brand-loader-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes brand-loader-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+@keyframes brand-loader-dots {
+  0% { content: ""; }
+  25% { content: "."; }
+  50% { content: ".."; }
+  75% { content: "..."; }
+}
+.brand-loading {
+  animation: brand-loader-in 420ms var(--motion-settle) 180ms both;
+}
+.brand-loader-dots::after {
+  content: "";
+  display: inline-block;
+  width: 1.5ch;
+  text-align: left;
+  animation: brand-loader-dots 1.2s steps(1) infinite;
+}
+/* Orange light sweeping over every skeleton block. */
+.brand-loading [data-slot="skeleton"] {
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in oklch, var(--primary) 14%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  animation: brand-loader-shimmer 1.3s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-loading,
+  .brand-loader-dots::after,
+  .brand-loading [data-slot="skeleton"] {
+    animation: none !important;
+  }
+  .brand-loader-dots::after { content: "…"; }
+}
+

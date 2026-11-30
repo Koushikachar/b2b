@@ -120,7 +120,7 @@ function AlertNote() {
         <li>Direct2Hub reviews your order and accepts or cancels it.</li>
         <li>Once accepted, we contact you to arrange payment (outside this website).</li>
         <li>After payment is received, your order is packed and shipped.</li>
-        <li>Track status, tracking number and invoice any time from your orders page.</li>
+        <li>Track status and tracking number any time from your orders page; your invoice appears there once payment is confirmed.</li>
       </ul>
     </div>
   );

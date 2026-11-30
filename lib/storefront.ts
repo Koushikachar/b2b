@@ -696,14 +696,12 @@ export async function getProducts(supabase: SupabaseClient, params: ProductListP
   }
 
   // Non-price sorts: single query with server-side ordering.
-  if (sort === "newest") {
-    qb = qb.order("created_at", { ascending: false });
-  } else if (sort === "moq_asc") {
+  if (sort === "moq_asc") {
     qb = qb.order("moq", { ascending: true });
-  } else {
-    // relevance / default
-    qb = qb.order("created_at", { ascending: false });
   }
+  // Newest first (also the tiebreak for MOQ). Imports add many products in
+  // the same instant, so `id` keeps the order stable across pages.
+  qb = qb.order("created_at", { ascending: false }).order("id", { ascending: false });
 
   qb = qb.range(from, to);
 

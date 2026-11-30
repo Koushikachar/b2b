@@ -2,6 +2,7 @@
 // source / category breakdowns. Pure helpers are unit-tested; the server
 // query folds orders + order_items + storefront_events in memory.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { EPHEMERAL_SESSION_LIKE } from "@/lib/storefront/session-cookie";
 import {
   buildTrendSeries,
   earliestDate,
@@ -121,6 +122,9 @@ function windowedQuery<T>(
       .range(offset, limit);
     if (from) {
       query = query.gte("created_at", from.toISOString());
+    }
+    if (table === "storefront_events") {
+      query = query.not("session_id", "like", EPHEMERAL_SESSION_LIKE);
     }
     return query as unknown as PromiseLike<{
       data: T[] | null;
