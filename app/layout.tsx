@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE_NAME,
   title: {
-    default: `${SITE_NAME} — Direct2Hub – Wholesale Products & Ecommerce Sourcing India`,
+    default: `${SITE_NAME} – Wholesale Products & Ecommerce Sourcing India`,
     template: `%s | ${SITE_NAME}`,
   },
   description:

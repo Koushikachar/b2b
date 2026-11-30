@@ -42,7 +42,9 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const store = getStoreProgramme((await params).slug)
-  if (!store) return {}
+  // Unknown store: the page 404s after streaming starts (status stays 200),
+  // so say noindex here or Google files it as a soft 404.
+  if (!store) return { robots: { index: false, follow: false } }
   return {
     // Owner's SEO brief: "Direct2Hub Core – Online Wholesale Products".
     title: { absolute: `Direct2Hub ${store.name} – Online Wholesale Products` },
