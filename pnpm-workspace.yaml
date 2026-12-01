@@ -34,6 +34,8 @@ overrides:
   systeminformation@<5.33.16: ^5.33.16
   qs@>=6.7.0 <6.16.1: ^6.16.1
   webpack-dev-middleware@<7.4.5: ^7.4.5
+  # GHSA-ghv9-86vm-4v8m (critical, 2026-12-01): via shadcn > execa.
+  cross-spawn@>=7.0.0 <7.1.0: ^7.1.0
   # These two cross a major version. Checked against how each is called:
   # exceljs uses require('uuid').v4 (kept in uuid 11), and @ts-morph/common and
   # @typescript-eslint/typescript-estree call minimatch(...) by name (kept in

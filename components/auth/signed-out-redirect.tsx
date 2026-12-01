@@ -2,7 +2,6 @@
 
 import { useEffect } from "react"
 import { usePathname } from "next/navigation"
-import { createClient } from "@/lib/supabase/client"
 import { isSignedInOnlyPath, LOGIN_PATH } from "@/lib/auth/paths"
 
 /**
@@ -19,6 +18,9 @@ export function SignedOutRedirect() {
     if (!isSignedInOnlyPath(pathname)) return
     let cancelled = false
     const leaveIfSignedOut = async () => {
+      // Loaded only on these paths: a static import put the Supabase client
+      // (~65 KB) on every page, including the home page (PageSpeed).
+      const { createClient } = await import("@/lib/supabase/client")
       const { data } = await createClient().auth.getSession()
       if (cancelled || data.session) return
       const next = `${window.location.pathname}${window.location.search}`
