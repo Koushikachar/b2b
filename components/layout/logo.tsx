@@ -24,6 +24,9 @@ export function Logo({ className }: { className?: string }) {
         alt="Direct2Hub"
         width={40}
         height={40}
+        // Chrome promotes on-screen images to high priority; keep this 4 KB
+        // mark from competing with the page's LCP image.
+        fetchPriority="low"
         className={className ?? "size-8"}
       />
     </Link>

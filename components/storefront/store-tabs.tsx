@@ -44,7 +44,9 @@ function CardBody({ tab, soon }: { tab: StoreTab; soon: boolean }) {
         aria-hidden
         width={tab.icon.width}
         height={64}
-        priority
+        // Eager but low: small icons, kept from competing with the LCP banner.
+        loading="eager"
+        fetchPriority="low"
         unoptimized
         className="store-tab-icon h-7 w-auto shrink-0 sm:h-8 lg:h-7"
       />

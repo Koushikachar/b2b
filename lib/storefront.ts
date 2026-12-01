@@ -100,22 +100,31 @@ export async function fetchCustomerPriceMap(
 // ---------------------------------------------------------------------------
 
 /**
- * Adds `mrp` and `is_out_of_stock` to listing rows (e.g. RPC results that do
- * not carry them) with a single read. On error the rows render without MRP.
+ * Adds `mrp`, `is_out_of_stock` and the Winning / Hot Selling flags to listing
+ * rows (e.g. RPC results that do not carry them) with a single read. On error
+ * the rows render without MRP or badges.
  */
+type ListingExtras = {
+  mrp: number | null;
+  is_out_of_stock: boolean;
+  is_winning: boolean;
+  is_hot_selling: boolean;
+};
+
 export async function attachListingExtras<T extends { id: string }>(
   supabase: SupabaseClient,
   products: T[],
-): Promise<(T & { mrp: number | null; is_out_of_stock: boolean })[]> {
+): Promise<(T & ListingExtras)[]> {
   const ids = [...new Set(products.map((p) => p.id))];
-  const extras = new Map<string, { mrp: number | null; is_out_of_stock: boolean | null }>();
+  type Row = { id: string; mrp: number | null; is_out_of_stock: boolean | null; is_winning: boolean | null; is_hot_selling: boolean | null };
+  const extras = new Map<string, Row>();
   if (ids.length > 0) {
     const { data, error } = await supabase
       .from("products")
-      .select("id, mrp, is_out_of_stock")
+      .select("id, mrp, is_out_of_stock, is_winning, is_hot_selling")
       .in("id", ids);
     if (error) console.error("attachListingExtras failed:", error.code);
-    for (const row of (data ?? []) as { id: string; mrp: number | null; is_out_of_stock: boolean | null }[]) {
+    for (const row of (data ?? []) as Row[]) {
       extras.set(row.id, row);
     }
   }
@@ -125,6 +134,8 @@ export async function attachListingExtras<T extends { id: string }>(
       ...p,
       mrp: extra?.mrp != null ? Number(extra.mrp) : null,
       is_out_of_stock: extra?.is_out_of_stock === true,
+      is_winning: extra?.is_winning === true,
+      is_hot_selling: extra?.is_hot_selling === true,
     };
   });
 }
@@ -169,7 +180,7 @@ export async function getHomeProducts(supabase: SupabaseClient, storeId?: string
   let qb = supabase
     .from("products")
     .select(
-      "id, title, unit, moq, mrp, is_out_of_stock, negotiable, created_at, supplier_id, category:category_id(name, slug), images:product_images(path, sort)",
+      "id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, negotiable, created_at, supplier_id, category:category_id(name, slug), images:product_images(path, sort)",
     )
     .eq("status", "approved")
     .eq("is_hidden", false);
@@ -214,7 +225,7 @@ export async function getFlaggedProducts(
   let qb = supabase
     .from("products")
     .select(
-      "id, title, unit, moq, mrp, is_out_of_stock, negotiable, created_at, supplier_id, category:category_id(name, slug), images:product_images(path, sort)",
+      "id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, negotiable, created_at, supplier_id, category:category_id(name, slug), images:product_images(path, sort)",
     )
     .eq("status", "approved")
     .eq("is_hidden", false)
@@ -261,7 +272,7 @@ export async function getRecommendedProducts(
   storeId?: string | null,
 ) {
   const select =
-    "id, title, unit, moq, mrp, is_out_of_stock, negotiable, created_at, supplier_id, images:product_images(path, sort)";
+    "id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, negotiable, created_at, supplier_id, images:product_images(path, sort)";
 
   const run = (ids: string[]) => {
     let query = supabase
@@ -295,6 +306,8 @@ export async function getRecommendedProducts(
     ...p,
     mrp: p.mrp == null ? null : Number(p.mrp),
     is_out_of_stock: p.is_out_of_stock === true,
+    is_winning: p.is_winning === true,
+    is_hot_selling: p.is_hot_selling === true,
     supplier: supplierMap.get(p.supplier_id as string) ?? null,
     pricing: priceMap.get(p.id as string) ?? null,
   }));
@@ -312,6 +325,8 @@ export type CatalogueProduct = {
   negotiable: boolean;
   mrp?: number | null;
   is_out_of_stock?: boolean;
+  is_winning?: boolean;
+  is_hot_selling?: boolean;
   pricing: { customer_price: number } | null;
   images: { path: string; sort: number }[];
   supplier: {
@@ -485,7 +500,7 @@ export async function getProducts(supabase: SupabaseClient, params: ProductListP
   let qb = supabase
     .from("products")
     .select(
-      "id, title, unit, moq, mrp, is_out_of_stock, negotiable, supplier_id, category:category_id(name, slug), images:product_images(path, sort)",
+      "id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, negotiable, supplier_id, category:category_id(name, slug), images:product_images(path, sort)",
       { count: "exact" },
     )
     .eq("status", "approved")
@@ -619,7 +634,7 @@ export async function getProducts(supabase: SupabaseClient, params: ProductListP
     const { data: rows } = await supabase
       .from("products")
       .select(
-        "id, title, unit, moq, mrp, is_out_of_stock, negotiable, supplier_id, category:category_id(name, slug), images:product_images(path, sort)",
+        "id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, negotiable, supplier_id, category:category_id(name, slug), images:product_images(path, sort)",
       )
       .eq("status", "approved")
       .eq("is_hidden", false)
@@ -742,7 +757,7 @@ export async function getProduct(supabase: SupabaseClient, productId: string) {
     .select(
       `
         id, title, description, brand, seller_sku, hsn_code, unit,
-        moq, stock_qty, negotiable,
+        moq, stock_qty, negotiable, is_winning, is_hot_selling,
         sample_available, lead_time_days, gst_rate,
         attributes, certifications, packaging_details, warranty_return,
         carton_units, carton_dimensions, carton_weight_kg,
@@ -967,7 +982,7 @@ export async function getRelatedProducts(
   excludeProductId: string,
 ) {
   const select =
-    "id, title, unit, moq, mrp, is_out_of_stock, supplier_id, images:product_images(path, sort)";
+    "id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, supplier_id, images:product_images(path, sort)";
   const { data } = await supabase
     .from("products")
     .select(select)

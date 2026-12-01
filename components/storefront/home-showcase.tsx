@@ -25,6 +25,8 @@ export async function HomeShowcaseSection({ storeId }: { storeId: string | null 
           images: product.images as ProductCardData["images"],
           mrp: product.mrp as number | null,
           is_out_of_stock: product.is_out_of_stock as boolean,
+          is_winning: product.is_winning === true,
+          is_hot_selling: product.is_hot_selling === true,
           pricing: product.pricing ? { customer_price: product.pricing.customer_price } : null,
         }))
         return { kind, cards }

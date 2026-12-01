@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useLayoutEffect, useState } from "react"
 import Link from "next/link"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowRight01Icon, CrownIcon, FireIcon } from "@hugeicons/core-free-icons"
@@ -12,6 +12,7 @@ import { ViewToggle, useProductView } from "@/components/storefront/view-toggle"
 import { cn } from "@/lib/utils"
 
 const ICONS = { winning: CrownIcon, "hot-selling": FireIcon } as const
+const TAB_KEY = "d2h:showcase-tab"
 // Phones show ~2.4 cards (the next one peeks); beside the desktop tile, 4-5.
 const ITEM = "basis-[42%] pl-3 sm:basis-1/3 md:basis-1/4 xl:basis-1/5"
 const SIZES = "(min-width: 1280px) 190px, (min-width: 768px) 24vw, (min-width: 640px) 32vw, 40vw"
@@ -27,11 +28,27 @@ const ARROW =
 export function ShowcaseTabs({ rows }: { rows: { kind: ShowcaseKind; cards: ProductCardData[] }[] }) {
   const [active, setActive] = useState<ShowcaseKind>(rows[0].kind)
   const [view, setView] = useProductView("showcase")
+  // Back from a product opened in Hot Selling must land on Hot Selling, not
+  // the first tab: remember the tab for this browser tab. Read before paint so
+  // the first tab never flashes (storage is absent on the server).
+  useLayoutEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(TAB_KEY)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (saved && rows.some((row) => row.kind === saved)) setActive(saved as ShowcaseKind)
+    } catch {}
+  }, [rows])
+  const choose = (kind: ShowcaseKind) => {
+    setActive(kind)
+    try {
+      sessionStorage.setItem(TAB_KEY, kind)
+    } catch {}
+  }
 
   return (
     <section aria-label="Featured products" className="mx-auto w-full max-w-7xl px-4 py-2">
       <div className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
-        <Tabs value={active} onValueChange={(value) => setActive(value as ShowcaseKind)}>
+        <Tabs value={active} onValueChange={(value) => choose(value as ShowcaseKind)}>
           <div className="mb-3 flex items-center gap-2">
           {rows.length > 1 ? (
             <TabsList className="h-auto! max-w-full min-w-0 overflow-x-auto [scrollbar-width:none] max-sm:flex-1">
@@ -55,8 +72,8 @@ export function ShowcaseTabs({ rows }: { rows: { kind: ShowcaseKind; cards: Prod
                   <div className="grid gap-3 lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-4">
                     <FeatureTile kind={kind} arrows={false} />
                     <div className="grid content-start gap-2 md:grid-cols-2">
-                      {cards.map((product, index) => (
-                        <ProductCard key={product.id} product={product} layout="list" priority={index < 2} />
+                      {cards.map((product) => (
+                        <ProductCard key={product.id} product={product} layout="list" />
                       ))}
                     </div>
                   </div>
@@ -65,9 +82,9 @@ export function ShowcaseTabs({ rows }: { rows: { kind: ShowcaseKind; cards: Prod
                   <div className="grid gap-3 lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-4">
                     <FeatureTile kind={kind} arrows={cards.length > 1} />
                     <CarouselContent className="-ml-3">
-                      {cards.map((product, index) => (
+                      {cards.map((product) => (
                         <CarouselItem key={product.id} className={ITEM}>
-                          <ProductCard product={product} sizes={SIZES} priority={index < 2} />
+                          <ProductCard product={product} sizes={SIZES} />
                         </CarouselItem>
                       ))}
                     </CarouselContent>

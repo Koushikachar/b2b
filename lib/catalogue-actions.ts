@@ -2,8 +2,13 @@
 
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
-import { decodeCatalogueCursor } from "@/lib/catalogue"
-import { getCataloguePage, type CataloguePage } from "@/lib/storefront"
+import { decodeCatalogueCursor, parseCatalogueFilters } from "@/lib/catalogue"
+import { getCataloguePage, type CatalogueCategory, type CataloguePage } from "@/lib/storefront"
+import {
+  getCachedCatalogueCategories,
+  getCachedCataloguePage,
+  getCachedStoreId,
+} from "@/lib/storefront-cache"
 
 const filtersSchema = z.object({
   query: z.string().max(200).default(""),
@@ -46,5 +51,29 @@ export async function loadCataloguePage(
       ok: false,
       message: "Could not load more products. Check your connection and try again.",
     }
+  }
+}
+
+type HomeCatalogueResult =
+  | { ok: true; categoryData: CatalogueCategory[]; initialPage: CataloguePage }
+  | { ok: false; message: string }
+
+/**
+ * The home page's unfiltered "All products" block, fetched when the visitor
+ * scrolls near it instead of shipping in the page (PageSpeed: it was a third of
+ * the home payload). Same cached reads the server-rendered catalogue uses: no
+ * input, public data only.
+ */
+export async function loadHomeCatalogue(): Promise<HomeCatalogueResult> {
+  try {
+    const storeId = await getCachedStoreId("d2h-core")
+    const [categoryData, initialPage] = await Promise.all([
+      getCachedCatalogueCategories(),
+      getCachedCataloguePage(parseCatalogueFilters({}), storeId),
+    ])
+    return { ok: true, categoryData, initialPage }
+  } catch (error) {
+    console.error("[catalogue] home catalogue failed:", error)
+    return { ok: false, message: "Could not load products. Check your connection and try again." }
   }
 }

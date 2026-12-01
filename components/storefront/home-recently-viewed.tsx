@@ -33,6 +33,8 @@ export async function RecentlyViewedSection() {
     negotiable: product.negotiable,
     mrp: product.mrp == null ? null : Number(product.mrp),
     is_out_of_stock: product.is_out_of_stock === true,
+    is_winning: product.is_winning === true,
+    is_hot_selling: product.is_hot_selling === true,
     images: product.images,
     pricing: product.pricing
       ? { customer_price: product.pricing.customer_price }

@@ -37,16 +37,30 @@ const pairLink = (pair: AdminPair) => pair.desktop?.link_url || pair.mobile?.lin
  * desktop image from md up; one upload serves both (trimmed where its shape
  * differs from the box).
  *
- * Above the fold, so it loads eagerly at high priority, but is not preloaded:
- * a preload would fetch both the phone and the desktop image, while <picture>
- * downloads only the one that matches the screen (Next 16 image docs).
+ * Above the fold, so it loads eagerly, but is not preloaded: a preload would
+ * fetch both the phone and the desktop image, while <picture> downloads only
+ * the one that matches the screen (Next 16 image docs). Only the deal card (the
+ * page's LCP image) is high priority; the tiles are explicitly low so Chrome
+ * does not promote them and they don't compete with it (PageSpeed LCP).
  */
-function AdminArt({ pair, alt, sizes, eager = true }: { pair: AdminPair; alt: string; sizes: string; eager?: boolean }) {
+function AdminArt({
+  pair,
+  alt,
+  sizes,
+  eager = true,
+  high = false,
+}: {
+  pair: AdminPair
+  alt: string
+  sizes: string
+  eager?: boolean
+  high?: boolean
+}) {
   const desktop = (pair.desktop ?? pair.mobile)!
   const mobile = (pair.mobile ?? pair.desktop)!
   // Later slides of the deal card load lazily; the first one is above the fold.
   const common = eager
-    ? ({ alt, sizes, fill: true, loading: "eager", fetchPriority: "high" } as const)
+    ? ({ alt, sizes, fill: true, loading: "eager", fetchPriority: high ? "high" : "low" } as const)
     : ({ alt, sizes, fill: true, loading: "lazy" } as const)
   const {
     props: { srcSet: desktopSet },
@@ -100,7 +114,8 @@ function ResponsiveArt({ name, kind, alt }: { name: string; kind: keyof typeof A
         srcSet={srcSet(name, mobile)}
         sizes={sizes}
         alt={alt}
-        fetchPriority="high"
+        // The deal card is the page's LCP image; the tiles must not compete.
+        fetchPriority={kind === "card" ? "high" : "low"}
         className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
       />
     </picture>
@@ -133,7 +148,7 @@ async function DealCard({ pairs }: { pairs: AdminPair[] }) {
       <DealSlider label="Offers">
         {pairs.map((pair, i) => (
           <Link key={i} href={pairLink(pair) || SIGNUP_HREF} className={FILL_LINK}>
-            <AdminArt pair={pair} alt={pairTitle(pair) ?? "Sign up and get ₹100 in your Direct2Hub wallet"} sizes={DEAL_SIZES} eager={i === 0} />
+            <AdminArt pair={pair} alt={pairTitle(pair) ?? "Sign up and get ₹100 in your Direct2Hub wallet"} sizes={DEAL_SIZES} eager={i === 0} high={i === 0} />
           </Link>
         ))}
       </DealSlider>

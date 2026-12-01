@@ -3,6 +3,7 @@ import { publicTransformedImageUrl } from "@/lib/storage"
 import { Card } from "@/components/ui/card"
 import { CardAddButton } from "@/components/storefront/card-add-button"
 import { ProductImage } from "@/components/storefront/product-image"
+import { ShowcaseBadges, hasShowcaseBadge } from "@/components/storefront/showcase-badges"
 import { discountPercent } from "@/lib/format"
 
 export type ProductCardData = {
@@ -16,6 +17,9 @@ export type ProductCardData = {
   /** Optional MRP; shown struck through with the discount when higher. */
   mrp?: number | null
   is_out_of_stock?: boolean
+  /** Showcase flags: a "Winning" / "Hot Selling" badge on the card. */
+  is_winning?: boolean
+  is_hot_selling?: boolean
   supplier?: {
     business_name?: string
     city?: string
@@ -84,15 +88,23 @@ export function ProductCard({
               sizes={sizes}
             />
           </div>
-          {soldOut ? (
-            <span className="absolute top-2 left-2 inline-flex items-center gap-1.5 rounded-sm border border-border bg-card px-2 py-1 text-[11px] leading-none font-semibold text-foreground shadow-xs">
-              <span aria-hidden className="size-1.5 rounded-full bg-destructive" />
-              Out of stock
+          {soldOut || hasShowcaseBadge(product) ? (
+            <span className="absolute top-2 left-2 flex flex-col items-start gap-1">
+              {/* On the photo from sm up; on phones they sit under it (below)
+                  so a narrow card's photo is never covered. */}
+              <ShowcaseBadges product={product} className="hidden sm:flex" />
+              {soldOut ? (
+                <span className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-card px-2 py-1 text-[11px] leading-none font-semibold text-foreground shadow-xs">
+                  <span aria-hidden className="size-1.5 rounded-full bg-destructive" />
+                  Out of stock
+                </span>
+              ) : null}
             </span>
           ) : null}
         </div>
 
         <div className="flex flex-col gap-1 px-2.5 pt-2">
+          <ShowcaseBadges product={product} className="sm:hidden" />
           <p className="line-clamp-2 min-h-9 text-sm leading-snug font-semibold">
             {product.title}
           </p>
@@ -137,6 +149,7 @@ function ProductRow({
         </div>
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-1 p-2.5">
+        <ShowcaseBadges product={product} />
         <Link href={href} className="line-clamp-2 text-sm leading-snug font-semibold hover:underline">
           {product.title}
         </Link>
