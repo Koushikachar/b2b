@@ -59,6 +59,8 @@ export async function RecommendedProductsSection({
     images: product.images,
     mrp: product.mrp,
     is_out_of_stock: product.is_out_of_stock,
+    is_winning: product.is_winning,
+    is_hot_selling: product.is_hot_selling,
     pricing: product.pricing
       ? { customer_price: product.pricing.customer_price }
       : null,
@@ -87,7 +89,6 @@ export async function RecommendedProductsSection({
       <ProductCarousel
         label={title}
         products={cards}
-        priorityCount={2}
         sizes="(min-width: 1024px) 18vw, (min-width: 640px) 30vw, 46vw"
       />
     </section>

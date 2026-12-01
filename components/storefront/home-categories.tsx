@@ -22,14 +22,15 @@ export async function TopCategoriesSection() {
       <SectionHeader title="Top categories" />
       <Carousel opts={{ align: "start", loop: false, dragFree: true }} className="relative" aria-label="Top categories">
         <CarouselContent className="-ml-2.5">
-          {categories.map((category, index) => (
+          {/* No eager/priority image here: React would preload it in <head>,
+              ahead of the deal banner (the page's LCP image). */}
+          {categories.map((category) => (
             <CarouselItem
               key={category.id}
               className="basis-[96px] pl-2.5 sm:basis-1/5 md:basis-1/6 lg:basis-1/8"
             >
               <CategoryTile
                 category={category}
-                priority={index === 0}
                 showCount={false}
                 sizes="(min-width: 1024px) 12vw, (min-width: 768px) 16vw, 96px"
                 className="w-full"

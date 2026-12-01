@@ -18,6 +18,7 @@ import {
 import { ProductCard, type ProductCardData } from "@/components/storefront/product-card"
 import { ProductBackButton } from "@/components/storefront/product-back-button"
 import { ProductGallery, type GalleryImage } from "@/components/storefront/product-gallery"
+import { ShowcaseBadges } from "@/components/storefront/showcase-badges"
 import { ProductDetailTabs } from "@/components/storefront/product-content-tabs"
 import { ExpandableRichText } from "@/components/storefront/expandable-rich-text"
 import { SectionHeader } from "@/components/storefront/section-header"
@@ -42,6 +43,8 @@ type Product = {
   unit: string
   mrp: number | string | null
   is_out_of_stock?: boolean
+  is_winning?: boolean | null
+  is_hot_selling?: boolean | null
   store_slug?: string | null
   moq: number
   stock_qty: number
@@ -186,6 +189,8 @@ export function ProductDetail({ product }: { product: Product }) {
         <VariantSelectionProvider variants={selectableVariants}>
         <div className="flex min-w-0 flex-col gap-5">
           <div>
+            {/* Winning / Hot Selling: beside the title, not over the photos. */}
+            <ShowcaseBadges product={product} size="lg" className="mb-2" />
             <h1 className="text-lg font-bold leading-snug tracking-tight sm:text-xl md:text-2xl">
               {product.title}
             </h1>

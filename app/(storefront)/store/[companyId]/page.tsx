@@ -71,6 +71,8 @@ type ProductRow = {
   negotiable: boolean;
   mrp: number | null;
   is_out_of_stock: boolean | null;
+  is_winning: boolean | null;
+  is_hot_selling: boolean | null;
   images: { path: string; sort: number }[] | null;
 };
 
@@ -148,7 +150,7 @@ async function StoreProducts({
   const supabase = await createClient();
   const { data: products } = await supabase
     .from("products")
-    .select("id, title, unit, moq, mrp, is_out_of_stock, negotiable, images:product_images(path, sort)")
+    .select("id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, negotiable, images:product_images(path, sort)")
     .eq("supplier_id", companyId)
     .eq("status", "approved")
     .eq("is_hidden", false)
@@ -185,6 +187,8 @@ async function StoreProducts({
               negotiable: p.negotiable,
               mrp: p.mrp == null ? null : Number(p.mrp),
               is_out_of_stock: p.is_out_of_stock === true,
+              is_winning: p.is_winning === true,
+              is_hot_selling: p.is_hot_selling === true,
               images: p.images,
               pricing: priceMap.get(p.id) ?? null,
               supplier: {

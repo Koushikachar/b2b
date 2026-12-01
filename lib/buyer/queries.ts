@@ -18,6 +18,8 @@ export type SavedProductRecord = {
     negotiable: boolean;
     mrp: number | null;
     is_out_of_stock: boolean | null;
+    is_winning: boolean | null;
+    is_hot_selling: boolean | null;
     images: { path: string; sort: number }[];
     supplier: {
       id: string;
@@ -45,7 +47,7 @@ export async function getBuyerSavedProducts(
       `
         id, product_id, created_at,
         product:product_id(
-          id, title, unit, moq, mrp, is_out_of_stock, negotiable, supplier_id,
+          id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, negotiable, supplier_id,
           images:product_images(path, sort),
           supplier:supplier_id(id, business_name, city, state, logo_path)
         )
@@ -146,6 +148,8 @@ export type RecentlyViewedRecord = {
     negotiable: boolean;
     mrp: number | null;
     is_out_of_stock: boolean | null;
+    is_winning: boolean | null;
+    is_hot_selling: boolean | null;
     images: { path: string; sort: number }[];
     supplier: {
       id: string;
@@ -173,7 +177,7 @@ export async function getBuyerRecentlyViewed(
       `
         id, product_id, last_viewed_at,
         product:product_id(
-          id, title, unit, moq, mrp, is_out_of_stock, negotiable, supplier_id,
+          id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, negotiable, supplier_id,
           images:product_images(path, sort),
           supplier:supplier_id(id, business_name, city, state, logo_path)
         )
