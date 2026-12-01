@@ -2,9 +2,9 @@ import type { Metadata } from "next"
 import { LegalPage } from "@/components/storefront/legal-page"
 
 export const metadata: Metadata = {
-  title: "Privacy Policy",
+  title: "Privacy Policy – How We Protect Your Data",
   description:
-    "How Direct2Hub collects, uses and protects your personal and business information.",
+    "How Direct2Hub collects, uses and protects your personal and business information when you buy or sell, and the choices you have about your data.",
   alternates: { canonical: "/privacy" },
 }
 

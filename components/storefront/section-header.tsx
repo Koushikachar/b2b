@@ -39,16 +39,18 @@ export function SectionHeader({
       </div>
       {actionLabel && actionHref ? (
         // Same line as the title (not the subtitle): h-7 link centred on the h-8 title row.
-        <Link href={actionHref} className="mt-0.5 shrink-0">
-          <Button
-            variant="link"
-            size="sm"
-            className="h-7 text-sm font-semibold text-primary"
-          >
-            {actionLabel}
-            <span aria-hidden>→</span>
-          </Button>
-        </Link>
+        // A link styled as a button (not a <button> inside an <a>), named with
+        // the section so "View all" says where it goes.
+        <Button
+          variant="link"
+          size="sm"
+          nativeButton={false}
+          render={<Link href={actionHref} aria-label={`${actionLabel}: ${title}`} />}
+          className="mt-0.5 h-7 shrink-0 text-sm font-semibold text-primary"
+        >
+          {actionLabel}
+          <span aria-hidden>→</span>
+        </Button>
       ) : null}
     </div>
   );

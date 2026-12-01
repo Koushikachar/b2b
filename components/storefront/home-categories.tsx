@@ -20,7 +20,7 @@ export async function TopCategoriesSection() {
   return (
     <section className="mx-auto w-full max-w-7xl px-4 py-2">
       <SectionHeader title="Top categories" />
-      <Carousel opts={{ align: "start", loop: false, dragFree: true }} className="relative">
+      <Carousel opts={{ align: "start", loop: false, dragFree: true }} className="relative" aria-label="Top categories">
         <CarouselContent className="-ml-2.5">
           {categories.map((category, index) => (
             <CarouselItem

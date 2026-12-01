@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     template: `%s | ${SITE_NAME}`,
   },
   description:
-    "Source wholesale products for your ecommerce business with Direct2Hub. Explore winning products, trending items and affordable products across multiple categories",
+    "Source wholesale products for your ecommerce business with Direct2Hub. Explore winning products, trending items and affordable deals across many categories.",
   category: "shopping",
   openGraph: {
     siteName: SITE_NAME,

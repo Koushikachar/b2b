@@ -79,6 +79,8 @@ export function StorefrontSearchForm({
             autoFocus={autoFocus}
             placeholder="Search products, suppliers, brands or categories..."
             autoComplete="off"
+            role="combobox"
+            aria-autocomplete="list"
             aria-expanded={showDropdown}
             aria-controls={listId}
             onChange={(e) => {

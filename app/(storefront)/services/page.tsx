@@ -5,9 +5,9 @@ import { ArrowLeft01Icon } from "@hugeicons/core-free-icons"
 import { MoreServices } from "@/components/storefront/more-services"
 
 export const metadata: Metadata = {
-  title: "More Services",
+  title: "Ecommerce Services & Tools for Sellers",
   description:
-    "Tools, learning resources and services from Direct2Hub to grow your eCommerce business.",
+    "Tools, learning resources and services from Direct2Hub to grow your ecommerce business: wholesale sourcing, dropshipping, packaging and seller support.",
   alternates: { canonical: "/services" },
 }
 

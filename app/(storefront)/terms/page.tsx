@@ -3,9 +3,9 @@ import { CompanyDetails, LegalList, LegalPage } from "@/components/storefront/le
 import { COMPANY } from "@/lib/company"
 
 export const metadata: Metadata = {
-  title: "Terms & Conditions",
+  title: "Terms & Conditions for Buyers and Sellers",
   description:
-    "The terms that apply when you register, buy or sell on Direct2Hub, operated by DIRECT2HUB PRIVATE LIMITED.",
+    "The terms that apply when you register, buy or sell on Direct2Hub, operated by DIRECT2HUB PRIVATE LIMITED: accounts, orders, payments and delivery.",
   alternates: { canonical: "/terms" },
 }
 

@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input"
 import { SupplierCard } from "@/components/suppliers/supplier-card"
 
 export const metadata: Metadata = {
-  title: "Verified Suppliers — Direct2Hub",
+  // Absolute: the "%s | Direct2Hub" template would repeat the brand.
+  title: { absolute: "Verified Suppliers & Wholesalers in India | Direct2Hub" },
   description:
     "Browse verified Indian manufacturers, wholesalers and suppliers. Filter by state and see how many products each one lists.",
   alternates: { canonical: "/suppliers" },
