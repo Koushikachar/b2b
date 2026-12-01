@@ -396,28 +396,32 @@
 }
 
 .store-tab[data-active="true"] {
+  isolation: isolate;
   background: linear-gradient(180deg, var(--card), var(--brand-50));
   box-shadow: 0 10px 30px -10px color-mix(in oklch, var(--primary) 40%, transparent);
 }
+/* Gradient ring behind the content: the conic gradient fills the border box and
+   the card gradient covers the padding box, leaving a 2px ring. Not a
+   mask-composite cut-out: that cost ~0.4s of first paint on mobile (PageSpeed
+   FCP/LCP). Absolutely positioned, so the border adds no size. */
 .store-tab[data-active="true"]::before {
-  /* gradient border: a 2px ring cut out of a conic gradient */
   content: "";
   position: absolute;
   inset: 0;
+  z-index: -1;
+  border: 2px solid transparent;
   border-radius: inherit;
-  padding: 2px;
-  background: conic-gradient(
-    from 0deg,
-    var(--primary),
-    var(--brand-200),
-    var(--brand-600),
-    var(--brand-300),
-    var(--primary)
-  );
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
+  background:
+    linear-gradient(180deg, var(--card), var(--brand-50)) padding-box,
+    conic-gradient(
+        from 0deg,
+        var(--primary),
+        var(--brand-200),
+        var(--brand-600),
+        var(--brand-300),
+        var(--primary)
+      )
+      border-box;
   pointer-events: none;
 }
 
