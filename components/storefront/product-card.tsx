@@ -90,8 +90,9 @@ export function ProductCard({
           </div>
           {soldOut || hasShowcaseBadge(product) ? (
             <span className="absolute top-2 left-2 flex flex-col items-start gap-1">
-              {/* On the photo from sm up; on phones they sit under it (below)
-                  so a narrow card's photo is never covered. */}
+              {/* Phones: small icon squares so a narrow card's photo stays
+                  visible; icon + word from sm up. */}
+              <ShowcaseBadges product={product} iconOnly className="sm:hidden" />
               <ShowcaseBadges product={product} className="hidden sm:flex" />
               {soldOut ? (
                 <span className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-card px-2 py-1 text-[11px] leading-none font-semibold text-foreground shadow-xs">
@@ -104,7 +105,6 @@ export function ProductCard({
         </div>
 
         <div className="flex flex-col gap-1 px-2.5 pt-2">
-          <ShowcaseBadges product={product} iconOnly className="sm:hidden" />
           <p className="line-clamp-2 min-h-9 text-sm leading-snug font-semibold">
             {product.title}
           </p>
