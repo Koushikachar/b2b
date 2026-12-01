@@ -112,6 +112,22 @@ nginx -t && systemctl reload nginx
 certbot --nginx -d direct2hub.in -d www.direct2hub.in -d direct2hub.com -d www.direct2hub.com
 ```
 
+Then turn on HTTP/2: certbot adds `listen 443 ssl;` only, and over HTTP/1.1 a
+phone downloads the page's ~30 scripts, fonts and images about six at a time
+(PageSpeed LCP and real-user load time). In the `listen 443 ssl` server block
+that certbot wrote, add one line (nginx 1.25.1+):
+
+```nginx
+    http2 on;
+```
+
+```bash
+nginx -t && systemctl reload nginx
+```
+
+Check from any machine: `curl -sI --http2 https://direct2hub.in | head -1`
+should print `HTTP/2 200`.
+
 DNS: A records for all four names → the server IP. Supabase → Authentication →
 URL Configuration: Site URL `https://direct2hub.in`; Redirect URLs
 `https://direct2hub.in/**`, `https://direct2hub.com/**`.

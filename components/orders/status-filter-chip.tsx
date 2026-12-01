@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { motion } from "motion/react"
+import { MotionConfig, motion } from "motion/react"
 import { cn } from "cn"
 import { springSnappy } from "@/lib/motion"
 
@@ -38,12 +38,14 @@ export function StatusFilterChip({
       )}
     >
       {active ? (
-        <motion.span
-          layoutId={layoutId}
-          transition={springSnappy}
-          aria-hidden
-          className="absolute inset-0 rounded-full bg-primary"
-        />
+        <MotionConfig reducedMotion="user">
+          <motion.span
+            layoutId={layoutId}
+            transition={springSnappy}
+            aria-hidden
+            className="absolute inset-0 rounded-full bg-primary"
+          />
+        </MotionConfig>
       ) : null}
       <span className={cn("relative", active && "text-primary-foreground")}>
         {label}

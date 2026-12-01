@@ -1,7 +1,6 @@
 import { Geist_Mono } from "next/font/google"
 import localFont from "next/font/local"
 import type { Metadata, Viewport } from "next"
-import { MotionConfig } from "motion/react"
 
 import "./globals.css"
 import { Toaster } from "@/components/ui/toast"
@@ -57,26 +56,15 @@ export const viewport: Viewport = {
   themeColor: "#FF6A00",
 }
 
+// One variable file (weights 400–700, 42 KB) instead of four static ones
+// (139 KB): same Inter 4.001 glyphs, characters (incl. ₹ and arrows) and
+// features, subset from the full Inter[opsz,wght] source with opsz pinned at 14.
+// All four were preloaded, so this is ~97 KB less before the first paint.
 const inter = localFont({
   src: [
     {
-      path: "../public/fonts/Inter-400.woff2",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "../public/fonts/Inter-500.woff2",
-      weight: "500",
-      style: "normal",
-    },
-    {
-      path: "../public/fonts/Inter-600.woff2",
-      weight: "600",
-      style: "normal",
-    },
-    {
-      path: "../public/fonts/Inter-700.woff2",
-      weight: "700",
+      path: "../public/fonts/Inter-Variable.woff2",
+      weight: "400 700",
       style: "normal",
     },
   ],
@@ -117,16 +105,16 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(SITE_JSON_LD) }}
         />
-        {/* Motion honours prefers-reduced-motion app-wide (apple-design §14). */}
-        <MotionConfig reducedMotion="user">
-          <Suspense fallback={null}>
-            <NavigationProgress />
-            <SignedOutRedirect />
-          </Suspense>
-          {children}
-          <Toaster />
-          <AnalyticsConsent />
-        </MotionConfig>
+        {/* prefers-reduced-motion (apple-design §14): each motion component
+            sets MotionConfig reducedMotion="user" itself, so the motion library
+            stays off pages that don't animate (PageSpeed, home page). */}
+        <Suspense fallback={null}>
+          <NavigationProgress />
+          <SignedOutRedirect />
+        </Suspense>
+        {children}
+        <Toaster />
+        <AnalyticsConsent />
       </body>
     </html>
   )
