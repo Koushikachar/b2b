@@ -124,6 +124,7 @@ export function StorefrontBottomNav({
 
         <Link
           href="/services"
+          aria-label="More services"
           aria-current={moreActive ? "page" : undefined}
           className={itemClass(moreActive)}
         >

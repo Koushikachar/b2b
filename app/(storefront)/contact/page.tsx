@@ -6,9 +6,9 @@ import { d2hWhatsappLink } from "@/lib/orders/whatsapp-link"
 import { SUPPORT_WHATSAPP } from "@/lib/site"
 
 export const metadata: Metadata = {
-  title: "Contact Us",
+  title: { absolute: "Contact Direct2Hub – Sourcing, Orders & Delivery Help" },
   description:
-    "Questions about Direct2Hub, product sourcing, orders, shipping or our ecommerce services? Our team is here to help.",
+    "Questions about Direct2Hub, product sourcing, orders, shipping or our ecommerce services? Email or call our support team in India. We're here to help.",
   alternates: { canonical: "/contact" },
 }
 

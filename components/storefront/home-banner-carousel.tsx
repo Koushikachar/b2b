@@ -45,7 +45,7 @@ export function HomeBannerCarousel({ banners }: { banners: HomeBanner[] }) {
 
   return (
     <div>
-      <Carousel setApi={setApi} opts={{ loop: true, align: "start" }}>
+      <Carousel setApi={setApi} opts={{ loop: true, align: "start" }} aria-label="Offers">
         <CarouselContent className="-ml-0">
           {banners.map((banner, i) => {
             const slide = (
@@ -85,20 +85,25 @@ export function HomeBannerCarousel({ banners }: { banners: HomeBanner[] }) {
         </CarouselContent>
       </Carousel>
       {banners.length > 1 ? (
-        <div className="mt-2 flex justify-center gap-1.5">
+        <div className="mt-0.5 flex justify-center">
           {banners.map((banner, i) => (
+            // 24px tap target (WCAG 2.5.8); the visible pill stays 6px tall.
             <button
               key={banner.id}
               type="button"
               aria-label={`Go to slide ${i + 1}`}
+              aria-current={i === current}
               onClick={() => api?.scrollTo(i)}
-              className={cn(
-                "h-1.5 rounded-full transition-all",
-                i === current
-                  ? "w-5 bg-primary"
-                  : "w-1.5 bg-muted-foreground/30",
-              )}
-            />
+              className="flex h-6 min-w-6 items-center justify-center px-0.5"
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "h-1.5 rounded-full transition-all",
+                  i === current ? "w-5 bg-primary" : "w-1.5 bg-muted-foreground/30",
+                )}
+              />
+            </button>
           ))}
         </div>
       ) : null}

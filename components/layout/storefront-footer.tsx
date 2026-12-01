@@ -14,9 +14,10 @@ function LinkColumn({
 }) {
   return (
     <div>
-      <h3 className="mb-3 text-xs font-semibold tracking-wide text-white uppercase">
+      {/* h2, not h3: some pages have no h2 above the footer (heading order). */}
+      <h2 className="mb-3 text-xs font-semibold tracking-wide text-white uppercase">
         {title}
-      </h3>
+      </h2>
       <ul className="space-y-2.5">
         {links.map((link) => (
           <li key={link.label}>
@@ -88,13 +89,13 @@ export function StorefrontFooter({ user }: { user: FooterUser }) {
           &copy; {new Date().getFullYear()} DIRECT2HUB PRIVATE LIMITED. All rights reserved.
         </span>
         <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <Link href="/about" className="hover:text-white">About Us</Link>
-          <Link href="/faq" className="hover:text-white">FAQ</Link>
-          <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
-          <Link href="/terms" className="hover:text-white">Terms &amp; Conditions</Link>
-          <Link href="/contact" className="hover:text-white">Contact</Link>
+          <Link href="/about" className="inline-flex min-h-6 items-center hover:text-white">About Us</Link>
+          <Link href="/faq" className="inline-flex min-h-6 items-center hover:text-white">FAQ</Link>
+          <Link href="/privacy" className="inline-flex min-h-6 items-center hover:text-white">Privacy Policy</Link>
+          <Link href="/terms" className="inline-flex min-h-6 items-center hover:text-white">Terms &amp; Conditions</Link>
+          <Link href="/contact" className="inline-flex min-h-6 items-center hover:text-white">Contact</Link>
           {/* Direct2Hub's own inventory app. */}
-          <a href="https://superpi.space" target="_blank" rel="noopener" className="hover:text-white">
+          <a href="https://superpi.space" target="_blank" rel="noopener" className="inline-flex min-h-6 items-center hover:text-white">
             Superpi — inventory app
           </a>
         </nav>

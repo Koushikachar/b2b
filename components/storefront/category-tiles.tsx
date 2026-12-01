@@ -133,7 +133,7 @@ export function CategoryFilterRail({
             Clear
           </SoftLink>
         ) : (
-          <Link href="/categories" className="text-xs font-semibold text-primary hover:underline">
+          <Link href="/categories" aria-label="View all categories" className="text-xs font-semibold text-primary hover:underline">
             View all
           </Link>
         )}

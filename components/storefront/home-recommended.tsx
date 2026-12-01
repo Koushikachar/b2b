@@ -85,6 +85,7 @@ export async function RecommendedProductsSection({
         actionHref="/products"
       />
       <ProductCarousel
+        label={title}
         products={cards}
         priorityCount={2}
         sizes="(min-width: 1024px) 18vw, (min-width: 640px) 30vw, 46vw"

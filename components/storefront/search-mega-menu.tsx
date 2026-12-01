@@ -157,6 +157,10 @@ export function SearchMegaMenu({
                   autoFocus={autoFocus}
                   placeholder="Search products, suppliers..."
                   autoComplete="off"
+                  // A search box with a suggestions list is a combobox; that role
+                  // is what allows aria-expanded / aria-controls on an input.
+                  role="combobox"
+                  aria-autocomplete="list"
                   aria-expanded={showLiveDropdown || showFallbackDropdown}
                   aria-controls={listId}
                   onChange={(e) => {

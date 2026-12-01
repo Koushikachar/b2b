@@ -61,7 +61,7 @@ export function ShowcaseTabs({ rows }: { rows: { kind: ShowcaseKind; cards: Prod
                     </div>
                   </div>
                 ) : (
-                <Carousel opts={{ align: "start", loop: false }}>
+                <Carousel opts={{ align: "start", loop: false }} aria-label={SHOWCASES[kind].title}>
                   <div className="grid gap-3 lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-4">
                     <FeatureTile kind={kind} arrows={cards.length > 1} />
                     <CarouselContent className="-ml-3">
@@ -113,6 +113,8 @@ function FeatureTile({ kind, arrows }: { kind: ShowcaseKind; arrows: boolean }) 
       <div className="relative flex shrink-0 items-center gap-2 lg:w-full lg:justify-between">
         <Link
           href={`/collections/${kind}`}
+          // Says where it goes ("View all" alone is vague to search engines and screen readers).
+          aria-label={`View all ${config.title.toLowerCase()}`}
           className="press flex items-center gap-0.5 rounded-md bg-white px-3 py-1.5 text-xs font-bold whitespace-nowrap text-foreground shadow-xs hover:bg-white/90 lg:text-sm"
         >
           View all

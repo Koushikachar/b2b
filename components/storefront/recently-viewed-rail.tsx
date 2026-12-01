@@ -32,6 +32,7 @@ export function RecentlyViewedBlock({
         actionHref={showViewAll ? "/account/recent" : undefined}
       />
       <ProductCarousel
+        label="Recently viewed"
         products={products}
         priorityCount={2}
         sizes="(min-width: 1024px) 18vw, (min-width: 768px) 23vw, 144px"

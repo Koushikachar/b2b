@@ -40,6 +40,7 @@ export async function FrequentlyBoughtSection() {
         actionHref="/orders"
       />
       <ProductCarousel
+        label="Frequently bought"
         products={cards}
         sizes="(min-width: 1024px) 18vw, (min-width: 640px) 30vw, 46vw"
       />
