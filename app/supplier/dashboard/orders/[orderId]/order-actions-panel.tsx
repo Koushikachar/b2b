@@ -8,7 +8,7 @@ import {
   TruckDeliveryIcon,
 } from "@hugeicons/core-free-icons"
 import { cn } from "cn"
-import { motion } from "motion/react"
+import { MotionConfig, motion } from "motion/react"
 import { springSnappy } from "@/lib/motion"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -338,6 +338,7 @@ export function OrderActionsPanel({
   const currentIndex = steps.findIndex((step) => !step.done)
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="flex flex-col gap-3">
       {notice && notice.message ? (
         <motion.div
@@ -558,6 +559,7 @@ export function OrderActionsPanel({
         </DialogContent>
       </Dialog>
     </div>
+    </MotionConfig>
   )
 }
 

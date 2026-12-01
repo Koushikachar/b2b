@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useState, type ReactNode } from "react"
+import dynamic from "next/dynamic"
 import { usePathname } from "next/navigation"
 import { BusinessTypePrompt } from "@/components/storefront/business-type-prompt"
 import { useLiveCartCount } from "@/lib/cart-count-event"
@@ -11,8 +12,14 @@ import { StorefrontBottomNav } from "@/components/layout/storefront-bottom-nav"
 import { MobileSearchBar } from "@/components/layout/mobile-search-bar"
 import { StoreTabs } from "@/components/storefront/store-tabs"
 import { StorefrontSession } from "@/components/storefront/storefront-session"
-import { SignupBonus } from "@/components/storefront/signup-bonus"
 import type { MegaMenuCategory } from "@/components/storefront/search-mega-menu"
+
+// Signed-in only and renders nothing until a bonus is due, so load it (and the
+// motion library it animates with) only for signed-in visitors.
+const SignupBonus = dynamic(
+  () => import("@/components/storefront/signup-bonus").then((mod) => mod.SignupBonus),
+  { ssr: false },
+)
 
 
 type User = { email: string; user_type: string; isStaff?: boolean; businessType?: string | null } | null
