@@ -18,17 +18,38 @@ export function hasShowcaseBadge(product: Flags): boolean {
 /**
  * "Winning" / "Hot Selling" badges for a product in those showcases (both when
  * in both), side by side. "sm": product cards; "lg": the product page, beside
- * the title.
+ * the title. `iconOnly`: crown / fire squares (phone cards); the word stays for
+ * screen readers and as a tooltip.
  */
 export function ShowcaseBadges({
   product,
   size = "sm",
+  iconOnly = false,
   className,
 }: {
   product: Flags
   size?: "sm" | "lg"
+  iconOnly?: boolean
   className?: string
 }) {
+  if (iconOnly) {
+    const shown = BADGES.filter((badge) => product[badge.flag])
+    if (shown.length === 0) return null
+    return (
+      <span className={cn("flex items-center gap-1", className)}>
+        {shown.map((badge) => (
+          <span
+            key={badge.flag}
+            title={badge.short}
+            className={cn("inline-flex size-5 items-center justify-center rounded-sm text-white shadow-xs", badge.tone)}
+          >
+            <HugeiconsIcon icon={badge.icon} strokeWidth={2.2} aria-hidden className="size-3" />
+            <span className="sr-only">{badge.short}</span>
+          </span>
+        ))}
+      </span>
+    )
+  }
   const shown = BADGES.filter((badge) => product[badge.flag])
   if (shown.length === 0) return null
   return (

@@ -104,7 +104,7 @@ export function ProductCard({
         </div>
 
         <div className="flex flex-col gap-1 px-2.5 pt-2">
-          <ShowcaseBadges product={product} className="sm:hidden" />
+          <ShowcaseBadges product={product} iconOnly className="sm:hidden" />
           <p className="line-clamp-2 min-h-9 text-sm leading-snug font-semibold">
             {product.title}
           </p>
