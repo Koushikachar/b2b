@@ -46,8 +46,8 @@ export default async function VerifyPage({ searchParams }: VerifyPageProps) {
             ]
           : [
               "Open the latest email we sent — earlier codes no longer work.",
-              "Enter the 6 digits here, or click the login link in the email.",
-              "Codes expire quickly. Request a fresh one if this one fails.",
+              "Enter the 6-digit code from the email here.",
+              "The code is valid for 10 minutes. Request a fresh one if this one fails.",
             ]
       }
     >
