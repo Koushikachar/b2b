@@ -8,6 +8,17 @@ import { addRecentSearch } from "@/lib/recent-searches"
 import type { SuggestCategory, SuggestProduct } from "@/lib/search-suggest"
 
 /**
+ * onMouseDown for a search box + its suggestions: pressing a suggestion must
+ * not take focus from the input. iOS Safari doesn't focus a tapped link, so
+ * the input's blur has no relatedTarget, the box closes and the tap lands on
+ * nothing. Text fields keep their default (caret, selection).
+ */
+export function keepSearchFocus(e: React.MouseEvent) {
+  const target = e.target as HTMLElement
+  if (!target.closest("input, textarea")) e.preventDefault()
+}
+
+/**
  * Shared live-suggestion dropdown for the storefront search bars.
  *
  * Row markup mirrors the existing `SearchMegaMenu` suggestion list so both
