@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ImageSearchButton } from "@/components/storefront/image-search-button"
 import { RecentSearches } from "@/components/storefront/recent-searches"
-import { SearchSuggestionsDropdown } from "@/components/storefront/search-suggestions"
+import { SearchSuggestionsDropdown, keepSearchFocus } from "@/components/storefront/search-suggestions"
 import { useSearchSuggestions } from "@/components/storefront/use-search-suggestions"
 import { useRecentSearches } from "@/hooks/use-recent-searches"
 import { addRecentSearch, clearRecentSearches } from "@/lib/recent-searches"
@@ -63,6 +63,7 @@ export function StorefrontSearchForm({
             setOpen(false)
           }
         }}
+        onMouseDown={keepSearchFocus}
       >
         <div className="flex items-stretch rounded-md border border-border bg-card transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
           <span className="flex shrink-0 items-center pl-3 text-muted-foreground">

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ImageSearchButton } from "@/components/storefront/image-search-button"
 import { RecentSearches } from "@/components/storefront/recent-searches"
-import { SearchSuggestionsDropdown } from "@/components/storefront/search-suggestions"
+import { SearchSuggestionsDropdown, keepSearchFocus } from "@/components/storefront/search-suggestions"
 import { useSearchSuggestions } from "@/components/storefront/use-search-suggestions"
 import { useRecentSearches } from "@/hooks/use-recent-searches"
 import { addRecentSearch, clearRecentSearches } from "@/lib/recent-searches"
@@ -125,6 +125,7 @@ export function SearchMegaMenu({
                 setOpen(false)
               }
             }}
+            onMouseDown={keepSearchFocus}
           >
             {/* Same height as the search box (h-12), so the mark fills the row
                 without overflowing it. */}
@@ -172,7 +173,8 @@ export function SearchMegaMenu({
                   onKeyDown={(e) => {
                     if (e.key === "Escape") setOpen(false)
                   }}
-                  className="h-full min-w-0 rounded-none border-0 bg-transparent pr-1 pl-9 text-sm shadow-none focus-visible:ring-0 sm:pl-10"
+                  // 16px on phones: iOS zooms the page into any field under 16px.
+                  className="h-full min-w-0 rounded-none border-0 bg-transparent pr-1 pl-9 text-base shadow-none focus-visible:ring-0 sm:pl-10 md:text-sm"
                 />
               </div>
               <span className="flex shrink-0 items-stretch border-l border-border">
