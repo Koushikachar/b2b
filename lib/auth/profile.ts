@@ -16,7 +16,7 @@ export async function ensureProfile(
   }
   const { error } = await supabase
     .from("profiles")
-    .upsert({ id: user.id, email: user.email }, { onConflict: "id" });
+    .upsert({ id: user.id, email: user.email || null }, { onConflict: "id" });
   if (error) {
     console.error("ensureProfile failed:", error);
   }

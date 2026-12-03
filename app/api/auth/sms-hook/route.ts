@@ -1,4 +1,5 @@
-import { isSmsEnabled, msg91OtpRequest, verifyHookSignature } from "@/lib/auth/sms";
+import { clearOtpCount, countOtp, isOtpLimited } from "@/lib/auth/otp-limit";
+import { isSmsEnabled, msg91OtpRequest, smsDestination, verifyHookSignature, type SmsHookPayload } from "@/lib/auth/sms";
 
 /**
  * Supabase Auth "Send SMS" hook (Dashboard → Authentication → Hooks): Supabase
@@ -11,8 +12,6 @@ const json = (status: number, body: unknown, extra: Record<string, string> = {})
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...extra } });
 const fail = (status: number, message: string) => json(status, { error: { http_code: status, message } });
 
-type HookPayload = { user?: { phone?: string }; sms?: { otp?: string } };
-
 export async function POST(request: Request) {
   if (!isSmsEnabled()) return fail(503, "SMS is not configured");
 
@@ -22,17 +21,18 @@ export async function POST(request: Request) {
     return fail(401, "Invalid signature");
   }
 
-  let payload: HookPayload;
+  let payload: SmsHookPayload;
   try {
     payload = JSON.parse(body);
   } catch {
     return fail(400, "Invalid payload");
   }
-  const phone = payload.user?.phone ?? "";
   const otp = payload.sms?.otp ?? "";
-  // Supabase stores phones without "+"; only Indian mobiles are allowed here.
-  const e164 = `+${phone.replace(/\D/g, "")}`;
-  if (!/^\+91[6-9]\d{9}$/.test(e164) || !/^\d{4,8}$/.test(otp)) return fail(400, "Unsupported phone number");
+  const e164 = smsDestination(payload);
+  if (!e164 || !/^\d{4,8}$/.test(otp)) return fail(400, "Unsupported phone number");
+  // Every SMS passes here, including ones asked of Supabase directly. Sent as
+  // 200 + error body: that is how Supabase passes a hook's status on.
+  if (isOtpLimited("send", e164)) return json(200, { error: { http_code: 429, message: "SMS rate limit exceeded" } });
 
   const { url, init } = msg91OtpRequest(e164, otp, {
     authKey: process.env.MSG91_AUTH_KEY!,
@@ -46,6 +46,8 @@ export async function POST(request: Request) {
       console.error(JSON.stringify({ event: "sms.msg91_failed", status: res.status, message: result.message ?? null, to: `${e164.slice(0, 5)}*****${e164.slice(-2)}` }));
       return fail(503, "Could not send the SMS");
     }
+    countOtp("send", e164);
+    clearOtpCount("verify", e164); // a new code gets its own tries
     return json(200, {});
   } catch (error) {
     console.error(JSON.stringify({ event: "sms.msg91_unreachable", error: (error as Error).name }));

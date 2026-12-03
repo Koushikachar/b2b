@@ -30,7 +30,7 @@ export default async function ProfilePage() {
         />
         {/* SMS verification appears once a number is saved and MSG91 is set up. */}
         {profile.phone && !profile.phoneVerified && isSmsEnabled() ? <PhoneVerify phone={profile.phone} /> : null}
-        {user.email ? <EmailChangeForm email={user.email} /> : null}
+        <EmailChangeForm email={user.email} />
       </div>
     </AccountPage>
   )

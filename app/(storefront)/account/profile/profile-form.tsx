@@ -10,6 +10,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { BUSINESS_TYPES } from "@/lib/buyer/business-type"
+import { MergeAccounts } from "./merge-accounts"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import {
@@ -151,20 +152,26 @@ export function ProfileForm({
   )
 }
 
+/** Change the login email, or add one to an account made with a mobile number. */
 export function EmailChangeForm({ email }: { email: string }) {
   const [state, action, pending] = useActionState(requestEmailChange, initial)
   useToastResult(state)
 
   return (
-    <form action={action} className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
-      <h2 className="text-base font-bold tracking-tight">Email address</h2>
+    <div>
+      <form action={action} className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
+      <h2 className="text-base font-bold tracking-tight">{email ? "Email address" : "Add your email"}</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Current: <span className="font-medium text-foreground">{email}</span>
+        {email ? (
+          <>Current: <span className="font-medium text-foreground">{email}</span></>
+        ) : (
+          "Then log in to this same account with your email or your mobile number."
+        )}
       </p>
       <Field className="mt-4" data-invalid={Boolean(state.fieldErrors?.email) || undefined}>
-        <FieldLabel htmlFor="email">New email</FieldLabel>
+        <FieldLabel htmlFor="email">{email ? "New email" : "Email"}</FieldLabel>
         <Input id="email" name="email" type="email" autoComplete="email" required placeholder="you@business.com" />
-        <FieldDescription>We&apos;ll email a confirmation link. Your login email changes only after you verify it.</FieldDescription>
+        <FieldDescription>We&apos;ll email a confirmation link. {email ? "Your login email changes" : "It is added"} only after you verify it.</FieldDescription>
       </Field>
       {state.ok ? (
         <p role="status" className="mt-3 rounded-lg bg-success/10 px-3 py-2 text-sm text-success">{state.message}</p>
@@ -173,6 +180,12 @@ export function EmailChangeForm({ email }: { email: string }) {
         {pending ? <Spinner className="size-4" /> : null}
         Send verification link
       </Button>
-    </form>
+      </form>
+      {/* Only an account without an email can join one that has it. Outside the
+          form, so Enter in the code box doesn't submit the email again. */}
+      {!email && state.takenEmail ? (
+        <MergeAccounts key={state.takenEmail} target={{ kind: "email", value: state.takenEmail }} />
+      ) : null}
+    </div>
   )
 }

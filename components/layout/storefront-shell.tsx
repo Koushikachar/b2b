@@ -22,7 +22,7 @@ const SignupBonus = dynamic(
 )
 
 
-type User = { email: string; user_type: string; isStaff?: boolean; businessType?: string | null } | null
+type User = { id: string; email: string; user_type: string; isStaff?: boolean; businessType?: string | null } | null
 type NavCategory = { slug: string; name: string }
 
 export function StorefrontShell({
@@ -59,7 +59,7 @@ export function StorefrontShell({
     >
       <StorefrontSession />
       <ScrollAnchorRestore />
-      {user ? <SignupBonus accountKey={user.email} onSettled={onBonusSettled} /> : null}
+      {user ? <SignupBonus accountKey={user.id} onSettled={onBonusSettled} /> : null}
       {askBusinessType ? <BusinessTypePrompt /> : null}
       {pathname === "/" || pathname === "/select" || pathname?.startsWith("/select/") ? (
         <StoreTabs />

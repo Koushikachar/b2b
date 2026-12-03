@@ -20,6 +20,24 @@ export function toIndianE164(raw: string): string | null {
   return isValidUserPhone(raw) ? `+91${normalizeUserPhone(raw)}` : null;
 }
 
+export type SmsHookPayload = {
+  user?: { phone?: string; new_phone?: string };
+  sms?: { otp?: string; phone?: string };
+};
+
+/**
+ * The number a hook call is for, as +91…, or null. Supabase names it in
+ * sms.phone. user.phone is NOT it when a number is being added (empty) or
+ * changed (still the old one: texting it would let someone "verify" a number
+ * they don't own). Without sms.phone, only an unambiguous number is used.
+ */
+export function smsDestination({ user, sms }: SmsHookPayload): string | null {
+  const raw = sms?.phone || (user?.phone && user.new_phone ? "" : user?.phone || user?.new_phone || "");
+  // Supabase stores phones without "+"; only Indian mobiles are allowed.
+  const e164 = `+${raw.replace(/\D/g, "")}`;
+  return /^\+91[6-9]\d{9}$/.test(e164) ? e164 : null;
+}
+
 const MAX_AGE_SECONDS = 5 * 60;
 
 /**

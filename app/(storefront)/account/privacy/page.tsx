@@ -15,7 +15,7 @@ export default async function PrivacyPage() {
   const { supabase, user } = await requireAccount("/account/privacy")
   const profile = await getBuyerProfile(supabase, user.id, user.email)
   const deletionHref = SUPPORT_EMAIL
-    ? `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Account deletion request")}&body=${encodeURIComponent(`Please delete my Direct2Hub account (${user.email}).`)}`
+    ? `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Account deletion request")}&body=${encodeURIComponent(`Please delete my Direct2Hub account (${profile.email || profile.phone}).`)}`
     : "/contact"
 
   return (
