@@ -20,6 +20,8 @@ export function SearchInput({
         <HugeiconsIcon icon={Search01Icon} strokeWidth={2} />
       </InputGroupAddon>
       <InputGroupInput
+        // A new search (or a reset) must also change the text in the box.
+        key={defaultValue}
         type="search"
         name={name}
         aria-label={placeholder}

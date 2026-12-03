@@ -7,6 +7,7 @@
 // counts and sales always come from the orders table, never from columns.
 import { z } from "zod";
 import { parseCsv } from "@/lib/csv";
+import { isBusinessType, type BusinessType } from "@/lib/buyer/business-type";
 import { normalizeUserPhone } from "@/lib/user-phone";
 
 export const CUSTOMER_SOURCES = ["manual", "import", "order"] as const;
@@ -195,6 +196,28 @@ type SortableCustomer = {
 export function filterAudienceByTab<T extends { category: string }>(list: T[], tab: CustomerTab): T[] {
   if (tab === "all") return list;
   return list.filter((row) => row.category === tab);
+}
+
+/** "What describes you" filter; "none" = not answered, "" = everyone. */
+export type AudienceType = BusinessType | "none" | "";
+
+export function parseAudienceType(raw: unknown): AudienceType {
+  return raw === "none" || isBusinessType(raw) ? raw : "";
+}
+
+/** Type filter shared by the list page and the export route. */
+export function filterAudienceByType<T extends { businessType: string | null }>(list: T[], type: AudienceType): T[] {
+  if (!type) return list;
+  return list.filter((row) => (row.businessType ?? "none") === type);
+}
+
+/** Name, mobile (as stored or as shown), email or city contains the search. */
+export function matchesSearch(
+  row: { name: string; phone: string; email: string | null; city: string | null },
+  q: string,
+): boolean {
+  const needle = q.trim().toLowerCase();
+  return !needle || [row.name, customerLabel(row), row.phone, row.email, row.city].some((v) => v?.toLowerCase().includes(needle));
 }
 
 /** Sort shared by the list page and the export route. */

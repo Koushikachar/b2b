@@ -14,17 +14,20 @@ import {
 export function DashboardRangeFilter({
   range,
   base = "/supplier/dashboard",
+  keep = {},
 }: {
   range: DashboardRange;
   /** Page the preset links point at (shares the same `?range=` contract). */
   base?: string;
+  /** Other filters of the page that a new date range must not drop. */
+  keep?: Record<string, string>;
 }) {
   return (
     <nav aria-label="Date range" className="flex flex-wrap gap-1.5">
       {DASHBOARD_RANGES.map((preset) => (
         <Button
           key={preset}
-          render={<Link href={`${base}?range=${preset}`} />}
+          render={<Link href={`${base}?${new URLSearchParams({ ...keep, range: preset })}`} />}
           nativeButton={false}
           variant={preset === range ? "default" : "outline"}
           size="sm"

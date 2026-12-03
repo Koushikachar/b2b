@@ -6,6 +6,7 @@ import { orderAmount } from "@/lib/orders/quotation";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import {
   classifyCustomer,
+  matchesSearch,
   type CustomerRow,
   type CustomerTab,
 } from "@/lib/supplier/customers";
@@ -150,7 +151,6 @@ export async function getAudienceCustomers(
   supplierId: string,
   opts: { q: string; from: Date | null; to: Date },
 ): Promise<AudienceCustomer[]> {
-  const pattern = opts.q ? `%${opts.q}%` : null;
   const [allRows, stats, info, signups, blocks] = await Promise.all([
     fetchAllRows<CustomerRow>("Audience customers", (offset, limit) => {
       let query = supabase
@@ -162,11 +162,6 @@ export async function getAudienceCustomers(
         .range(offset, limit);
       if (opts.from) {
         query = query.gte("created_at", opts.from.toISOString());
-      }
-      if (pattern) {
-        query = query.or(
-          `name.ilike.${pattern},phone.ilike.${pattern},email.ilike.${pattern},city.ilike.${pattern}`,
-        );
       }
       return query;
     }),
@@ -199,13 +194,11 @@ export async function getAudienceCustomers(
     if (row.email) emailFreq.set(row.email.toLowerCase(), (emailFreq.get(row.email.toLowerCase()) ?? 0) + 1);
   }
 
-  const needle = opts.q.toLowerCase();
   const extra = signups.filter((row) => {
     const at = new Date(row.created_at);
     return (
       at < opts.to &&
-      (!opts.from || at >= opts.from) &&
-      (!needle || [row.name, row.phone, row.email].some((v) => v?.toLowerCase().includes(needle)))
+      (!opts.from || at >= opts.from)
     );
   });
 
@@ -231,10 +224,34 @@ export async function getAudienceCustomers(
       blockedUntil: null,
     };
   });
-  return [...customers, ...extra].map((row) => ({
+  // Searched here, not in the query: a comma or bracket would break the query.
+  return [...customers, ...extra].filter((row) => matchesSearch(row, opts.q)).map((row) => ({
     ...row,
     blockedUntil: (row.buyer_id && blocks.get(row.buyer_id)) || null,
   }));
+}
+
+export type CustomerWallet = {
+  balance: number;
+  entries: {
+    id: string;
+    direction: "credit" | "debit";
+    amount: number;
+    reason: string;
+    description: string;
+    created_at: string;
+  }[];
+};
+
+/** A buyer's wallet. The database answers only Direct2Hub's owner. */
+export async function getCustomerWallet(
+  supabase: SupabaseClient,
+  supplierId: string,
+  buyerId: string,
+): Promise<CustomerWallet | null> {
+  const { data, error } = await supabase.rpc("platform_wallet", { p_company: supplierId, p_buyer: buyerId });
+  if (error) console.error("platform_wallet failed:", error.code, error.message);
+  return (data ?? null) as CustomerWallet | null;
 }
 
 export type CustomerDetail = {
@@ -275,9 +292,10 @@ export async function getCustomerDetail(
   if (error) throw new Error(`Audience customer query failed: ${error.message}`);
   if (!row) {
     // Not a customer yet: someone who signed up (Direct2Hub's company only).
-    const signup = (await getSignups(supabase, supplierId)).find((s) => s.id === customerId);
+    const [signups, blocks] = await Promise.all([getSignups(supabase, supplierId), getBlocks(supabase, supplierId)]);
+    const signup = signups.find((s) => s.id === customerId);
     return signup
-      ? { customer: signup, signup, orderCount: 0, totalSales: 0, category: "signedup", orders: [], addresses: [], activity: [], blockedUntil: (await getBlocks(supabase, supplierId)).get(signup.id) ?? null }
+      ? { customer: signup, signup, orderCount: 0, totalSales: 0, category: "signedup", orders: [], addresses: [], activity: [], blockedUntil: blocks.get(signup.id) ?? null }
       : null;
   }
   const customer = row as CustomerRow;
@@ -287,8 +305,9 @@ export async function getCustomerDetail(
   let addresses: string[] = [];
   let totalOrderCount = 0;
   let activity: CustomerDetail["activity"] = [];
+  let blockedUntil: string | null = null;
   if (customer.buyer_id) {
-    const [orderRows, { data: eventRows, error: eventsError }] = await Promise.all([
+    const [orderRows, { data: eventRows, error: eventsError }, blocks] = await Promise.all([
       fetchAllRows<CustomerDetail["orders"][number]>(
         "Audience customer orders",
         (offset, limit) =>
@@ -307,7 +326,9 @@ export async function getCustomerDetail(
         .eq("buyer_id", customer.buyer_id)
         .order("created_at", { ascending: false })
         .limit(10),
+      getBlocks(supabase, supplierId),
     ]);
+    blockedUntil = blocks.get(customer.buyer_id) ?? null;
     if (eventsError) throw new Error(`Audience activity query failed: ${eventsError.message}`);
     totalOrderCount = orderRows.filter((order) => order.status !== "cancelled").length;
     addresses = [...new Set(orderRows.map((order) => deliveryText(order.delivery)).filter((a): a is string => !!a))];
@@ -341,6 +362,6 @@ export async function getCustomerDetail(
     orders,
     addresses,
     activity,
-    blockedUntil: customer.buyer_id ? ((await getBlocks(supabase, supplierId)).get(customer.buyer_id) ?? null) : null,
+    blockedUntil,
   };
 }

@@ -63,8 +63,10 @@ export default async function WalletPage() {
         <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
           {transactions.map((t) => {
             const credit = t.direction === "credit"
+            // Money Direct2Hub itself added or removed stands out from the rest.
+            const byDirect2Hub = t.reason === "supplier_adjustment"
             return (
-              <li key={t.id} className="flex items-center gap-3 px-4 py-3">
+              <li key={t.id} className={cn("flex items-center gap-3 px-4 py-3", byDirect2Hub && "bg-brand-50")}>
                 <span
                   className={cn(
                     "flex size-10 shrink-0 items-center justify-center rounded-lg",
@@ -74,7 +76,12 @@ export default async function WalletPage() {
                   <HugeiconsIcon icon={credit ? ArrowDownLeft01Icon : ArrowUpRight01Icon} strokeWidth={2} className="size-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{t.description}</p>
+                  {byDirect2Hub ? (
+                    <p className="text-xs font-bold text-primary">
+                      {credit ? "Added by Direct2Hub" : "Removed by Direct2Hub"}
+                    </p>
+                  ) : null}
+                  <p className={cn("text-sm font-semibold", byDirect2Hub ? "break-words" : "truncate")}>{t.description}</p>
                   <p className="text-xs text-muted-foreground">{dateTime.format(new Date(t.createdAt))}</p>
                 </div>
                 <p className={cn("text-sm font-bold tabular-nums", credit ? "text-success" : "text-destructive")}>
