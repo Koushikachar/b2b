@@ -1,5 +1,7 @@
 "use server";
 
+import { needsVerifiedPhone } from "@/lib/auth/phone-required";
+import { isSmsEnabled } from "@/lib/auth/sms";
 import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { after } from "next/server";
@@ -99,6 +101,9 @@ export async function placeOrder(
   if (!user) {
     return errState("You must be signed in to place an order.");
   }
+  if (needsVerifiedPhone(user, isSmsEnabled())) {
+    return errState("Verify your mobile number to place an order.");
+  }
 
   const delivery = await loadOwnAddress(supabase, user.id, parsed.data.addressId);
   if (!delivery) {
@@ -145,6 +150,8 @@ export async function placeOrder(
       "Invalid PIN",
       "signed in",
       "Missing checkout",
+      "Verify your mobile number",
+      "This account is suspended",
     ].some((needle) => error.message.includes(needle));
     return errState(
       known

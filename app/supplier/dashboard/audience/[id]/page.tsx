@@ -27,6 +27,10 @@ import { formatRupees, formatDateMed } from "@/lib/format";
 import { orderAmount } from "@/lib/orders/quotation";
 import { KpiStat } from "@/components/dashboard/kpi-stat";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { BlockBuyerButton } from "@/components/dashboard/block-buyer-button";
+import { Badge } from "@/components/ui/badge";
+import { customerLabel } from "@/lib/supplier/customers";
+import { blockLabel, canBlockBuyers, isBan } from "@/lib/supplier/platform";
 import { getCustomerDetail } from "@/lib/supplier/customer-queries";
 import { BuyerDetailsCard, type BuyerDetails } from "@/components/dashboard/buyer-details-card";
 
@@ -72,7 +76,7 @@ export default async function CustomerDetailPage({
   const { data: buyerDetails } = latestOrderId
     ? await supabase
         .from("order_buyer_details")
-        .select("full_name, phone, gstin, gst_business_name, gst_address, no_gstin, business_type")
+        .select("full_name, phone, gstin, gst_business_name, gst_address, no_gstin, business_type, phone_verified, marketing_opt_in")
         .eq("order_id", latestOrderId)
         .maybeSingle()
     : { data: null };
@@ -82,22 +86,32 @@ export default async function CustomerDetailPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="truncate text-xl font-bold tracking-tight">
-            {detail?.customer.name ?? "Customer"}
+            {detail ? customerLabel(detail.customer) : "Customer"}
           </h1>
           <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             {detail ? (
               <>
                 <span>
-                  {detail.category === "new" ? "New" : detail.category === "returning" ? "Returning" : "Imported"}
+                  {detail.category === "signedup" ? "Signed up, no order" : detail.category === "new" ? "New" : detail.category === "returning" ? "Returning" : "Imported"}
                 </span>
                 <span>·</span>
                 <span>Customer since {formatDateMed(detail.customer.created_at)}</span>
+                {detail.blockedUntil ? <Badge variant="destructive">{blockLabel(detail.blockedUntil, formatDateMed)}</Badge> : null}
               </>
             ) : (
               "Customer profile"
             )}
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        {detail?.customer.buyer_id && canBlockBuyers(ctx) ? (
+          <BlockBuyerButton
+            buyerId={detail.customer.buyer_id}
+            name={customerLabel(detail.customer)}
+            blocked={Boolean(detail.blockedUntil)}
+            banned={Boolean(detail.blockedUntil && isBan(detail.blockedUntil))}
+          />
+        ) : null}
         <Button
           render={<Link href={BASE} />}
           nativeButton={false}
@@ -107,6 +121,7 @@ export default async function CustomerDetailPage({
           <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} />
           Audience
         </Button>
+        </div>
       </div>
 
       {loadError || !detail ? (
@@ -133,7 +148,7 @@ export default async function CustomerDetailPage({
             <Card size="sm" className="!gap-0 !py-0">
               <CardContent className="flex flex-col gap-0.5 py-4">
                 <span className="text-xs font-medium text-muted-foreground">Contact</span>
-                <span className="truncate text-sm font-semibold tabular-nums">{detail.customer.phone}</span>
+                <span className="truncate text-sm font-semibold tabular-nums">{detail.customer.phone || "No number"}</span>
                 <span className="truncate text-xs text-muted-foreground">
                   {[detail.customer.email, detail.customer.city].filter(Boolean).join(" · ") || "—"}
                 </span>
@@ -150,7 +165,38 @@ export default async function CustomerDetailPage({
             </Card>
           </div>
 
-          <BuyerDetailsCard details={(buyerDetails ?? null) as BuyerDetails | null} />
+          <BuyerDetailsCard
+            details={
+              detail.signup
+                ? {
+                    full_name: customerLabel(detail.signup),
+                    phone: detail.signup.phone || null,
+                    gstin: detail.signup.gstin,
+                    gst_business_name: null,
+                    gst_address: null,
+                    no_gstin: null,
+                    business_type: detail.signup.businessType,
+                    phone_verified: detail.signup.phoneVerified,
+                    marketing_opt_in: detail.signup.marketing,
+                  }
+                : ((buyerDetails ?? null) as BuyerDetails | null)
+            }
+          />
+
+          {detail.addresses.length > 0 ? (
+            <Card size="sm">
+              <CardHeader>
+                <CardTitle>Delivery addresses</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="flex flex-col gap-1.5 text-sm">
+                  {detail.addresses.map((address) => (
+                    <li key={address}>{address}</li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ) : null}
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-7">
             <Card className="!gap-0 !pb-0 lg:col-span-4">

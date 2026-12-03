@@ -1,21 +1,22 @@
 import * as React from "react"
 
-const MOBILE_BREAKPOINT = 768
+const QUERY = "(max-width: 767px)"
 
+function subscribe(onChange: () => void) {
+  const mql = window.matchMedia(QUERY)
+  mql.addEventListener("change", onChange)
+  return () => mql.removeEventListener("change", onChange)
+}
+
+/**
+ * Phone-sized screen? The server can't know, so the first render on phones must
+ * match its "no" and only then switch (reading the width at once made React
+ * throw a hydration error in the dashboard).
+ */
 export function useIsMobile() {
-  const [isMobile, setIsMobile] = React.useState<boolean>(() =>
-    typeof window !== "undefined" && window.innerWidth < MOBILE_BREAKPOINT
+  return React.useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(QUERY).matches,
+    () => false,
   )
-
-  React.useEffect(() => {
-    if (typeof window === "undefined") return
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
-    const onChange = (e: MediaQueryListEvent) => {
-      setIsMobile(e.matches)
-    }
-    mql.addEventListener("change", onChange)
-    return () => mql.removeEventListener("change", onChange)
-  }, [])
-
-  return isMobile
 }

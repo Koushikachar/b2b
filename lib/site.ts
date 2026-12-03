@@ -21,9 +21,9 @@ export const SITE_NAME = COMPANY.brand;
 // deployment; a channel that is not set is simply not shown.
 // WhatsApp numbers (owner, 2026-11-28). Set here, not from env, so a stale
 // NEXT_PUBLIC_SUPPORT_WHATSAPP on a server can never show the old number.
-/** Support, product pages and everything else. */
+/** Support and everything else. */
 export const SUPPORT_WHATSAPP = "9187166233";
-/** The store section and orders (order page, after placing an order). */
+/** Direct2Hub Core: product pages, the store section and orders. */
 export const ORDERS_WHATSAPP = "9187166230";
 export const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "";
 export const SUPPORT_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE ?? "";

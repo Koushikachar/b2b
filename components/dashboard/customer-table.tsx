@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDown01Icon, ArrowUp01Icon, Download01Icon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, ArrowUp01Icon, Download01Icon, UserIcon } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -24,7 +24,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatRupees } from "@/lib/format";
+import { formatDateMed, formatRupees } from "@/lib/format";
+import { BUSINESS_TYPES } from "@/lib/buyer/business-type";
+import { BlockBuyerButton } from "@/components/dashboard/block-buyer-button";
+import { customerLabel } from "@/lib/supplier/customers";
+import { blockLabel, isBan } from "@/lib/supplier/platform";
 import type { AudienceCustomer } from "@/lib/supplier/customer-queries";
 import type { CustomerSort } from "@/lib/supplier/customers";
 
@@ -40,6 +44,7 @@ const CATEGORY_BADGE = {
   new: "secondary",
   returning: "success",
   imported: "outline",
+  signedup: "outline",
 } as const;
 
 function href(params: PageParams, overrides: Partial<PageParams & { sort: string; dir: string; page: number }>): string {
@@ -47,7 +52,7 @@ function href(params: PageParams, overrides: Partial<PageParams & { sort: string
   const merged = { ...params, ...overrides };
   if (merged.q) search.set("q", merged.q);
   if (merged.tab && merged.tab !== "all") search.set("tab", merged.tab);
-  if (merged.range && merged.range !== "30d") search.set("range", merged.range);
+  if (merged.range && merged.range !== "lifetime") search.set("range", merged.range);
   if (merged.sort && merged.sort !== "recent") search.set("sort", merged.sort);
   if (merged.dir && merged.dir !== "desc") search.set("dir", merged.dir);
   if (merged.page && merged.page > 1) search.set("page", String(merged.page));
@@ -120,6 +125,7 @@ export function CustomerTable({
   total,
   pageSize,
   params,
+  canBlock = false,
 }: {
   rows: AudienceCustomer[];
   sort: CustomerSort;
@@ -129,6 +135,8 @@ export function CustomerTable({
   total: number;
   pageSize: number;
   params: PageParams;
+  /** Direct2Hub's owner: show Suspend / ban. */
+  canBlock?: boolean;
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
@@ -187,11 +195,12 @@ export function CustomerTable({
           </button>
         </div>
       )}
-      <div className="rounded-lg border border-border bg-card">
-        <Table>
+      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+        {/* Fixed column widths: every row lines up whatever its text length. */}
+        <Table className="table-fixed sm:min-w-[940px] 2xl:min-w-[1200px]">
           <TableHeader>
-            <TableRow>
-              <TableHead className="w-10">
+            <TableRow className="bg-muted/50 hover:bg-muted/50 [&>th]:px-3">
+              <TableHead className="w-11">
                 <Checkbox
                   checked={allSelected}
                   onCheckedChange={toggleAll}
@@ -199,15 +208,16 @@ export function CustomerTable({
                 />
               </TableHead>
               <SortHeader label="Customer" column="name" sort={sort} dir={dir} params={params} />
-              <TableHead className="hidden sm:table-cell">Contact</TableHead>
-              <TableHead className="hidden md:table-cell">City</TableHead>
+              <TableHead className="hidden w-48 sm:table-cell">Contact</TableHead>
+              <TableHead className="hidden w-52 2xl:table-cell">Address / Business</TableHead>
+              <TableHead className="hidden w-28 2xl:table-cell">Promos</TableHead>
               <SortHeader
                 label="Orders"
                 column="orders"
                 sort={sort}
                 dir={dir}
                 params={params}
-                className="text-right tabular-nums"
+                className="hidden w-24 text-right tabular-nums sm:table-cell"
               />
               <SortHeader
                 label="Sales"
@@ -215,14 +225,15 @@ export function CustomerTable({
                 sort={sort}
                 dir={dir}
                 params={params}
-                className="text-right tabular-nums"
+                className="hidden w-28 text-right tabular-nums sm:table-cell"
               />
-              <TableHead>Status</TableHead>
+              <TableHead className="w-28 sm:w-36">Status</TableHead>
+              {canBlock ? <TableHead className="hidden w-32 sm:table-cell">Action</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.map((row) => (
-              <TableRow key={row.id}>
+              <TableRow key={row.id} className="[&>td]:px-3 [&>td]:py-3 [&>td]:align-middle">
                 <TableCell>
                   <Checkbox
                     checked={selected.has(row.id)}
@@ -231,36 +242,94 @@ export function CustomerTable({
                   />
                 </TableCell>
                 <TableCell>
-                  <Link
-                    href={`${BASE}/${row.id}`}
-                    className="block max-w-48 truncate font-medium hover:underline"
-                  >
-                    {row.name}
-                  </Link>
-                  {row.duplicate ? (
-                    <span className="mt-0.5 block">
-                      <Badge variant="warning" title="Another record shares this phone number or email">
-                        Possible duplicate
-                      </Badge>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      aria-hidden
+                      className="hidden size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-brand-700 sm:flex"
+                    >
+                      {/^[a-z]/i.test(customerLabel(row)) ? (
+                        customerLabel(row).charAt(0).toUpperCase()
+                      ) : (
+                        <HugeiconsIcon icon={UserIcon} strokeWidth={2} className="size-4" />
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        href={`${BASE}/${row.id}`}
+                        className="block truncate font-semibold hover:text-primary hover:underline"
+                      >
+                        {customerLabel(row)}
+                      </Link>
+                      {/* Phones: the contact columns are hidden, so it sits here. */}
+                      <span className="block truncate text-xs text-muted-foreground sm:hidden">
+                        {[row.phone, row.email].filter(Boolean).join(" · ")}
+                      </span>
+                      {row.lastOrderAt ? (
+                        <span className="block text-xs text-muted-foreground">Last order {formatDateMed(row.lastOrderAt)}</span>
+                      ) : null}
+                      {row.duplicate ? (
+                        <span className="mt-0.5 block">
+                          <Badge variant="warning" title="Another record shares this phone number or email">
+                            Possible duplicate
+                          </Badge>
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell className="hidden text-muted-foreground sm:table-cell">
+                  <span className="block truncate tabular-nums">{row.phone || "No number"}</span>
+                  {row.email ? (
+                    <span className="block truncate text-xs" title={row.email}>
+                      {row.email}
                     </span>
                   ) : null}
+                  {row.phoneVerified ? <span className="block text-xs font-semibold text-success">✓ Verified</span> : null}
                 </TableCell>
-                <TableCell className="hidden whitespace-nowrap text-muted-foreground sm:table-cell">
-                  {row.phone}
-                  {row.email ? <span className="block max-w-48 truncate text-xs">{row.email}</span> : null}
+                <TableCell className="hidden text-muted-foreground 2xl:table-cell">
+                  <span className="line-clamp-2 whitespace-normal" title={row.address ?? undefined}>
+                    {row.address ?? row.city ?? "—"}
+                  </span>
+                  {row.businessType ? (
+                    <span className="mt-0.5 block truncate text-xs font-medium text-foreground">
+                      {BUSINESS_TYPES.find((type) => type.value === row.businessType)?.label ?? row.businessType}
+                    </span>
+                  ) : null}
+                  {row.gstin ? <span className="block text-xs tabular-nums">GST {row.gstin}</span> : null}
                 </TableCell>
-                <TableCell className="hidden whitespace-nowrap text-muted-foreground md:table-cell">
-                  {row.city ?? "—"}
+                <TableCell className="hidden 2xl:table-cell">
+                  {row.marketing == null ? (
+                    <span className="text-muted-foreground">—</span>
+                  ) : (
+                    <Badge variant={row.marketing ? "success" : "outline"}>{row.marketing ? "Allowed" : "Not allowed"}</Badge>
+                  )}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">{row.orderCount}</TableCell>
-                <TableCell className="text-right font-medium tabular-nums">
+                <TableCell className="hidden text-right tabular-nums sm:table-cell">{row.orderCount}</TableCell>
+                <TableCell className="hidden text-right font-medium tabular-nums sm:table-cell">
                   {formatRupees(row.totalSales)}
                 </TableCell>
                 <TableCell>
                   <Badge variant={CATEGORY_BADGE[row.category]}>
-                    {row.category === "new" ? "New" : row.category === "returning" ? "Returning" : "Imported"}
+                    {row.category === "signedup" ? "Signed up" : row.category === "new" ? "New" : row.category === "returning" ? "Returning" : "Imported"}
                   </Badge>
+                  {row.blockedUntil ? (
+                    <Badge variant="destructive" className="mt-1 block w-fit">
+                      {blockLabel(row.blockedUntil, formatDateMed)}
+                    </Badge>
+                  ) : null}
                 </TableCell>
+                {canBlock ? (
+                  <TableCell className="hidden sm:table-cell">
+                    {row.buyer_id ? (
+                      <BlockBuyerButton
+                        buyerId={row.buyer_id}
+                        name={customerLabel(row)}
+                        blocked={Boolean(row.blockedUntil)}
+                        banned={Boolean(row.blockedUntil && isBan(row.blockedUntil))}
+                      />
+                    ) : null}
+                  </TableCell>
+                ) : null}
               </TableRow>
             ))}
           </TableBody>

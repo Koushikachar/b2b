@@ -20,49 +20,41 @@ export const metadata: Metadata = {
 };
 
 type VerifyPageProps = {
-  searchParams: Promise<{ email?: string; phone?: string; next?: string }>;
+  searchParams: Promise<{ phone?: string; next?: string }>;
 };
 
 export default async function VerifyPage({ searchParams }: VerifyPageProps) {
-  const { email, phone: rawPhone, next } = await searchParams;
+  const { phone: rawPhone, next } = await searchParams;
   // Only a well-formed Indian mobile is accepted from the URL.
-  const phone = rawPhone ? toIndianE164(rawPhone) ?? undefined : undefined;
+  const phone = rawPhone ? toIndianE164(rawPhone) : null;
 
-  if (!email && !phone) {
+  if (!phone) {
     redirect("/auth/login");
   }
-  const sentTo = phone ? phone.replace(/^\+91/, "+91 ") : email;
+  const sentTo = phone.replace(/^\+91/, "+91 ");
   const safeNext = getPostLoginPath(next);
 
   return (
     <AuthShell
       heading="One code stands between you and the marketplace."
-      steps={
-        phone
-          ? [
-              "Open the latest SMS we sent — earlier codes no longer work.",
-              "Enter the 6 digits here.",
-              "Codes expire quickly. Go back and request a fresh one if this one fails.",
-            ]
-          : [
-              "Open the latest email we sent — earlier codes no longer work.",
-              "Enter the 6-digit code from the email here.",
-              "The code is valid for 10 minutes. Request a fresh one if this one fails.",
-            ]
-      }
+      steps={[
+        "Open the latest SMS we sent — earlier codes no longer work.",
+        "Enter the 6 digits here.",
+        "The code is valid for 15 minutes. Go back and ask for a new one if this one fails.",
+      ]}
     >
       <SignedInRedirect next={safeNext} />
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>{phone ? "Check your SMS" : "Check your inbox"}</CardTitle>
+          <CardTitle>Check your SMS</CardTitle>
           <CardDescription>
             Enter the 6-digit code sent to {sentTo}.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <VerifyOtpForm email={email} phone={phone} next={safeNext} />
+          <VerifyOtpForm phone={phone} next={safeNext} />
           <p className="text-xs text-muted-foreground">
-            Use the latest {phone ? "SMS" : "email"} — each new code expires the previous ones.
+            Use the latest SMS — each new code expires the previous ones.
           </p>
         </CardContent>
       </Card>

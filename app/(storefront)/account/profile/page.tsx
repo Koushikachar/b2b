@@ -4,7 +4,7 @@ import { getBuyerProfile } from "@/lib/buyer/account-queries"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import { AccountPage, AccountPageHeader } from "@/components/account/account-page-header"
 import { EmailChangeForm, ProfileForm } from "./profile-form"
-import { PhoneVerify } from "./phone-verify"
+import { PhoneVerify } from "@/components/account/phone-verify"
 import { isSmsEnabled } from "@/lib/auth/sms"
 
 export const metadata: Metadata = { title: "Edit profile", robots: { index: false } }

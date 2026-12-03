@@ -36,7 +36,7 @@ function cardModel(supplier: StoreCardSupplier, storeSlug: string | null): CardM
   if (programme) {
     const [lead, ...rest] = programme.audience.split(" ")
     return {
-      name: programme.name,
+      name: `Direct2Hub ${programme.name}`,
       href: programme.href,
       logo: { src: programme.logo, programme: true },
       badge: { icon: CubeIcon, label: programme.badge },

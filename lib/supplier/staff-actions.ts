@@ -3,7 +3,6 @@
 import { canReceiveEmail } from "@/lib/auth/email-deliverable";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { createClient as createAnonClient } from "@supabase/supabase-js";
 import { requireUser, requireOwnerCompany } from "@/lib/auth/guard";
 import { resolveAppUrl } from "@/lib/auth/origin";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -48,47 +47,28 @@ async function lookupCandidate(
 }
 
 /**
- * Email the new member. New people get a Supabase invite (it also creates
- * their account); existing accounts get a sign-in link that opens the
- * dashboard. Returns false when the email could not be sent (e.g. the
- * built-in Supabase mailer's hourly limit) — membership is unaffected.
+ * Invite someone without an account (Supabase creates it and emails them).
+ * Returns false when the email could not be sent (e.g. the built-in mailer's
+ * hourly limit).
  */
-async function sendTeamEmail(email: string, isNewAccount: boolean): Promise<boolean> {
+async function sendTeamInvite(email: string): Promise<boolean> {
   // Never mail a domain that can't receive it (bounces get the project restricted).
   if (!(await canReceiveEmail(email))) return false;
   const appUrl = resolveAppUrl(await headers());
   if (!appUrl) return false;
   const loginUrl = `${appUrl}/auth/login?next=${encodeURIComponent("/supplier/dashboard")}`;
 
-  if (isNewAccount) {
-    try {
-      const { error } = await createAdminClient().auth.admin.inviteUserByEmail(email, {
-        redirectTo: loginUrl,
-      });
-      if (error) console.error("team invite email failed:", error.code, error.message);
-      return !error;
-    } catch (err) {
-      // e.g. no service-role key on the server: report "email not sent", don't crash.
-      console.error("team invite email failed:", err);
-      return false;
-    }
+  try {
+    const { error } = await createAdminClient().auth.admin.inviteUserByEmail(email, {
+      redirectTo: loginUrl,
+    });
+    if (error) console.error("team invite email failed:", error.code, error.message);
+    return !error;
+  } catch (err) {
+    // e.g. no service-role key on the server: report "email not sent", don't crash.
+    console.error("team invite email failed:", err);
+    return false;
   }
-
-  // Cookie-less client: sending the link must not touch the owner's session.
-  const mailer = createAnonClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    { auth: { persistSession: false, autoRefreshToken: false } },
-  );
-  const { error } = await mailer.auth.signInWithOtp({
-    email,
-    options: {
-      shouldCreateUser: false,
-      emailRedirectTo: `${appUrl}/auth/callback?next=${encodeURIComponent("/supplier/dashboard")}`,
-    },
-  });
-  if (error) console.error("team sign-in email failed:", error.code, error.message);
-  return !error;
 }
 
 /**
@@ -118,7 +98,7 @@ export async function addStaff(
   // them), then link the new account.
   let invited = false;
   if (!candidate) {
-    invited = await sendTeamEmail(email, true);
+    invited = await sendTeamInvite(email);
     if (!invited) {
       return errState(
         "Couldn't send an invite to this email (the email service may be at its hourly limit). Try again later.",
@@ -157,13 +137,12 @@ export async function addStaff(
   }
 
   revalidatePath(TEAM_PATH);
-  const emailed = invited || (await sendTeamEmail(email, false));
   const roleLabel = ROLE_LABELS[role];
   return {
     ok: true,
-    message: emailed
+    message: invited
       ? `Added as ${roleLabel}. We emailed ${email} a link to sign in.`
-      : `Added as ${roleLabel}. The email couldn't be sent right now (the email service limit may be reached) — they can sign in at the usual login page.`,
+      : `Added as ${roleLabel}. They already have an account: ask them to log in with Google (${email}) or their mobile number.`,
   };
 }
 

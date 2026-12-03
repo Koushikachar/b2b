@@ -40,9 +40,9 @@ describe("whatsappContactLink", () => {
 const text = (href: string) => new URL(href).searchParams.get("text");
 
 describe("d2hWhatsappLink", () => {
-  it("support questions and product pages go to the support number", () => {
+  it("support questions go to support, product pages to Direct2Hub Core", () => {
     expect(d2hWhatsappLink({}).startsWith("https://wa.me/919187166233?")).toBe(true);
-    expect(d2hWhatsappLink({ productTitle: "Car Seat Belt Cover" }).startsWith("https://wa.me/919187166233?")).toBe(true);
+    expect(d2hWhatsappLink({ productTitle: "Car Seat Belt Cover" }).startsWith("https://wa.me/919187166230?")).toBe(true);
   });
 
   it("anything about an order goes to the orders number", () => {
@@ -57,7 +57,7 @@ describe("d2hWhatsappLink", () => {
 
   it("asks about the product, without any order number, before an order", () => {
     expect(text(d2hWhatsappLink({ productTitle: "Car Seat Belt Cover" }))).toBe(
-      "Hi Direct2Hub, I'm interested in Car Seat Belt Cover.",
+      "Hi Direct2Hub Core, I'm interested in Car Seat Belt Cover.",
     );
   });
 

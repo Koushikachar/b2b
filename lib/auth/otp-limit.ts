@@ -1,7 +1,7 @@
 /**
  * Per-number SMS code limits, on top of Supabase's own (60 s between codes,
  * a site-wide hourly cap): how many codes a number gets, and how many wrong
- * tries each code allows.
+ * tries each code allows, plus how many codes one visitor (IP) may ask for.
  *
  * shortcut: counted in this process's memory (one pm2 process); counts reset
  * on restart. Move to the database before running several processes.
@@ -9,6 +9,8 @@
 export const OTP_LIMITS = {
   send: { max: 5, windowMs: 60 * 60_000 },
   verify: { max: 5, windowMs: 15 * 60_000 },
+  // Loose: many phones share one mobile-network address.
+  ip: { max: 20, windowMs: 60 * 60_000 },
 } as const;
 type Kind = keyof typeof OTP_LIMITS;
 type Bucket = { count: number; resetAt: number };

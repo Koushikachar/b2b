@@ -13,6 +13,8 @@ export type BuyerDetails = {
   gst_address: string | null
   no_gstin: boolean | null
   business_type: string | null
+  phone_verified?: boolean | null
+  marketing_opt_in?: boolean | null
 }
 
 /**
@@ -47,6 +49,13 @@ export function BuyerDetailsCard({
             <HugeiconsIcon icon={Store01Icon} strokeWidth={2} className="size-3.5 shrink-0" />
             {kind ?? "Hasn't said what describes them yet"}
           </p>
+          {details.marketing_opt_in != null ? (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Account number: {details.phone ?? "not added"}
+              {details.phone ? (details.phone_verified ? " (verified)" : " (not verified)") : ""} · Marketing messages:{" "}
+              <span className="font-semibold text-foreground">{details.marketing_opt_in ? "allowed" : "not allowed"}</span>
+            </p>
+          ) : null}
         </div>
       </div>
 
