@@ -62,7 +62,8 @@ export async function getBuyerProfile(
   }
   const row = (data ?? null) as ProfileRow | null;
   return {
-    email: row?.email || fallbackEmail,
+    // The login email wins: the profile copy can lag behind an email change.
+    email: fallbackEmail || row?.email || "",
     fullName: row?.full_name ?? null,
     phone: row?.phone ?? null,
     phoneVerified: row?.phone_verified ?? false,

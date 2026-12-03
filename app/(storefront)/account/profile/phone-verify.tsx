@@ -9,6 +9,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp"
 import { confirmPhoneVerification, sendPhoneVerification } from "@/lib/auth/phone-actions"
+import { MergeAccounts } from "./merge-accounts"
 
 /**
  * Verify the saved mobile number by SMS: send a code, enter it, done.
@@ -20,13 +21,15 @@ export function PhoneVerify({ phone }: { phone: string }) {
   const [sent, setSent] = useState(false)
   const [code, setCode] = useState("")
   const [message, setMessage] = useState("")
+  const [taken, setTaken] = useState(false)
   const [pending, startTransition] = useTransition()
   const display = `+91 ${phone.slice(0, 5)} ${phone.slice(5)}`
 
   const send = () =>
     startTransition(async () => {
       const result = await sendPhoneVerification(phone)
-      setMessage(result.ok ? "" : result.message)
+      setTaken(Boolean(result.taken))
+      setMessage(result.ok || result.taken ? "" : result.message)
       if (result.ok) {
         setSent(true)
         setCode("")
@@ -56,7 +59,9 @@ export function PhoneVerify({ phone }: { phone: string }) {
           </p>
         </div>
       </div>
-      {sent ? (
+      {taken ? (
+        <MergeAccounts target={{ kind: "phone", value: phone }} />
+      ) : sent ? (
         <div className="mt-3 flex flex-col gap-3">
           <InputOTP maxLength={6} value={code} onChange={setCode} aria-label="SMS code">
             <InputOTPGroup>

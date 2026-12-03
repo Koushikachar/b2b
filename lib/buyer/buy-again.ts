@@ -23,15 +23,18 @@ export function frequentProductIds(items: OrderedItem[], limit = BUY_AGAIN_LIMIT
 }
 
 /**
- * Products this buyer orders most, from their latest 100 order lines. Reads
- * only their own order lines (RLS: order_items_buyer_select_own). A new
- * account has none, so the section stays hidden.
+ * Products this buyer buys most, from their latest 100 paid order lines
+ * (payment confirmed and not cancelled, the same rule as invoices). Reads only
+ * their own lines (RLS: order_items_buyer_select_own). Until something is
+ * paid there are none, so the section stays hidden.
  */
 export async function getBuyAgainProductIds(supabase: SupabaseClient, buyerId: string): Promise<string[]> {
   const { data, error } = await supabase
     .from("order_items")
     .select("product_id, orders!inner(buyer_id)")
     .eq("orders.buyer_id", buyerId)
+    .eq("orders.payment_status", "paid")
+    .neq("orders.status", "cancelled")
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) {

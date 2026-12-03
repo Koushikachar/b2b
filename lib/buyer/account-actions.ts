@@ -15,6 +15,8 @@ export type AccountFormState = {
   ok: boolean;
   message: string;
   fieldErrors?: Record<string, string>;
+  /** Email change: the address that already has its own account. */
+  takenEmail?: string;
 };
 
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
@@ -159,16 +161,17 @@ export async function requestEmailChange(
     console.error("requestEmailChange failed:", error.code, error.message);
     return {
       ok: false,
+      ...(error.code === "email_exists" ? { takenEmail: parsed.data.email } : {}),
       message:
         error.code === "email_exists"
-          ? "Another account already uses that email."
+          ? "That email already has its own account. Log in with it, or contact us for help."
           : "Could not start the email change. Please try again later.",
     };
   }
 
   return {
     ok: true,
-    message: `We sent a confirmation link to ${parsed.data.email}. Your email changes once you open it.`,
+    message: `We sent a confirmation link to ${parsed.data.email}. ${user.email ? "Your email changes" : "It is added"} once you open it.`,
   };
 }
 

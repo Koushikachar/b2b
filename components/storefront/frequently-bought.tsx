@@ -8,8 +8,8 @@ import { SectionHeader } from "@/components/storefront/section-header"
 import { ProductCarousel } from "@/components/storefront/product-carousel"
 
 /**
- * "Frequently bought": products this buyer orders most, with MRP and discount
- * like every product card. Guests and accounts with no orders see nothing, so
+ * "Frequently bought": products this buyer has paid for most, with MRP and discount
+ * like every product card. Guests and accounts with no paid order see nothing, so
  * the section never shows invented picks.
  */
 export async function FrequentlyBoughtSection() {
@@ -28,7 +28,7 @@ export async function FrequentlyBoughtSection() {
     <section className="mx-auto w-full max-w-7xl px-4 py-2">
       <SectionHeader
         title="Frequently bought"
-        subtitle="Products you order most"
+        subtitle="Products you buy most"
         icon={
           <HugeiconsIcon
             icon={ShoppingCart01Icon}

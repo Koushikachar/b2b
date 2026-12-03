@@ -1,5 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { BUY_AGAIN_LIMIT, frequentProductIds } from "../lib/buyer/buy-again";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { BUY_AGAIN_LIMIT, frequentProductIds, getBuyAgainProductIds } from "../lib/buyer/buy-again";
+
+describe("getBuyAgainProductIds", () => {
+  it("counts only paid, not cancelled orders of this buyer", async () => {
+    const rows = [
+      { product_id: "paid", o: { buyer_id: "me", payment_status: "paid", status: "delivered" } },
+      { product_id: "unpaid", o: { buyer_id: "me", payment_status: "pending", status: "confirmed" } },
+      { product_id: "claimed", o: { buyer_id: "me", payment_status: "claimed", status: "confirmed" } },
+      { product_id: "cancelled", o: { buyer_id: "me", payment_status: "paid", status: "cancelled" } },
+      { product_id: "other", o: { buyer_id: "you", payment_status: "paid", status: "delivered" } },
+    ];
+    let left = rows;
+    const get = (r: (typeof rows)[number], col: string) => r.o[col.replace("orders.", "") as keyof (typeof r)["o"]];
+    const query = {
+      select: () => query,
+      eq: (col: string, v: string) => ((left = left.filter((r) => get(r, col) === v)), query),
+      neq: (col: string, v: string) => ((left = left.filter((r) => get(r, col) !== v)), query),
+      order: () => query,
+      limit: async () => ({ data: left, error: null }),
+    };
+    const client = { from: () => query } as unknown as SupabaseClient;
+    expect(await getBuyAgainProductIds(client, "me")).toEqual(["paid"]);
+  });
+});
 
 describe("frequentProductIds (Frequently bought)", () => {
   it("is empty for an account with no orders", () => {

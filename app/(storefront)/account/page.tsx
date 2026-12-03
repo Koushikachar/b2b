@@ -153,7 +153,13 @@ export default async function AccountPage({
               </p>
               <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
                 <HugeiconsIcon icon={Mail01Icon} strokeWidth={2} className="size-4 shrink-0" />
-                <span className="truncate">{profile.email}</span>
+                {profile.email ? (
+                  <span className="truncate">{profile.email}</span>
+                ) : (
+                  <Link href="/account/profile" className="font-medium text-primary hover:underline">
+                    Add email
+                  </Link>
+                )}
               </p>
               <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
                 <HugeiconsIcon icon={Store01Icon} strokeWidth={2} className="size-4 shrink-0" />
