@@ -1,7 +1,8 @@
+import Form from "next/form";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Download01Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, Download01Icon } from "@hugeicons/core-free-icons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,12 +19,16 @@ import {
   CUSTOMER_TABS,
   CUSTOMER_TAB_LABELS,
   filterAudienceByTab,
+  filterAudienceByType,
+  parseAudienceType,
   parseCustomerSort,
   parseCustomerTab,
   parseSortDirection,
   sortAudience,
   type CustomerTab,
 } from "@/lib/supplier/customers";
+import { BUSINESS_TYPES } from "@/lib/buyer/business-type";
+import { AudienceTypeFilter } from "@/components/dashboard/audience-type-filter";
 import { canBlockBuyers } from "@/lib/supplier/platform";
 import { getAudienceCustomers } from "@/lib/supplier/customer-queries";
 import { DashboardRangeFilter } from "@/components/dashboard/dashboard-range-filter";
@@ -38,11 +43,12 @@ const PAGE_SIZE = 30;
 export default async function SupplierAudiencePage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; tab?: string; range?: string; sort?: string; dir?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; tab?: string; type?: string; range?: string; sort?: string; dir?: string; page?: string }>;
 }) {
   const params = await searchParams;
   const q = (params.q ?? "").trim();
   const tab: CustomerTab = parseCustomerTab(params.tab);
+  const type = parseAudienceType(params.type);
   const range = parseDashboardRange(params.range ?? "lifetime");
   const sort = parseCustomerSort(params.sort);
   const dir = parseSortDirection(params.dir);
@@ -69,15 +75,23 @@ export default async function SupplierAudiencePage({
   }
 
   const counts: Record<CustomerTab, number> = { all: 0, new: 0, returning: 0, imported: 0, signedup: 0 };
-  if (customers) {
-    counts.all = customers.length;
-    for (const row of customers) {
-      counts[row.category] += 1;
-    }
+  const ofType = filterAudienceByType(customers ?? [], type);
+  counts.all = ofType.length;
+  for (const row of ofType) {
+    counts[row.category] += 1;
   }
-  const visible = customers
-    ? sortAudience(filterAudienceByTab(customers, tab), sort, dir)
-    : [];
+  const visible = sortAudience(filterAudienceByTab(ofType, tab), sort, dir);
+  const ofTab = filterAudienceByTab(customers ?? [], tab);
+  const typeOptions = [
+    { value: "", label: "All customer types" },
+    ...BUSINESS_TYPES,
+    { value: "none", label: "Not answered" },
+  ].map((option) => ({
+    value: option.value,
+    label: `${option.label} (${filterAudienceByType(ofTab, parseAudienceType(option.value)).length})`,
+    href: `${BASE}?${new URLSearchParams({ ...(q && { q }), ...(tab !== "all" && { tab }), range, ...(option.value && { type: option.value }) })}`,
+  }));
+  const filtered = Boolean(q || type || tab !== "all" || range !== "lifetime");
   const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const pageRows = visible.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
@@ -85,6 +99,7 @@ export default async function SupplierAudiencePage({
   const exportParams = new URLSearchParams();
   if (q) exportParams.set("q", q);
   if (tab !== "all") exportParams.set("tab", tab);
+  if (type) exportParams.set("type", type);
   exportParams.set("range", range);
   exportParams.set("sort", sort);
   exportParams.set("dir", dir);
@@ -99,15 +114,27 @@ export default async function SupplierAudiencePage({
             Everyone who ordered from you, plus people you added or imported.
           </p>
         </div>
-        <DashboardRangeFilter range={range} base={BASE} />
+        <DashboardRangeFilter
+          range={range}
+          base={BASE}
+          keep={{ ...(q && { q }), ...(tab !== "all" && { tab }), ...(type && { type }) }}
+        />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <form action={BASE} className="min-w-56 flex-1 max-sm:basis-full sm:max-w-xs">
+        <Form action={BASE} className="min-w-56 flex-1 max-sm:basis-full sm:max-w-xs">
           {tab !== "all" ? <input type="hidden" name="tab" value={tab} /> : null}
+          {type ? <input type="hidden" name="type" value={type} /> : null}
           <input type="hidden" name="range" value={range} />
           <SearchInput placeholder="Search name, mobile, city…" defaultValue={q} />
-        </form>
+        </Form>
+        <AudienceTypeFilter value={type} options={typeOptions} />
+        {filtered ? (
+          <Button render={<Link href={BASE} />} nativeButton={false} variant="ghost">
+            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} data-icon="inline-start" />
+            Reset
+          </Button>
+        ) : null}
         <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           <CustomerImportDialog />
           <Button
@@ -128,6 +155,7 @@ export default async function SupplierAudiencePage({
           const hrefParams = new URLSearchParams();
           if (q) hrefParams.set("q", q);
           if (key !== "all") hrefParams.set("tab", key);
+          if (type) hrefParams.set("type", type);
           hrefParams.set("range", range);
           const query = hrefParams.toString();
           return (
@@ -151,10 +179,10 @@ export default async function SupplierAudiencePage({
         </Alert>
       ) : visible.length === 0 ? (
         <Empty>
-          <EmptyTitle>{q || tab !== "all" ? "No customers match" : "No customers yet"}</EmptyTitle>
+          <EmptyTitle>{filtered ? "No customers match" : "No customers yet"}</EmptyTitle>
           <EmptyDescription>
-            {q || tab !== "all"
-              ? "Try a different search or category."
+            {filtered
+              ? "Try a different search, type, category or date, or press Reset."
               : "Add customers manually or import a CSV to get started."}
           </EmptyDescription>
         </Empty>
@@ -167,7 +195,7 @@ export default async function SupplierAudiencePage({
           totalPages={totalPages}
           total={visible.length}
           pageSize={PAGE_SIZE}
-          params={{ q, tab, range }}
+          params={{ q, tab, range, type }}
           canBlock={canBlockBuyers(ctx)}
         />
       )}

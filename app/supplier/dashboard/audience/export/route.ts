@@ -6,6 +6,8 @@ import { BUSINESS_TYPES } from "@/lib/buyer/business-type";
 import {
   csvCell,
   filterAudienceByTab,
+  filterAudienceByType,
+  parseAudienceType,
   parseCustomerSort,
   parseCustomerTab,
   parseSortDirection,
@@ -37,6 +39,7 @@ export async function GET(request: Request) {
   const q = (params.get("q") ?? "").trim();
   const tab = parseCustomerTab(params.get("tab"));
   const range = parseDashboardRange(params.get("range") ?? "lifetime");
+  const type = parseAudienceType(params.get("type"));
   const sort = parseCustomerSort(params.get("sort"));
   const dir = parseSortDirection(params.get("dir"));
   const ids = new Set(
@@ -49,7 +52,7 @@ export async function GET(request: Request) {
   try {
     const { from, to } = resolveRangeBounds(range, new Date());
     const customers = await getAudienceCustomers(supabase, companyId, { q, from, to });
-    let rows = filterAudienceByTab(customers, tab);
+    let rows = filterAudienceByTab(filterAudienceByType(customers, type), tab);
     if (ids.size > 0) {
       rows = rows.filter((row) => ids.has(row.id));
     }

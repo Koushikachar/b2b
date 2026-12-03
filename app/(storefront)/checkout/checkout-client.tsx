@@ -32,6 +32,7 @@ import { placeOrder, type CheckoutActionState } from "@/lib/buyer/checkout-actio
 import type { CheckoutPreview } from "@/lib/buyer/checkout-queries";
 import type { BuyerAddress } from "@/lib/orders/delivery";
 import { formatDeliveryLine } from "@/lib/orders/delivery";
+import { COMPANY } from "@/lib/company";
 import { formatRupees } from "@/lib/format";
 import { MIN_CART_VALUE } from "@/lib/buyer/cart";
 import { AddressForm, type AddressDefaults } from "../account/addresses-tab";
@@ -134,6 +135,24 @@ export function CheckoutClient({
               <p className="rounded-md bg-success/10 px-2 py-1 text-xs font-medium text-success">
                 Eligible businesses can claim 100% GST input credit.
               </p>
+              <div className="my-1 flex items-center justify-between gap-3 rounded-md bg-success/10 px-2 py-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <Image
+                    src="/brands/vyoma-route.webp"
+                    alt={`${COMPANY.shippingPartner} logo`}
+                    width={49}
+                    height={32}
+                    className="shrink-0 rounded-sm bg-white"
+                  />
+                  <div className="min-w-0">
+                    <p className="font-semibold">Delivery Damage Protection</p>
+                    <p className="text-xs text-muted-foreground">
+                      By {COMPANY.shippingPartner}, on eligible orders. Terms apply.
+                    </p>
+                  </div>
+                </div>
+                <span className="shrink-0 font-bold text-success tabular-nums">{formatRupees(0)} Free</span>
+              </div>
               <div className="flex items-center justify-between">
                 <span className="font-semibold">Total</span>
                 <span className="font-bold tabular-nums">{formatRupees(group.grandTotal)}</span>
@@ -226,6 +245,10 @@ export function CheckoutClient({
           <div className="mt-1.5 flex items-center justify-between text-sm">
             <span className="text-muted-foreground">GST</span>
             <span className="tabular-nums">{formatRupees(preview.gst)}</span>
+          </div>
+          <div className="mt-1.5 flex items-center justify-between gap-2 text-sm">
+            <span className="text-muted-foreground">Damage protection</span>
+            <span className="shrink-0 font-bold text-success tabular-nums">{formatRupees(0)} Free</span>
           </div>
           {walletUse > 0 ? (
             <div className="mt-1.5 flex items-center justify-between text-sm">

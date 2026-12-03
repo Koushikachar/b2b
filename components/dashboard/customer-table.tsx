@@ -38,6 +38,7 @@ type PageParams = {
   q: string;
   tab: string;
   range: string;
+  type: string;
 };
 
 const CATEGORY_BADGE = {
@@ -52,6 +53,7 @@ function href(params: PageParams, overrides: Partial<PageParams & { sort: string
   const merged = { ...params, ...overrides };
   if (merged.q) search.set("q", merged.q);
   if (merged.tab && merged.tab !== "all") search.set("tab", merged.tab);
+  if (merged.type) search.set("type", merged.type);
   if (merged.range && merged.range !== "lifetime") search.set("range", merged.range);
   if (merged.sort && merged.sort !== "recent") search.set("sort", merged.sort);
   if (merged.dir && merged.dir !== "desc") search.set("dir", merged.dir);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { needsVerifiedPhone } from "../lib/auth/phone-required";
-import { csvCell, customerLabel } from "../lib/supplier/customers";
+import { csvCell, customerLabel, filterAudienceByType, matchesSearch, parseAudienceType } from "../lib/supplier/customers";
 
 const buyer = { user_type: "buyer", isStaff: false, phoneVerified: false };
 
@@ -23,6 +23,21 @@ describe("customerLabel", () => {
     expect(customerLabel({ name: "Name not added", phone: "9643865377" })).toBe("+91 96438 65377");
     expect(customerLabel({ name: "Asha", phone: "9643865377" })).toBe("Asha");
     expect(customerLabel({ name: "Name not added", phone: "" })).toBe("Name not added");
+  });
+});
+
+describe("audience search and type filter", () => {
+  const row = { name: "Name not added", phone: "9643865377", email: "a@b.in", city: null };
+  it("finds people by mobile as stored or as shown, email, and odd characters don't break it", () => {
+    for (const q of ["96438", "+91 96438 65377", "A@B", " "]) expect(matchesSearch(row, q)).toBe(true);
+    for (const q of ["zzz", "a,b(", '"']) expect(matchesSearch(row, q)).toBe(false);
+  });
+  it("filters by what describes them", () => {
+    const list = [{ businessType: "dropshipper" }, { businessType: null }];
+    expect(filterAudienceByType(list, "")).toHaveLength(2);
+    expect(filterAudienceByType(list, "dropshipper")).toEqual([list[0]]);
+    expect(filterAudienceByType(list, "none")).toEqual([list[1]]);
+    expect(parseAudienceType("hacker")).toBe("");
   });
 });
 

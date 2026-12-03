@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { z } from "zod";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -31,7 +32,8 @@ import { BlockBuyerButton } from "@/components/dashboard/block-buyer-button";
 import { Badge } from "@/components/ui/badge";
 import { customerLabel } from "@/lib/supplier/customers";
 import { blockLabel, canBlockBuyers, isBan } from "@/lib/supplier/platform";
-import { getCustomerDetail } from "@/lib/supplier/customer-queries";
+import { CustomerWalletCard } from "@/components/dashboard/customer-wallet-card";
+import { getCustomerDetail, getCustomerWallet } from "@/lib/supplier/customer-queries";
 import { BuyerDetailsCard, type BuyerDetails } from "@/components/dashboard/buyer-details-card";
 
 const BASE = "/supplier/dashboard/audience";
@@ -48,6 +50,9 @@ export default async function CustomerDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  if (!z.uuid().safeParse(id).success) {
+    notFound();
+  }
   const supabase = await createClient();
   const user = await getAuthUser(supabase);
   if (!user) {
@@ -73,13 +78,17 @@ export default async function CustomerDetailPage({
   // GSTIN and "what describes you": read through one of their orders with this
   // company (order_buyer_details only covers this supplier's own orders).
   const latestOrderId = detail?.orders[0]?.id;
-  const { data: buyerDetails } = latestOrderId
-    ? await supabase
-        .from("order_buyer_details")
-        .select("full_name, phone, gstin, gst_business_name, gst_address, no_gstin, business_type, phone_verified, marketing_opt_in")
-        .eq("order_id", latestOrderId)
-        .maybeSingle()
-    : { data: null };
+  const buyerId = detail?.customer.buyer_id;
+  const [{ data: buyerDetails }, wallet] = await Promise.all([
+    latestOrderId
+      ? supabase
+          .from("order_buyer_details")
+          .select("full_name, phone, gstin, gst_business_name, gst_address, no_gstin, business_type, phone_verified, marketing_opt_in")
+          .eq("order_id", latestOrderId)
+          .maybeSingle()
+      : { data: null },
+    buyerId && canBlockBuyers(ctx) ? getCustomerWallet(supabase, ctx.companyId, buyerId) : null,
+  ]);
 
   return (
     <div className="flex w-full flex-col gap-4">
@@ -182,6 +191,10 @@ export default async function CustomerDetailPage({
                 : ((buyerDetails ?? null) as BuyerDetails | null)
             }
           />
+
+          {wallet && buyerId ? (
+            <CustomerWalletCard buyerId={buyerId} name={customerLabel(detail.customer)} wallet={wallet} own={buyerId === user.id} />
+          ) : null}
 
           {detail.addresses.length > 0 ? (
             <Card size="sm">

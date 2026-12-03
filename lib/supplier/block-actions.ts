@@ -36,7 +36,12 @@ export async function setBuyerBlock(input: z.infer<typeof schema>): Promise<Bloc
   });
   if (error) {
     console.error("setBuyerBlock failed:", error.code, error.message);
-    return { ok: false, message: "This account can't be blocked from here." };
+    return {
+      ok: false,
+      message: error.message.includes("block_not_allowed")
+        ? "Only customers can be suspended, not team members, suppliers or admins. You can remove a team member in Settings."
+        : "Could not save. Please try again.",
+    };
   }
   revalidatePath("/supplier/dashboard/audience", "layout");
   return {

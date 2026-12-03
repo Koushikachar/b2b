@@ -4,6 +4,10 @@
  */
 export const PLATFORM_COMPANY_ID = "0d7e57e1-afa2-46ea-937d-49b06edc360a";
 
+/** Most money one wallet change can move (also checked by the database). */
+export const WALLET_MAX_CHANGE = 50000;
+
+/** Suspend buyers and change their wallets: only Direct2Hub's owner. */
 export function canBlockBuyers(ctx: { companyId: string; role: string } | null): boolean {
   return ctx?.companyId === PLATFORM_COMPANY_ID && ctx.role === "owner";
 }
