@@ -13,12 +13,12 @@ import { signInWithGoogle } from "@/lib/auth/actions";
 import { getPostLoginPath } from "@/lib/auth/paths";
 import { AuthShell } from "../shell";
 import { SignedInRedirect } from "../signed-in-redirect";
-import { LoginMethods } from "./login-form";
+import { PhoneLoginForm } from "./login-form";
 import { isSmsEnabled } from "@/lib/auth/sms";
 
 export const metadata: Metadata = {
   title: "Log in or sign up",
-  description: "Log in or create your Direct2Hub account with an email code or Google. New accounts get ₹100 in their wallet.",
+  description: "Log in or create your Direct2Hub account with your mobile number or Google. New accounts get ₹100 in their wallet.",
   robots: { index: false, follow: false },
 };
 
@@ -27,8 +27,9 @@ type LoginPageProps = {
 };
 
 /**
- * One page for both: an email code (or Google) signs existing users in and
- * creates the account for a new email (signInWithOtp with shouldCreateUser).
+ * One page for both: an SMS code or Google signs existing users in and
+ * creates the account for a new one. Email login was removed (owner request,
+ * 2026-12-03).
  */
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { next, reason, mode } = await searchParams;
@@ -37,14 +38,15 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const purchaseNotice = reason === "purchase";
   // From "Register" / "Sign up" links: lead with account creation.
   const signup = mode === "signup";
+  const smsEnabled = isSmsEnabled();
 
   return (
     <AuthShell
       heading={signup ? "Create your Direct2Hub account in seconds." : "Log in or sign up to trade with verified businesses."}
       steps={[
-        "Enter your email — we send a 6-digit code, no password needed.",
-        "New email? Your account is created automatically, with ₹100 in your wallet.",
-        "Enter the code here, or continue with Google instead.",
+        "Enter your mobile number — we send a 6-digit code by SMS, no password needed.",
+        "New here? Your account is created automatically, with ₹100 in your wallet.",
+        "Enter the code, or continue with Google instead.",
       ]}
     >
       <SignedInRedirect next={safeNext} />
@@ -53,8 +55,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <CardTitle>{signup ? "Create your account" : "Log in or sign up"}</CardTitle>
           <CardDescription>
             {signup
-              ? "Use your email or Google account. No password needed."
-              : "Same steps for new and returning users — use your email or Google account."}
+              ? "Use your mobile number or Google account. No password needed."
+              : "Same steps for new and returning users — use your mobile number or Google account."}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -71,12 +73,17 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               </AlertDescription>
             </Alert>
           ) : null}
-          <LoginMethods next={safeNext} smsEnabled={isSmsEnabled()} />
-          <div className="flex items-center gap-3">
-            <Separator className="flex-1" />
-            <span className="text-xs text-muted-foreground">or</span>
-            <Separator className="flex-1" />
-          </div>
+          {/* Hidden until SMS (MSG91) is configured. */}
+          {smsEnabled ? (
+            <>
+              <PhoneLoginForm next={safeNext} />
+              <div className="flex items-center gap-3">
+                <Separator className="flex-1" />
+                <span className="text-xs text-muted-foreground">or</span>
+                <Separator className="flex-1" />
+              </div>
+            </>
+          ) : null}
           <form action={signInWithGoogle}>
             <input type="hidden" name="next" value={safeNext} />
             <Button type="submit" variant="outline" className="w-full">

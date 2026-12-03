@@ -40,6 +40,10 @@ overrides:
   ws@>=8.0.0 <8.23.0: ^8.23.0
   # Input sourcemap sourcesContent leak (moderate, 2026-12-02): via storybook webpack.
   terser@>=5.0.0 <5.51.3: ^5.51.3
+  # elliptic (low, no patched version): removed. Only Storybook's browser crypto
+  # polyfill pulls it in, and nothing here uses that.
+  browserify-sign>elliptic: "-"
+  create-ecdh>elliptic: "-"
   # These two cross a major version. Checked against how each is called:
   # exceljs uses require('uuid').v4 (kept in uuid 11), and @ts-morph/common and
   # @typescript-eslint/typescript-estree call minimatch(...) by name (kept in

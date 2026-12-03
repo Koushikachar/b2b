@@ -1,8 +1,10 @@
 "use client"
 
-import { useCallback, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useState, type ReactNode } from "react"
 import dynamic from "next/dynamic"
 import { usePathname } from "next/navigation"
+import { DetailsPrompt } from "@/components/account/details-prompt"
+import { PhoneRequiredPrompt } from "@/components/account/phone-required-prompt"
 import { BusinessTypePrompt } from "@/components/storefront/business-type-prompt"
 import { useLiveCartCount } from "@/lib/cart-count-event"
 import { ScrollAnchorRestore } from "@/components/storefront/scroll-anchor-restore"
@@ -22,17 +24,20 @@ const SignupBonus = dynamic(
 )
 
 
-type User = { id: string; email: string; user_type: string; isStaff?: boolean; businessType?: string | null } | null
+type User = { id: string; email: string; user_type: string; isStaff?: boolean; businessType?: string | null; phone?: string | null; fullName?: string | null; metaName?: string } | null
 type NavCategory = { slug: string; name: string }
 
 export function StorefrontShell({
   user,
+  askPhone = false,
   categories,
   megaCategories,
   cartCount = 0,
   children,
 }: {
   user: User
+  /** Buyer without a verified mobile number: ask before anything else. */
+  askPhone?: boolean
   categories?: NavCategory[]
   megaCategories?: MegaMenuCategory[]
   cartCount?: number
@@ -46,8 +51,18 @@ export function StorefrontShell({
   // The one-time "what describes you" question waits for the signup popup.
   const [bonusSettled, setBonusSettled] = useState(false)
   const onBonusSettled = useCallback(() => setBonusSettled(true), [])
-  const askBusinessType =
-    bonusSettled && user?.user_type === "buyer" && !user.isStaff && !user.businessType
+  // The bonus check can be slow or lost: required questions don't wait for it
+  // longer than this.
+  const userId = user?.id
+  useEffect(() => {
+    if (!userId) return
+    const timer = setTimeout(() => setBonusSettled(true), 8000)
+    return () => clearTimeout(timer)
+  }, [userId])
+  // One popup at a time: number, then name / email, then "what describes you".
+  const asking = bonusSettled && !askPhone && user?.user_type === "buyer" && !user.isStaff
+  const askDetails = asking && !user?.fullName
+  const askBusinessType = asking && !askDetails && !user?.businessType
 
   return (
     <div
@@ -60,6 +75,8 @@ export function StorefrontShell({
       <StorefrontSession />
       <ScrollAnchorRestore />
       {user ? <SignupBonus accountKey={user.id} onSettled={onBonusSettled} /> : null}
+      {askPhone && bonusSettled ? <PhoneRequiredPrompt phone={user?.phone ?? null} /> : null}
+      {askDetails ? <DetailsPrompt suggestedName={user?.metaName ?? ""} askEmail={!user?.email} /> : null}
       {askBusinessType ? <BusinessTypePrompt /> : null}
       {pathname === "/" || pathname === "/select" || pathname?.startsWith("/select/") ? (
         <StoreTabs />

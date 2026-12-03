@@ -175,6 +175,33 @@ export async function requestEmailChange(
   };
 }
 
+/** Name (and, for a mobile-only account, an email to confirm) from the popup. */
+export async function saveMyDetails(
+  prev: AccountFormState,
+  formData: FormData,
+): Promise<AccountFormState> {
+  const name = profileSchema.shape.fullName.safeParse(formData.get("fullName") ?? "");
+  if (!name.success) return { ok: false, message: name.error.issues[0]?.message ?? "Enter your name." };
+  const email = String(formData.get("email") ?? "").trim();
+  if (email && !emailSchema.shape.email.safeParse(email).success) {
+    return { ok: false, message: "Enter a valid email address, or leave it empty." };
+  }
+
+  const supabase = await createClient();
+  const user = await getAuthUser(supabase);
+  if (!user) return { ok: false, message: "Your session expired. Sign in again." };
+  const { error } = await supabase.from("profiles").update({ full_name: name.data }).eq("id", user.id);
+  if (error) {
+    console.error("saveMyDetails failed:", error.code, error.message);
+    return { ok: false, message: "Could not save your name. Please try again." };
+  }
+  // The name is saved either way; an email problem can be fixed under Profile.
+  const result = email && !user.email ? await requestEmailChange(prev, formData) : null;
+  revalidateAccount("/account/profile");
+  revalidatePath("/", "layout");
+  return { ok: true, message: result ? `Name saved. ${result.message}` : "Name saved." };
+}
+
 // ---------------------------------------------------------------------------
 // GST details
 // ---------------------------------------------------------------------------

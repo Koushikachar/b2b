@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -23,7 +24,17 @@ const BAD_NUMBER = "Enter a valid 10-digit Indian mobile number.";
 const TOO_MANY_TRIES = "Too many wrong codes. Ask for a new code and try again.";
 const tokenSchema = z.string().regex(/^\d{6}$/, "Enter the 6-digit code.");
 
+const SUSPENDED = "This account is suspended. Please contact us.";
+
+/** The visitor's address: the last entry is the one our own nginx added. */
+async function visitorIp(): Promise<string> {
+  const h = await headers();
+  return h.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
+}
+
 function sendError(error: { code?: string; status?: number; message: string }): string {
+  if (error.code === "captcha_failed") return "Please complete the security check and try again.";
+  if (error.code === "user_banned") return SUSPENDED;
   if (/seconds/i.test(error.message)) return "Please wait a minute before asking for another code.";
   if (error.status === 429 || error.code === "over_sms_send_rate_limit" || /rate limit/i.test(error.message)) {
     return "Too many codes requested. Please try again in an hour.";
@@ -42,8 +53,13 @@ export async function requestPhoneLogin(
   if (!phone) return { ok: false, message: BAD_NUMBER };
   const next = getPostLoginPath(formData.get("next")?.toString());
 
+  const ip = await visitorIp();
+  if (isOtpLimited("ip", ip)) return { ok: false, message: "Too many codes requested. Please try again in an hour." };
+  countOtp("ip", ip);
+
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithOtp({ phone, options: { shouldCreateUser: true } });
+  const captchaToken = String(formData.get("captcha") ?? "") || undefined;
+  const { error } = await supabase.auth.signInWithOtp({ phone, options: { shouldCreateUser: true, captchaToken } });
   if (error) {
     console.error("requestPhoneLogin failed:", error.code, error.status);
     return { ok: false, message: sendError(error) };
@@ -65,6 +81,7 @@ export async function verifyPhoneLogin(
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({ phone, token: token.data, type: "sms" });
   if (error) {
+    if (error.code === "user_banned") return { ok: false, message: SUSPENDED };
     countOtp("verify", phone);
     console.warn(JSON.stringify({ event: "auth.verify_sms_failed", phone: `${phone.slice(0, 5)}*****${phone.slice(-2)}`, code: error.code ?? null }));
     return { ok: false, message: "That code did not work. Check it and try again." };
@@ -75,7 +92,7 @@ export async function verifyPhoneLogin(
   redirect(next, RedirectType.replace);
 }
 
-export type PhoneVerifyState = { ok: boolean; message: string; taken?: boolean };
+export type PhoneVerifyState = { ok: boolean; message: string; taken?: boolean; verified?: boolean };
 
 /** Account → verify my number: send a code to the number on the profile. */
 export async function sendPhoneVerification(rawPhone: string): Promise<PhoneVerifyState> {
@@ -83,7 +100,16 @@ export async function sendPhoneVerification(rawPhone: string): Promise<PhoneVeri
   const phone = toIndianE164(rawPhone);
   if (!phone) return { ok: false, message: BAD_NUMBER };
   const supabase = await createClient();
-  if (!(await getAuthUser(supabase))) return { ok: false, message: "Sign in again to continue." };
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, message: "Sign in again to continue." };
+  // Already this account's confirmed login number: no SMS needed, only the
+  // profile copy (the database marks it verified by itself).
+  if (user.phone_confirmed_at && `+${user.phone?.replace(/\D/g, "")}` === phone) {
+    const { error } = await supabase.from("profiles").update({ phone: phone.slice(3) }).eq("id", user.id);
+    if (error) return { ok: false, message: "Could not save your number. Please try again." };
+    revalidatePath("/", "layout");
+    return { ok: true, verified: true, message: "Mobile number verified." };
+  }
 
   const { error } = await supabase.auth.updateUser({ phone });
   if (error) {
@@ -108,6 +134,6 @@ export async function confirmPhoneVerification(rawPhone: string, rawToken: strin
     return { ok: false, message: "That code did not work. Check it and try again." };
   }
   clearOtpCount("verify", phone);
-  revalidatePath("/account", "layout");
+  revalidatePath("/", "layout");
   return { ok: true, message: "Mobile number verified." };
 }

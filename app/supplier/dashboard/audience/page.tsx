@@ -24,6 +24,7 @@ import {
   sortAudience,
   type CustomerTab,
 } from "@/lib/supplier/customers";
+import { canBlockBuyers } from "@/lib/supplier/platform";
 import { getAudienceCustomers } from "@/lib/supplier/customer-queries";
 import { DashboardRangeFilter } from "@/components/dashboard/dashboard-range-filter";
 import { SearchInput } from "@/components/dashboard/search-input";
@@ -42,7 +43,7 @@ export default async function SupplierAudiencePage({
   const params = await searchParams;
   const q = (params.q ?? "").trim();
   const tab: CustomerTab = parseCustomerTab(params.tab);
-  const range = parseDashboardRange(params.range);
+  const range = parseDashboardRange(params.range ?? "lifetime");
   const sort = parseCustomerSort(params.sort);
   const dir = parseSortDirection(params.dir);
   const page = Math.max(1, Math.floor(Number(params.page) || 1));
@@ -67,7 +68,7 @@ export default async function SupplierAudiencePage({
     loadError = error instanceof Error ? error.message : "Could not load customers.";
   }
 
-  const counts: Record<CustomerTab, number> = { all: 0, new: 0, returning: 0, imported: 0 };
+  const counts: Record<CustomerTab, number> = { all: 0, new: 0, returning: 0, imported: 0, signedup: 0 };
   if (customers) {
     counts.all = customers.length;
     for (const row of customers) {
@@ -95,19 +96,19 @@ export default async function SupplierAudiencePage({
         <div>
           <h1 className="text-xl font-bold tracking-tight">Audience</h1>
           <p className="text-sm text-muted-foreground">
-            Buyers, walk-ins and imports for your store.
+            Everyone who ordered from you, plus people you added or imported.
           </p>
         </div>
         <DashboardRangeFilter range={range} base={BASE} />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <form action={BASE} className="min-w-0 flex-1 sm:max-w-xs">
+        <form action={BASE} className="min-w-56 flex-1 max-sm:basis-full sm:max-w-xs">
           {tab !== "all" ? <input type="hidden" name="tab" value={tab} /> : null}
           <input type="hidden" name="range" value={range} />
           <SearchInput placeholder="Search name, mobile, city…" defaultValue={q} />
         </form>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           <CustomerImportDialog />
           <Button
             render={<a href={exportHref} download />}
@@ -122,7 +123,8 @@ export default async function SupplierAudiencePage({
       </div>
 
       <nav aria-label="Customer category" className="flex flex-wrap gap-1.5">
-        {CUSTOMER_TABS.map((key) => {
+        {/* Only Direct2Hub's own company ever has sign-ups. */}
+        {CUSTOMER_TABS.filter((key) => key !== "signedup" || counts.signedup > 0 || tab === key).map((key) => {
           const hrefParams = new URLSearchParams();
           if (q) hrefParams.set("q", q);
           if (key !== "all") hrefParams.set("tab", key);
@@ -166,6 +168,7 @@ export default async function SupplierAudiencePage({
           total={visible.length}
           pageSize={PAGE_SIZE}
           params={{ q, tab, range }}
+          canBlock={canBlockBuyers(ctx)}
         />
       )}
     </div>

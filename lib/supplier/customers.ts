@@ -12,7 +12,7 @@ import { normalizeUserPhone } from "@/lib/user-phone";
 export const CUSTOMER_SOURCES = ["manual", "import", "order"] as const;
 export type CustomerSource = (typeof CUSTOMER_SOURCES)[number];
 
-export const CUSTOMER_TABS = ["all", "new", "returning", "imported"] as const;
+export const CUSTOMER_TABS = ["all", "new", "returning", "imported", "signedup"] as const;
 export type CustomerTab = (typeof CUSTOMER_TABS)[number];
 
 export const CUSTOMER_TAB_LABELS: Record<CustomerTab, string> = {
@@ -20,6 +20,7 @@ export const CUSTOMER_TAB_LABELS: Record<CustomerTab, string> = {
   new: "New",
   returning: "Returning",
   imported: "Imported",
+  signedup: "Signed up, no order",
 };
 
 export function parseCustomerTab(raw: unknown): CustomerTab {
@@ -47,6 +48,23 @@ export function parseSortDirection(raw: unknown): "asc" | "desc" {
 export function classifyCustomer(source: string, orderCount: number): Exclude<CustomerTab, "all"> {
   if (source === "import") return "imported";
   return orderCount > 1 ? "returning" : "new";
+}
+
+/**
+ * One CSV cell. A value starting with = + - @ would run as a formula when the
+ * file is opened in a spreadsheet (names come from customers), so it gets a
+ * leading apostrophe. A plain +91… number is left as it is.
+ */
+export function csvCell(value: string | number | null | undefined): string {
+  let text = value == null ? "" : String(value);
+  if (typeof value === "string" && /^[=+\-@\t\r]/.test(text) && !/^\+\d+$/.test(text)) text = `'${text}`;
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/** The name to show: their mobile number when they never gave a name. */
+export function customerLabel(row: { name: string; phone: string }): string {
+  if (row.name !== "Name not added") return row.name;
+  return /^\d{10}$/.test(row.phone) ? `+91 ${row.phone.slice(0, 5)} ${row.phone.slice(5)}` : row.name;
 }
 
 export type CustomerRow = {

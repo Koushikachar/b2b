@@ -9,7 +9,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp"
 import { confirmPhoneVerification, sendPhoneVerification } from "@/lib/auth/phone-actions"
-import { MergeAccounts } from "./merge-accounts"
+import { MergeAccounts } from "@/components/account/merge-accounts"
 
 /**
  * Verify the saved mobile number by SMS: send a code, enter it, done.
@@ -31,7 +31,8 @@ export function PhoneVerify({ phone }: { phone: string }) {
       setTaken(Boolean(result.taken))
       setMessage(result.ok || result.taken ? "" : result.message)
       if (result.ok) {
-        setSent(true)
+        if (result.verified) router.refresh()
+        else setSent(true)
         setCode("")
         toast.add({ type: "success", title: result.message })
       }

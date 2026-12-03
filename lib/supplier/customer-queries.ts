@@ -15,6 +15,86 @@ export type AudienceCustomer = CustomerRow & {
   totalSales: number;
   category: Exclude<CustomerTab, "all">;
   duplicate: boolean;
+  /** From their latest order with this supplier; null for added / imported people. */
+  lastOrderAt: string | null;
+  address: string | null;
+  gstin: string | null;
+  businessType: string | null;
+  phoneVerified: boolean;
+  /** Allows marketing messages; null = not known (no order). */
+  marketing: boolean | null;
+  /** Suspended / banned until then; only Direct2Hub's owner is told. */
+  blockedUntil: string | null;
+};
+
+type Delivery = { line1?: string; line2?: string; city?: string; state?: string; pincode?: string } | null;
+
+/** "line1, line2, city, state 395006" from an order's delivery address. */
+export function deliveryText(d: Delivery): string | null {
+  if (!d) return null;
+  const place = [d.line1, d.line2, d.city, d.state].map((v) => v?.trim()).filter(Boolean).join(", ");
+  return [place, d.pincode].filter(Boolean).join(" ") || null;
+}
+
+type SignupRow = {
+  id: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  phone_verified: boolean;
+  gstin: string | null;
+  business_type: string | null;
+  marketing: boolean;
+  created_at: string;
+  last_login_at: string;
+};
+
+/**
+ * People who logged in but have not ordered. The database returns rows only to
+ * Direct2Hub's own company; every other supplier gets none.
+ */
+async function getSignups(supabase: SupabaseClient, supplierId: string): Promise<AudienceCustomer[]> {
+  const rows = await fetchAllRows<SignupRow>("Audience sign-ups", (offset, limit) =>
+    supabase.rpc("platform_signups", { p_company: supplierId }).range(offset, limit),
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    supplier_id: supplierId,
+    buyer_id: row.id,
+    name: row.name,
+    phone: row.phone,
+    email: row.email,
+    city: null,
+    source: "signup",
+    created_at: row.created_at,
+    orderCount: 0,
+    totalSales: 0,
+    category: "signedup",
+    duplicate: false,
+    lastOrderAt: null,
+    address: null,
+    gstin: row.gstin,
+    businessType: row.business_type,
+    phoneVerified: row.phone_verified,
+    marketing: row.marketing,
+    blockedUntil: null,
+  }));
+}
+
+/** Who is suspended or banned. Empty for everyone but Direct2Hub's owner. */
+async function getBlocks(supabase: SupabaseClient, supplierId: string): Promise<Map<string, string>> {
+  const rows = await fetchAllRows<{ buyer_id: string; blocked_until: string }>("Audience blocks", (offset, limit) =>
+    supabase.rpc("platform_blocks", { p_company: supplierId }).range(offset, limit),
+  );
+  return new Map(rows.map((row) => [row.buyer_id, row.blocked_until]));
+}
+
+type BuyerInfo = {
+  order_id: string;
+  gstin: string | null;
+  business_type: string | null;
+  phone_verified: boolean | null;
+  marketing_opt_in: boolean | null;
 };
 
 const ROW_COLUMNS =
@@ -26,30 +106,36 @@ type CustomerOrderRow = {
   status: string;
   subtotal: number;
   created_at: string;
+  delivery: Delivery;
   quotations?: { status: string; version: number; total: number }[] | null;
 };
+
+type BuyerStats = { count: number; sales: number; last: CustomerOrderRow };
 
 async function buyerOrderStats(
   supabase: SupabaseClient,
   supplierId: string,
-): Promise<Map<string, { count: number; sales: number }>> {
+): Promise<Map<string, BuyerStats>> {
   const orders = await fetchAllRows<CustomerOrderRow>(
     "Audience orders",
     (offset, limit) =>
       supabase
         .from("orders")
-        .select("id, buyer_id, status, subtotal, created_at, quotations(status, version, total)")
+        .select("id, buyer_id, status, subtotal, created_at, delivery, quotations(status, version, total)")
         .eq("supplier_id", supplierId)
-        .neq("status", "cancelled")
         .order("created_at", { ascending: false })
         .range(offset, limit),
   );
-  const stats = new Map<string, { count: number; sales: number }>();
+  const stats = new Map<string, BuyerStats>();
   for (const order of orders) {
     if (!order.buyer_id) continue;
-    const entry = stats.get(order.buyer_id) ?? { count: 0, sales: 0 };
-    entry.count += 1;
-    entry.sales += orderAmount(order.subtotal, order.quotations);
+    // Newest first, so the first one seen is the latest (cancelled included:
+    // it still has their address); only live orders count as sales.
+    const entry = stats.get(order.buyer_id) ?? { count: 0, sales: 0, last: order };
+    if (order.status !== "cancelled") {
+      entry.count += 1;
+      entry.sales += orderAmount(order.subtotal, order.quotations);
+    }
     stats.set(order.buyer_id, entry);
   }
   return stats;
@@ -65,7 +151,7 @@ export async function getAudienceCustomers(
   opts: { q: string; from: Date | null; to: Date },
 ): Promise<AudienceCustomer[]> {
   const pattern = opts.q ? `%${opts.q}%` : null;
-  const [rows, stats] = await Promise.all([
+  const [allRows, stats, info, signups, blocks] = await Promise.all([
     fetchAllRows<CustomerRow>("Audience customers", (offset, limit) => {
       let query = supabase
         .from("store_customers")
@@ -85,32 +171,77 @@ export async function getAudienceCustomers(
       return query;
     }),
     buyerOrderStats(supabase, supplierId),
+    fetchAllRows<BuyerInfo>("Audience buyer details", (offset, limit) =>
+      supabase
+        .from("order_buyer_details")
+        .select("order_id, gstin, business_type, phone_verified, marketing_opt_in")
+        .eq("supplier_id", supplierId)
+        .order("order_id")
+        .range(offset, limit),
+    ),
+    getSignups(supabase, supplierId),
+    getBlocks(supabase, supplierId),
   ]);
+  const infoByOrder = new Map(info.map((row) => [row.order_id, row]));
+  // Joining two accounts can leave one person with two rows: keep the newest.
+  const seen = new Set<string>();
+  const rows = allRows.filter((row) => {
+    if (!row.buyer_id) return true;
+    if (seen.has(row.buyer_id)) return false;
+    seen.add(row.buyer_id);
+    return true;
+  });
 
   const phoneFreq = new Map<string, number>();
   const emailFreq = new Map<string, number>();
   for (const row of rows) {
-    phoneFreq.set(row.phone, (phoneFreq.get(row.phone) ?? 0) + 1);
+    if (row.phone) phoneFreq.set(row.phone, (phoneFreq.get(row.phone) ?? 0) + 1);
     if (row.email) emailFreq.set(row.email.toLowerCase(), (emailFreq.get(row.email.toLowerCase()) ?? 0) + 1);
   }
 
-  return rows.map((row) => {
-    const stat = row.buyer_id ? (stats.get(row.buyer_id) ?? { count: 0, sales: 0 }) : { count: 0, sales: 0 };
+  const needle = opts.q.toLowerCase();
+  const extra = signups.filter((row) => {
+    const at = new Date(row.created_at);
+    return (
+      at < opts.to &&
+      (!opts.from || at >= opts.from) &&
+      (!needle || [row.name, row.phone, row.email].some((v) => v?.toLowerCase().includes(needle)))
+    );
+  });
+
+  const customers = rows.map((row): AudienceCustomer => {
+    const stat = row.buyer_id ? stats.get(row.buyer_id) : undefined;
+    const buyer = stat ? infoByOrder.get(stat.last.id) : undefined;
+    const orderCount = stat?.count ?? 0;
     const duplicate =
       (phoneFreq.get(row.phone) ?? 0) > 1 ||
       (row.email ? (emailFreq.get(row.email.toLowerCase()) ?? 0) > 1 : false);
     return {
       ...row,
-      orderCount: stat.count,
-      totalSales: stat.sales,
-      category: classifyCustomer(row.source, stat.count),
+      orderCount,
+      totalSales: stat?.sales ?? 0,
+      category: classifyCustomer(row.source, orderCount),
       duplicate,
+      lastOrderAt: stat?.last.created_at ?? null,
+      address: deliveryText(stat?.last.delivery ?? null),
+      gstin: buyer?.gstin ?? null,
+      businessType: buyer?.business_type ?? null,
+      phoneVerified: buyer?.phone_verified === true,
+      marketing: buyer ? buyer.marketing_opt_in === true : null,
+      blockedUntil: null,
     };
   });
+  return [...customers, ...extra].map((row) => ({
+    ...row,
+    blockedUntil: (row.buyer_id && blocks.get(row.buyer_id)) || null,
+  }));
 }
 
 export type CustomerDetail = {
   customer: CustomerRow;
+  /** Set for someone who signed up but has not ordered. */
+  signup?: AudienceCustomer;
+  blockedUntil?: string | null;
   orderCount: number;
   totalSales: number;
   category: Exclude<CustomerTab, "all">;
@@ -120,8 +251,12 @@ export type CustomerDetail = {
     status: string;
     subtotal: number;
     created_at: string;
+    payment_status: string;
+    delivery: Delivery;
     quotations?: { status: string; version: number; total: number }[] | null;
   }[];
+  /** Every address they had an order sent to, newest first. */
+  addresses: string[];
   activity: { event: string; productTitle: string | null; created_at: string }[];
 };
 
@@ -138,10 +273,18 @@ export async function getCustomerDetail(
     .eq("id", customerId)
     .maybeSingle();
   if (error) throw new Error(`Audience customer query failed: ${error.message}`);
-  if (!row) return null;
+  if (!row) {
+    // Not a customer yet: someone who signed up (Direct2Hub's company only).
+    const signup = (await getSignups(supabase, supplierId)).find((s) => s.id === customerId);
+    return signup
+      ? { customer: signup, signup, orderCount: 0, totalSales: 0, category: "signedup", orders: [], addresses: [], activity: [], blockedUntil: (await getBlocks(supabase, supplierId)).get(signup.id) ?? null }
+      : null;
+  }
   const customer = row as CustomerRow;
 
   let orders: CustomerDetail["orders"] = [];
+  let allOrders: CustomerDetail["orders"] = [];
+  let addresses: string[] = [];
   let totalOrderCount = 0;
   let activity: CustomerDetail["activity"] = [];
   if (customer.buyer_id) {
@@ -151,10 +294,9 @@ export async function getCustomerDetail(
         (offset, limit) =>
           supabase
             .from("orders")
-            .select("id, reference, status, subtotal, created_at, quotations(status, version, total)")
+            .select("id, reference, status, payment_status, subtotal, created_at, delivery, quotations(status, version, total)")
             .eq("supplier_id", supplierId)
             .eq("buyer_id", customer.buyer_id)
-            .neq("status", "cancelled")
             .order("created_at", { ascending: false })
             .range(offset, limit),
       ),
@@ -167,7 +309,9 @@ export async function getCustomerDetail(
         .limit(10),
     ]);
     if (eventsError) throw new Error(`Audience activity query failed: ${eventsError.message}`);
-    totalOrderCount = orderRows.length;
+    totalOrderCount = orderRows.filter((order) => order.status !== "cancelled").length;
+    addresses = [...new Set(orderRows.map((order) => deliveryText(order.delivery)).filter((a): a is string => !!a))];
+    allOrders = orderRows;
     orders = orderRows.slice(0, 50);
     const events = (eventRows ?? []) as { event: string; product_id: string | null; created_at: string }[];
     const productIds = [...new Set(events.map((e) => e.product_id).filter((id): id is string => !!id))];
@@ -185,8 +329,8 @@ export async function getCustomerDetail(
     }));
   }
 
-  const totalSales = orders.reduce(
-    (sum, order) => sum + orderAmount(order.subtotal, order.quotations),
+  const totalSales = allOrders.reduce(
+    (sum, order) => (order.status === "cancelled" ? sum : sum + orderAmount(order.subtotal, order.quotations)),
     0,
   );
   return {
@@ -195,6 +339,8 @@ export async function getCustomerDetail(
     totalSales,
     category: classifyCustomer(customer.source, totalOrderCount),
     orders,
+    addresses,
     activity,
+    blockedUntil: customer.buyer_id ? ((await getBlocks(supabase, supplierId)).get(customer.buyer_id) ?? null) : null,
   };
 }

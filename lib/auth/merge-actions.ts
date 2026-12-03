@@ -38,12 +38,12 @@ const otherAccountClient = () =>
 
 const SIGN_IN = { ok: false, message: "Sign in again to continue." };
 
-export async function sendMergeCode(target: MergeTarget): Promise<MergeState> {
+export async function sendMergeCode(target: MergeTarget, captchaToken?: string): Promise<MergeState> {
   const id = parseTarget(target);
   if (!id) return { ok: false, message: "Check the email or mobile number." };
   if (!(await getAuthUser(await createClient()))) return SIGN_IN;
 
-  const { error } = await otherAccountClient().auth.signInWithOtp({ ...id, options: { shouldCreateUser: false } });
+  const { error } = await otherAccountClient().auth.signInWithOtp({ ...id, options: { shouldCreateUser: false, captchaToken: captchaToken || undefined } });
   if (error) {
     console.error("sendMergeCode failed:", error.code, error.status);
     return {

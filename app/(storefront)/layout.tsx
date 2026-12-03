@@ -5,6 +5,8 @@ import {
   getCachedMegaMenuCategories,
   getCachedNavigationCategories,
 } from "@/lib/storefront-cache"
+import { needsVerifiedPhone } from "@/lib/auth/phone-required"
+import { isSmsEnabled } from "@/lib/auth/sms"
 import { StorefrontShell } from "@/components/layout/storefront-shell"
 import { StorefrontDataProvider } from "@/components/layout/storefront-data"
 
@@ -29,6 +31,7 @@ export default async function StorefrontLayout({
     <StorefrontDataProvider categories={navCategories}>
       <StorefrontShell
         user={sessionUser}
+        askPhone={needsVerifiedPhone(sessionUser, isSmsEnabled())}
         categories={navCategories}
         megaCategories={megaCategories}
         cartCount={cartCount}

@@ -17,7 +17,8 @@ export const metadata: Metadata = {
 
 const REASONS: Record<string, string> = {
   "google-not-configured":
-    "Google login is not connected yet. Use an email code instead.",
+    "Google login is not connected yet. Use your mobile number instead.",
+  suspended: "This account is suspended. Please contact us.",
   "missing-code": "That login link was incomplete. Start again from login.",
   "exchange-failed":
     "That login link expired or was already used. Request a fresh code.",

@@ -10,6 +10,12 @@ export type SessionUser = {
   isStaff: boolean;
   /** Answer to the one-time "what describes you" question; null = not asked yet. */
   businessType: string | null;
+  fullName: string | null;
+  /** Name from Google: only a suggestion until they confirm it. */
+  metaName: string;
+  phone: string | null;
+  /** SMS-verified (set only by a database trigger). */
+  phoneVerified: boolean;
 } | null;
 
 /**
@@ -22,7 +28,9 @@ export const getAuthUser = cache(async (supabase: SupabaseServerClient) => {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  return { id: user.id, email: user.email ?? "" };
+  const meta = user.user_metadata as { full_name?: unknown; name?: unknown } | undefined;
+  const name = meta?.full_name ?? meta?.name;
+  return { id: user.id, email: user.email ?? "", metaName: typeof name === "string" ? name.trim().slice(0, 80) : "" };
 });
 
 /**
@@ -44,7 +52,7 @@ export const getSessionUser = cache(async (
   const [{ data: profile }, { data: membership }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("user_type, business_type")
+      .select("user_type, business_type, full_name, phone, phone_verified")
       .eq("id", user.id)
       .maybeSingle(),
     supabase
@@ -60,5 +68,9 @@ export const getSessionUser = cache(async (
     user_type: profile?.user_type ?? "buyer",
     isStaff: !!membership,
     businessType: profile?.business_type ?? null,
+    fullName: profile?.full_name?.trim() || null,
+    metaName: user.metaName,
+    phone: profile?.phone ?? null,
+    phoneVerified: profile?.phone_verified === true,
   };
 });

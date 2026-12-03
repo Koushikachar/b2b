@@ -2,7 +2,9 @@ import { istDay } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { getSupplierContext } from "@/lib/auth/guard";
 import { parseDashboardRange, resolveRangeBounds } from "@/lib/supplier/analytics";
+import { BUSINESS_TYPES } from "@/lib/buyer/business-type";
 import {
+  csvCell,
   filterAudienceByTab,
   parseCustomerSort,
   parseCustomerTab,
@@ -10,11 +12,6 @@ import {
   sortAudience,
 } from "@/lib/supplier/customers";
 import { getAudienceCustomers } from "@/lib/supplier/customer-queries";
-
-function csvCell(value: string | number | null | undefined): string {
-  const text = value == null ? "" : String(value);
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
 
 /**
  * Download customers as CSV, honouring the list page's search, tab, range
@@ -39,7 +36,7 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const q = (params.get("q") ?? "").trim();
   const tab = parseCustomerTab(params.get("tab"));
-  const range = parseDashboardRange(params.get("range"));
+  const range = parseDashboardRange(params.get("range") ?? "lifetime");
   const sort = parseCustomerSort(params.get("sort"));
   const dir = parseSortDirection(params.get("dir"));
   const ids = new Set(
@@ -59,10 +56,10 @@ export async function GET(request: Request) {
     rows = sortAudience(rows, sort, dir);
 
     const lines = [
-      "Name,Mobile Number,Email,City,Total Orders,Total Sales,Category,Source",
+      "Name,Mobile Number,Email,City,Total Orders,Total Sales,Category,Source,Mobile Verified,Marketing Allowed,Business Type,GSTIN,Last Address,Last Order",
       ...rows.map((row) =>
         [
-          csvCell(row.name),
+          csvCell(row.name === "Name not added" ? "" : row.name),
           csvCell(row.phone),
           csvCell(row.email),
           csvCell(row.city),
@@ -70,6 +67,12 @@ export async function GET(request: Request) {
           csvCell(row.totalSales),
           csvCell(row.category),
           csvCell(row.source),
+          row.phoneVerified ? "Yes" : "No",
+          row.marketing == null ? "" : row.marketing ? "Yes" : "No",
+          csvCell(BUSINESS_TYPES.find((type) => type.value === row.businessType)?.label),
+          csvCell(row.gstin),
+          csvCell(row.address),
+          row.lastOrderAt ? istDay(new Date(row.lastOrderAt)) : "",
         ].join(","),
       ),
     ];

@@ -10,7 +10,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { BUSINESS_TYPES } from "@/lib/buyer/business-type"
-import { MergeAccounts } from "./merge-accounts"
+import { MergeAccounts } from "@/components/account/merge-accounts"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import {

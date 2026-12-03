@@ -21,13 +21,14 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type");
   const next = getPostLoginPath(searchParams.get("next"));
 
+  if (searchParams.get("error_code") === "user_banned") redirect("/auth/error?reason=suspended");
   const supabase = await createClient();
 
   // PKCE code flow (Google OAuth).
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
-      redirect("/auth/error?reason=exchange-failed");
+      redirect(`/auth/error?reason=${error.code === "user_banned" ? "suspended" : "exchange-failed"}`);
     }
     await ensureProfile(supabase);
     redirect(next);

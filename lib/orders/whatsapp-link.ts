@@ -40,8 +40,8 @@ export function whatsappContactLink(
 }
 
 /**
- * Chat with Direct2Hub on WhatsApp: anything about an order goes to the
- * orders number, product and general questions to support. The order number
+ * Chat with Direct2Hub on WhatsApp: orders and products go to Direct2Hub
+ * Core's number, general questions to support. The order number
  * is included only once the buyer has actually placed that order.
  */
 export function d2hWhatsappLink({
@@ -54,9 +54,9 @@ export function d2hWhatsappLink({
   const message = orderReference
     ? `Hi Direct2Hub, I completed order ${orderReference}.`
     : productTitle
-      ? `Hi Direct2Hub, I'm interested in ${productTitle}.`
+      ? `Hi Direct2Hub Core, I'm interested in ${productTitle}.`
       : "Hi Direct2Hub, I have a question.";
-  const number = orderReference ? ORDERS_WHATSAPP : SUPPORT_WHATSAPP;
+  const number = orderReference || productTitle ? ORDERS_WHATSAPP : SUPPORT_WHATSAPP;
   // Both numbers are fixed, valid mobiles, so this never returns null.
   return whatsappContactLink(number, message) ?? `https://wa.me/91${number}`;
 }
