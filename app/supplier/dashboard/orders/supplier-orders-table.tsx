@@ -26,6 +26,7 @@ export type SupplierOrderListItem = {
   subtotal: number
   itemCount: number
   buyerName: string | null
+  buyerPhone: string | null
   createdAt: string
   updatedAt: string
 }
@@ -63,7 +64,7 @@ export function SupplierOrdersTable({
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
           />
           {/* A GET form only submits its own fields: keep the active tab filters. */}
-          {(["status", "payment"] as const).map((key) => {
+          {(["status", "payment", "range"] as const).map((key) => {
             const value = params.get(key)
             return value ? <input key={key} type="hidden" name={key} value={value} /> : null
           })}
@@ -72,7 +73,7 @@ export function SupplierOrdersTable({
             name="q"
             type="search"
             defaultValue={search ?? ""}
-            placeholder="Order number or buyer name"
+            placeholder="Order number, buyer name or mobile"
             aria-label="Search orders"
             maxLength={60}
             className="pl-9"
@@ -127,8 +128,11 @@ export function SupplierOrdersTable({
                         {order.reference}
                       </Link>
                     </TableCell>
-                    <TableCell className="max-w-40 truncate text-sm">
-                      {order.buyerName ?? "—"}
+                    <TableCell className="max-w-40 text-sm">
+                      <span className="block truncate">{order.buyerName ?? "—"}</span>
+                      {order.buyerPhone ? (
+                        <span className="block text-xs text-muted-foreground tabular-nums">{order.buyerPhone}</span>
+                      ) : null}
                     </TableCell>
                     <TableCell className="text-sm whitespace-nowrap text-muted-foreground">
                       {formatDate(order.createdAt)}
@@ -183,7 +187,8 @@ export function SupplierOrdersTable({
                         {order.reference}
                       </p>
                       <p className="truncate text-xs text-muted-foreground">
-                        {order.buyerName ?? "Buyer"} ·{" "}
+                        {order.buyerName ?? "Buyer"}
+                        {order.buyerPhone ? ` · ${order.buyerPhone}` : ""} ·{" "}
                         {formatDate(order.createdAt)}
                       </p>
                     </div>

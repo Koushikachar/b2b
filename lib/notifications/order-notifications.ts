@@ -11,7 +11,8 @@ export type NotificationTemplate =
   | "order_rejected_buyer"
   | "order_shipped_buyer"
   | "order_delivered_buyer"
-  | "payment_confirmed_buyer";
+  | "payment_confirmed_buyer"
+  | "order_updated_buyer";
 
 export async function recordOrderNotification(
   supabase: SupabaseClient,

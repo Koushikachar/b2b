@@ -33,10 +33,23 @@ describe("orderSearchTerm", () => {
   });
 });
 
+describe("orderSearchFilter: mobile numbers", () => {
+  it("finds the buyer's mobile number however it is typed", () => {
+    expect(orderSearchFilter(orderSearchTerm("+91 96438 65377")!)).toContain("delivery->>phone.ilike.%9643865377%");
+    expect(orderSearchFilter(orderSearchTerm("96438-65377")!)).toContain("delivery->>phone.ilike.%9643865377%");
+    expect(orderSearchFilter(orderSearchTerm("65377")!)).toContain("delivery->>phone.ilike.%65377%");
+  });
+  it("leaves names alone", () => {
+    expect(orderSearchFilter("Koushik")).not.toContain("phone");
+    expect(orderSearchFilter("123")).not.toContain("phone");
+  });
+});
+
 describe("orderSearchFilter", () => {
   it("searches the order number and the buyer's name", () => {
+    // Digits are also tried as part of a mobile number.
     expect(orderSearchFilter("100118")).toBe(
-      "reference.ilike.%100118%,delivery->>fullName.ilike.%100118%",
+      "reference.ilike.%100118%,delivery->>fullName.ilike.%100118%,delivery->>phone.ilike.%100118%",
     );
   });
 });

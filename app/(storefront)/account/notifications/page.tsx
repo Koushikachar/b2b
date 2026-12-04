@@ -21,6 +21,7 @@ const TEMPLATE_COPY: Record<string, { title: string; icon: IconSvgElement }> = {
   order_rejected_buyer: { title: "Your order was declined by the supplier", icon: Package01Icon },
   order_shipped_buyer: { title: "Your order has shipped", icon: Package01Icon },
   order_delivered_buyer: { title: "Your order was delivered", icon: Package01Icon },
+  order_updated_buyer: { title: "The seller changed the products in your order", icon: Package01Icon },
   payment_confirmed_buyer: { title: "Your payment was confirmed", icon: CreditCardIcon },
 }
 

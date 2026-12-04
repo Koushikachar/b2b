@@ -161,8 +161,8 @@ export function CheckoutClient({
           </Card>
         ))}
 
-        {/* Delivery address -------------------------------------------------- */}
-        <Card className="rounded-lg p-4">
+        {/* Delivery address (hidden in recordings) ----------------------------- */}
+        <Card data-private className="rounded-lg p-4">
           <CardHeader className="flex-row items-start justify-between gap-3 p-0">
             <div>
               <CardTitle className="text-base">Delivery address</CardTitle>

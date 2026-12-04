@@ -72,7 +72,7 @@ export default async function ProductsAnalyticsPage({
         <div>
           <h1 className="text-xl font-bold tracking-tight">Products analytics</h1>
           <p className="text-sm text-muted-foreground">
-            {DASHBOARD_RANGE_LABELS[range]} · units sold and revenue share
+            {DASHBOARD_RANGE_LABELS[range]} · paid orders only · units sold and revenue (without GST)
           </p>
         </div>
         <DashboardRangeFilter range={range} base={PRODUCTS_BASE} />

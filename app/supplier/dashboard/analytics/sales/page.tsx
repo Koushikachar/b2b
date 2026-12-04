@@ -80,7 +80,7 @@ export default async function SalesAnalyticsPage({
         <div>
           <h1 className="text-xl font-bold tracking-tight">Sales analytics</h1>
           <p className="text-sm text-muted-foreground">
-            {DASHBOARD_RANGE_LABELS[range]} · compared with the previous period
+            {DASHBOARD_RANGE_LABELS[range]} · paid orders only, by payment date · compared with the previous period
           </p>
         </div>
         <DashboardRangeFilter range={range} base={SALES_BASE} />
@@ -104,13 +104,13 @@ export default async function SalesAnalyticsPage({
             />
             <MetricCard
               label="Average order value"
-              info="Gross sales divided by total orders in the period."
+              info="Sales without GST divided by paid orders in the period."
               value={formatRupees(analytics.avgOrderValue.value)}
               changePct={analytics.avgOrderValue.changePct}
             />
             <MetricCard
               label="Average sales per day"
-              info="Gross sales divided by days in the selected period."
+              info="Sales without GST divided by days in the selected period."
               value={formatRupees(analytics.avgSalesPerDay.value)}
               changePct={analytics.avgSalesPerDay.changePct}
             />
@@ -136,9 +136,9 @@ export default async function SalesAnalyticsPage({
               <CardContent className="flex flex-col gap-3">
                 {analytics.totalOrders.value === 0 ? (
                   <Empty>
-                    <EmptyTitle>No orders in this range</EmptyTitle>
+                    <EmptyTitle>No paid orders in this range</EmptyTitle>
                     <EmptyDescription>
-                      Orders placed in this period will appear here.
+                      Orders appear here once you confirm their payment.
                     </EmptyDescription>
                   </Empty>
                 ) : (
@@ -149,12 +149,23 @@ export default async function SalesAnalyticsPage({
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>Gross sales</CardTitle>
-                <CardDescription>
-                  {formatRupees(analytics.grossSales.value)}
-                  {analytics.grossSales.changePct !== null
-                    ? ` · ${analytics.grossSales.changePct >= 0 ? "+" : ""}${analytics.grossSales.changePct}% vs previous`
-                    : ""}
+                <CardTitle>Sales</CardTitle>
+                <CardDescription className="flex flex-col gap-0.5">
+                  <span>
+                    <span className="font-semibold text-foreground tabular-nums">
+                      {formatRupees(analytics.grossSales.value)}
+                    </span>{" "}
+                    without GST
+                    {analytics.grossSales.changePct !== null
+                      ? ` · ${analytics.grossSales.changePct >= 0 ? "+" : ""}${analytics.grossSales.changePct}% vs previous`
+                      : ""}
+                  </span>
+                  <span>
+                    <span className="font-semibold text-foreground tabular-nums">
+                      {formatRupees(analytics.grossSalesWithGst.value)}
+                    </span>{" "}
+                    with GST
+                  </span>
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
@@ -162,7 +173,7 @@ export default async function SalesAnalyticsPage({
                   <Empty>
                     <EmptyTitle>No sales in this range</EmptyTitle>
                     <EmptyDescription>
-                      Revenue in this period will appear here.
+                      Orders appear here once you confirm their payment.
                     </EmptyDescription>
                   </Empty>
                 ) : (

@@ -1,10 +1,16 @@
 "use client"
 
-import { useSyncExternalStore } from "react"
+import { useEffect, useRef, useSyncExternalStore } from "react"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import Script from "next/script"
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? ""
+const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY ?? ""
+const POSTHOG_HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com"
+// Seller and admin dashboards are never tracked or recorded.
+const UNTRACKED = /^\/(supplier|admin)(\/|$)/
+const untracked = () => typeof window !== "undefined" && UNTRACKED.test(window.location.pathname)
 const STORAGE_KEY = "d2h:analytics-consent"
 type Consent = "granted" | "denied" | null
 
@@ -33,17 +39,53 @@ function subscribe(listener: () => void) {
 }
 
 /**
- * Google Analytics, loaded only after the visitor accepts. Without
- * NEXT_PUBLIC_GA_ID nothing renders: the site's own cookies (sign-in) are
+ * Google Analytics and PostHog, loaded only after the visitor accepts. Without
+ * NEXT_PUBLIC_GA_ID or NEXT_PUBLIC_POSTHOG_KEY nothing renders: the site's own cookies (sign-in) are
  * strictly necessary and need no banner.
  */
 export function AnalyticsConsent() {
   const consent = useSyncExternalStore(subscribe, readConsent, () => "denied" as Consent)
-  if (!GA_ID) return null
+  const pathname = usePathname()
+  const pausedRecording = useRef(false)
+
+  // PostHog: what shoppers do on the site. Loaded only after "Accept". Typed
+  // text (OTP, password, mobile, GST, address) and anything marked
+  // data-private is hidden in recordings; nobody is named. Seller and admin
+  // pages are skipped completely.
+  useEffect(() => {
+    if (consent !== "granted" || !POSTHOG_KEY) return
+    const skip = UNTRACKED.test(pathname ?? "")
+    void import("posthog-js").then(({ default: posthog }) => {
+      if (!posthog.__loaded) {
+        if (skip) return
+        posthog.init(POSTHOG_KEY, {
+          api_host: POSTHOG_HOST,
+          defaults: "2025-11-30",
+          person_profiles: "identified_only",
+          session_recording: {
+            maskAllInputs: true,
+            maskTextSelector: "[data-private], [data-private] *",
+          },
+          // Anything sent while on a seller or admin page is dropped.
+          before_send: (event) => (untracked() ? null : event),
+        })
+        return
+      }
+      if (skip && posthog.sessionRecordingStarted()) {
+        pausedRecording.current = true
+        posthog.stopSessionRecording()
+      } else if (!skip && pausedRecording.current) {
+        pausedRecording.current = false
+        posthog.startSessionRecording()
+      }
+    })
+  }, [consent, pathname])
+
+  if (!GA_ID && !POSTHOG_KEY) return null
 
   return (
     <>
-      {consent === "granted" ? (
+      {consent === "granted" && GA_ID ? (
         <>
           <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
           <Script id="ga-init" strategy="afterInteractive">

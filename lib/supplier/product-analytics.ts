@@ -132,14 +132,16 @@ export async function getProductAnalytics(
     (offset, limit) => {
       let query = supabase
         .from("orders")
-        .select("id, created_at, quotations(id, status, version, total)")
+        // Paid orders only, dated by when the payment was confirmed.
+        .select("id, created_at:payment_confirmed_at, quotations(id, status, version, total)")
         .eq("supplier_id", supplierId)
+        .eq("payment_status", "paid")
         .neq("status", "cancelled")
-        .lt("created_at", to.toISOString())
-        .order("created_at", { ascending: true })
+        .lt("payment_confirmed_at", to.toISOString())
+        .order("payment_confirmed_at", { ascending: true })
         .order("id", { ascending: true })
         .range(offset, limit);
-      if (from) query = query.gte("created_at", from.toISOString());
+      if (from) query = query.gte("payment_confirmed_at", from.toISOString());
       return query;
     },
   );
