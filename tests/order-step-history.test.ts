@@ -21,6 +21,40 @@ describe("orderStepHistory on cancelled orders that used wallet credit", () => {
   });
 });
 
+describe("orderStepHistory with product changes", () => {
+  const snap = (units: number, subtotal: number, gst: number) => ({ item_count: units, subtotal, gst_amount: gst });
+  const change = { id: "c1", ...ev("items_changed", { before: snap(10, 1000, 180), after: snap(12, 1176, 211.68) }) };
+  const open = { status: "confirmed", paymentStatus: "not_requested" };
+
+  it("offers to undo a product change, back to the old products", () => {
+    expect(orderStepHistory([change], 0, open).undo).toEqual({ field: "items", from: "12 units, ₹1,387.68", to: "10 units, ₹1,180" });
+  });
+
+  it("the payment move a product change made is not a separate step", () => {
+    const pay = ev("payment_status_changed", { from: "paid", to: "pending", by: "items_change" });
+    expect(orderStepHistory([pay, change], 0, open).undo?.field).toBe("items");
+  });
+
+  it("redo after undo, and undo after redo", () => {
+    const undone = ev("step_undone", { field: "items", change_id: "c1" });
+    expect(orderStepHistory([change, undone], 0, open)).toEqual({
+      undo: null,
+      redo: { field: "items", from: "10 units, ₹1,180", to: "12 units, ₹1,387.68" },
+    });
+    const redone = ev("step_redone", { field: "items", change_id: "c1" });
+    expect(orderStepHistory([change, undone, redone], 0, open).undo?.to).toBe("10 units, ₹1,180");
+  });
+
+  it("not once processing started or while a payment claim waits", () => {
+    expect(orderStepHistory([change], 0, { status: "processing", paymentStatus: "paid" }).undo).toBeNull();
+    expect(orderStepHistory([change], 0, { status: "new", paymentStatus: "claimed" }).undo).toBeNull();
+  });
+
+  it("an older product change without a record can't be undone", () => {
+    expect(orderStepHistory([ev("items_changed", { from: {}, to: {} })], 0, open).undo).toBeNull();
+  });
+});
+
 describe("orderStepHistory", () => {
   it("offers nothing on a fresh order", () => {
     expect(orderStepHistory([ev("order_created", {})])).toEqual({ undo: null, redo: null });

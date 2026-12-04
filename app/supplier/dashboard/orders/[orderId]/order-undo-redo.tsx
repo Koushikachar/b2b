@@ -15,6 +15,7 @@ import type { OrderStepChange } from "@/lib/orders/step-history"
 import { changeOrderStep } from "@/lib/supplier/order-actions"
 
 function label(change: OrderStepChange, value: string): string {
+  if (change.field === "items") return value
   if (change.field === "status") {
     const status = parseOrderStatus(value)
     return status ? ORDER_STATUS_LABELS[status] : value
@@ -23,7 +24,8 @@ function label(change: OrderStepChange, value: string): string {
   return payment ? `Payment: ${PAYMENT_STATUS_LABELS[payment]}` : value
 }
 
-const describe = (change: OrderStepChange) => `${label(change, change.from)} → ${label(change, change.to)}`
+const describe = (change: OrderStepChange) =>
+  `${change.field === "items" ? "Products: " : ""}${label(change, change.from)} → ${label(change, change.to)}`
 
 /**
  * Undo the latest change on this order (wrong button pressed) or redo the
@@ -57,7 +59,7 @@ export function OrderUndoRedo({
             ? `Undo reverses the last change: ${describe(undo)}.`
             : redo
               ? `Redo puts back what you undid: ${describe(redo)}.`
-              : "Nothing to undo yet. After you accept, confirm payment, ship or deliver, you can reverse it here."}
+              : "Nothing to undo yet. After you accept, confirm payment, change products, ship or deliver, you can reverse it here."}
         </p>
       </div>
       <div className="flex gap-2">
