@@ -328,7 +328,10 @@ export default async function SupplierOrderDetailPage({
 
       <OrderUndoRedo
         orderId={orderRow.id}
-        {...orderStepHistory((events ?? []) as unknown as EventRow[], orderRow.wallet_amount)}
+        {...orderStepHistory((events ?? []) as unknown as EventRow[], orderRow.wallet_amount, {
+          status: orderRow.status,
+          paymentStatus: orderRow.payment_status,
+        })}
       />
 
       <OrderActionsPanel

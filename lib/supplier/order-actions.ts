@@ -337,10 +337,16 @@ export async function changeOrderStep(
   });
   if (error) {
     console.error("changeOrderStep failed:", error.code, error.message);
-    const known = ["Nothing to", "customer", "changed since", "wallet credit"].some((needle) =>
-      error.message.includes(needle),
-    );
-    return err(known ? error.message.replace(/^.*?:\s*/, "") : "Could not change the order. Try again.");
+    const known = [
+      "Nothing to",
+      "customer",
+      "changed since",
+      "wallet credit",
+      "already spent",
+      "before processing starts",
+      "product change can't be undone",
+    ].some((needle) => error.message.includes(needle));
+    return err(known ? error.message : "Could not change the order. Try again.");
   }
   refreshOrderPaths(order.id);
   return ok(direction === "undo" ? "Last change undone." : "Change redone.");
