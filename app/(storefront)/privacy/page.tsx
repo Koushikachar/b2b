@@ -59,9 +59,11 @@ export default function PrivacyPage() {
           title: "Cookies",
           body: (
             <p>
-              We use essential cookies to keep you signed in and your cart working. Analytics cookies
-              load only if you accept them in the cookie banner; you can change this by clearing the
-              site&apos;s data in your browser.
+              We use essential cookies to keep you signed in and your cart working. Analytics
+              (Google Analytics and PostHog, which shows how pages are used) loads only if you accept
+              it in the cookie banner; you can change this by clearing the site&apos;s data in your
+              browser. When something breaks we send an error report to Sentry, without your name,
+              contact details or IP address.
             </p>
           ),
         },

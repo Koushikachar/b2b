@@ -18,6 +18,8 @@ allowBuilds:
   onnxruntime-node: true
   protobufjs: false
   core-js-pure: false
+  # posthog-js dependency; its install script only prints a message.
+  core-js: false
   esbuild: true
 
 # SECURITY.md S-6: patched versions of transitive packages flagged by

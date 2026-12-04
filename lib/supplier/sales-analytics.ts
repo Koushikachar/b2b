@@ -33,7 +33,10 @@ export type SalesAnalytics = {
   avgSalesPerDay: DeltaMetric;
   returningPct: DeltaMetric;
   totalOrders: DeltaMetric;
+  /** Paid orders' value without GST. */
   grossSales: DeltaMetric;
+  /** The same orders including GST. */
+  grossSalesWithGst: DeltaMetric;
   conversionPct: number;
   sessions: number;
   ordersSeries: { label: string; orders: number }[];
@@ -61,6 +64,7 @@ type SalesOrderRow = {
   id: string;
   status: string;
   subtotal: number;
+  gst_amount: number | null;
   buyer_id: string;
   region: string | null;
   created_at: string;
@@ -69,6 +73,12 @@ type SalesOrderRow = {
 
 function orderValue(order: SalesOrderRow): number {
   return Number(latestAcceptedQuotation(order.quotations)?.total ?? order.subtotal);
+}
+
+/** With GST: an agreed quotation already includes it. */
+function orderValueWithGst(order: SalesOrderRow): number {
+  const quote = latestAcceptedQuotation(order.quotations);
+  return quote ? Number(quote.total) : Number(order.subtotal) + Number(order.gst_amount ?? 0);
 }
 
 type SalesEventRow = {
@@ -111,17 +121,24 @@ function windowedQuery<T>(
   to: Date,
   label: string,
 ): Promise<T[]> {
+  // Sales are paid orders, dated by when the payment was confirmed (the same
+  // rule as the dashboard's revenue). Events keep their own time.
+  const paid = table === "orders";
+  const dateColumn = paid ? "payment_confirmed_at" : "created_at";
   return fetchAllRows<T>(label, (offset, limit) => {
     let query = supabase
       .from(table)
       .select(columns)
       .eq("supplier_id", supplierId)
-      .lt("created_at", to.toISOString())
-      .order("created_at", { ascending: true })
+      .lt(dateColumn, to.toISOString())
+      .order(dateColumn, { ascending: true })
       .order("id", { ascending: true })
       .range(offset, limit);
     if (from) {
-      query = query.gte("created_at", from.toISOString());
+      query = query.gte(dateColumn, from.toISOString());
+    }
+    if (paid) {
+      query = query.eq("payment_status", "paid").neq("status", "cancelled");
     }
     if (table === "storefront_events") {
       query = query.not("session_id", "like", EPHEMERAL_SESSION_LIKE);
@@ -150,7 +167,7 @@ export async function getSalesAnalytics(
   const prevTo = previous?.to ?? null;
 
   const ORDER_COLUMNS =
-    "id, status, subtotal, buyer_id, region, created_at, quotations(id, status, version, total)";
+    "id, status, subtotal, gst_amount, buyer_id, region, created_at:payment_confirmed_at, quotations(id, status, version, total)";
   const EVENT_COLUMNS = "session_id, event, source, buyer_id, created_at";
 
   const [orders, prevOrders, currentEvents, buyerCounts] = await Promise.all([
@@ -191,6 +208,7 @@ export async function getSalesAnalytics(
           .from("orders")
           .select("buyer_id, status")
           .eq("supplier_id", supplierId)
+          .eq("payment_status", "paid")
           .neq("status", "cancelled")
           .order("buyer_id", { ascending: true })
           .range(offset, limit),
@@ -219,6 +237,7 @@ export async function getSalesAnalytics(
   const summarize = (rows: SalesOrderRow[]) => ({
     count: rows.length,
     sales: rows.reduce((sum, order) => sum + orderValue(order), 0),
+    salesWithGst: rows.reduce((sum, order) => sum + orderValueWithGst(order), 0),
   });
   const cur = summarize(liveOrders);
   const prev = summarize(livePrevOrders);
@@ -423,6 +442,10 @@ export async function getSalesAnalytics(
     },
     totalOrders: { value: cur.count, changePct: hasPrevious ? changePct(cur.count, prev.count) : null },
     grossSales: { value: cur.sales, changePct: hasPrevious ? changePct(cur.sales, prev.sales) : null },
+    grossSalesWithGst: {
+      value: Math.round(cur.salesWithGst * 100) / 100,
+      changePct: hasPrevious ? changePct(cur.salesWithGst, prev.salesWithGst) : null,
+    },
     conversionPct: conversionOf(events),
     sessions: new Set(events.map((e) => e.session_id)).size,
     ordersSeries: series.map((p) => ({ label: p.label, orders: p.orders })),

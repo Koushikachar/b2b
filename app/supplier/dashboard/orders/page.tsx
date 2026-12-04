@@ -20,6 +20,8 @@ import {
 import { StatusFilterChip } from "@/components/orders/status-filter-chip"
 import { orderAmount } from "@/lib/orders/quotation"
 import { orderSearchFilter, orderSearchTerm } from "@/lib/orders/search"
+import { parseDashboardRange, resolveRangeBounds } from "@/lib/supplier/analytics"
+import { DashboardRangeFilter } from "@/components/dashboard/dashboard-range-filter"
 import {
   Pagination,
   PaginationContent,
@@ -55,19 +57,24 @@ type OrderRow = {
   item_count: number
   created_at: string
   updated_at: string
-  delivery: { fullName?: string } | null
+  delivery: { fullName?: string; phone?: string } | null
   quotations?: { status: string; version: number; total: number }[]
 }
 
 export default async function SupplierOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; payment?: string; page?: string; q?: string }>
+  searchParams: Promise<{ status?: string; payment?: string; page?: string; q?: string; range?: string }>
 }) {
   const params = await searchParams
   const requestedPage = Math.max(1, Math.floor(Number(params.page) || 1))
   const paymentClaimOnly = params.payment === "claimed"
   const search = orderSearchTerm(params.q)
+  const range = parseDashboardRange(params.range ?? "lifetime")
+  const { from: rangeFrom, to: rangeTo } = resolveRangeBounds(range, new Date())
+  // Every link on the page keeps the chosen dates.
+  const withRange = (href: string) =>
+    range === "lifetime" ? href : `${href}${href.includes("?") ? "&" : "?"}range=${range}`
   const requested = (params.status ?? "")
     .split(",")
     .map((value) => value.trim())
@@ -87,16 +94,19 @@ export default async function SupplierOrdersPage({
   }
   const companyId = ctx.companyId
 
+  const inRange = <Q extends { gte: (c: string, v: string) => Q; lt: (c: string, v: string) => Q }>(query: Q): Q => {
+    const limited = query.lt("created_at", rangeTo.toISOString())
+    return rangeFrom ? limited.gte("created_at", rangeFrom.toISOString()) : limited
+  }
   const headCount = () =>
-    supabase
-      .from("orders")
-      .select("id", { count: "exact", head: true })
-      .eq("supplier_id", companyId)
+    inRange(
+      supabase
+        .from("orders")
+        .select("id", { count: "exact", head: true })
+        .eq("supplier_id", companyId),
+    )
 
-  let countQuery = supabase
-    .from("orders")
-    .select("id", { count: "exact", head: true })
-    .eq("supplier_id", companyId)
+  let countQuery = headCount()
   if (requested.length === 1) {
     countQuery = countQuery.eq("status", requested[0])
   } else if (requested.length > 1) {
@@ -150,6 +160,7 @@ export default async function SupplierOrdersPage({
     .eq("supplier_id", companyId)
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
+  query = inRange(query)
   if (requested.length === 1) {
     query = query.eq("status", requested[0])
   } else if (requested.length > 1) {
@@ -178,6 +189,7 @@ export default async function SupplierOrdersPage({
       subtotal: orderAmount(order.subtotal, order.quotations, order.gst_amount, order.wallet_amount),
       itemCount: order.item_count,
       buyerName: order.delivery?.fullName ?? null,
+      buyerPhone: order.delivery?.phone ?? null,
       createdAt: order.created_at,
       updatedAt: order.updated_at,
     })
@@ -194,6 +206,7 @@ export default async function SupplierOrdersPage({
     if (requested.length > 0) query.set("status", requested.join(","))
     if (paymentClaimOnly) query.set("payment", "claimed")
     if (search) query.set("q", search)
+    if (range !== "lifetime") query.set("range", range)
     if (target > 1) query.set("page", String(target))
     const suffix = query.toString()
     return suffix ? `${BASE}?${suffix}` : BASE
@@ -291,11 +304,21 @@ export default async function SupplierOrdersPage({
         />
       </div>
 
+      <DashboardRangeFilter
+        range={range}
+        base={BASE}
+        keep={{
+          ...(params.status && { status: params.status }),
+          ...(paymentClaimOnly && { payment: "claimed" }),
+          ...(search && { q: search }),
+        }}
+      />
+
       <div className="flex flex-wrap gap-2">
         {filters.map((filter) => (
           <StatusFilterChip
             key={filter.key}
-            href={filter.href}
+            href={withRange(filter.href)}
             label={filter.label}
             count={filter.count}
             active={activeKey === filter.key}

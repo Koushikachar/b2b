@@ -1,4 +1,4 @@
-// Supplier order search (?q=): order number or buyer name, across all pages.
+// Supplier order search (?q=): order number, buyer name or mobile number, across all pages.
 
 const MAX_TERM = 60;
 
@@ -22,5 +22,12 @@ export function orderSearchTerm(raw: string | string[] | null | undefined): stri
 
 /** PostgREST `or` filter for a term from orderSearchTerm. */
 export function orderSearchFilter(term: string): string {
-  return `reference.ilike.%${term}%,delivery->>fullName.ilike.%${term}%`;
+  const filters = [`reference.ilike.%${term}%`, `delivery->>fullName.ilike.%${term}%`];
+  // A number typed as shown ("+91 96438 65377", "96438-65377"): match the
+  // stored 10 digits, ignoring the country code.
+  const digits = term.replace(/\D/g, "");
+  if (digits.length >= 4 && /^[\d -]+$/.test(term)) {
+    filters.push(`delivery->>phone.ilike.%${digits.length > 10 ? digits.slice(-10) : digits}%`);
+  }
+  return filters.join(",");
 }

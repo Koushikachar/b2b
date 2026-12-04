@@ -117,6 +117,8 @@ type OrderRow = {
   gst_amount: number;
   /** Direct2Hub wallet credit used at checkout. */
   wallet_amount: number;
+  paid_amount: number | null;
+  refund_due: number;
   delivery: DeliverySnapshot | null;
   buyer_note: string | null;
   rejection_reason: string | null;
@@ -167,7 +169,7 @@ export default async function BuyerOrderPage({
       supabase
         .from("orders")
         .select(
-          "id, reference, status, payment_status, subtotal, discount, gst_amount, wallet_amount, delivery, buyer_note, rejection_reason, carrier, tracking_ref, shipment_notes, shipped_at, created_at",
+          "id, reference, status, payment_status, subtotal, discount, gst_amount, wallet_amount, paid_amount, refund_due, delivery, buyer_note, rejection_reason, carrier, tracking_ref, shipment_notes, shipped_at, created_at",
         )
         .eq("id", orderId)
         .eq("buyer_id", user.id)
@@ -380,6 +382,20 @@ export default async function BuyerOrderPage({
               <span className="font-medium">Total to pay</span>
               <span className="font-bold tabular-nums">{formatRupees(totalAmount)}</span>
             </div>
+            {Number(orderRow.paid_amount) > 0 && !paid ? (
+              <>
+                <Row label="Already paid" value={formatRupees(Number(orderRow.paid_amount))} />
+                <Row
+                  label="Still to pay"
+                  value={formatRupees(Math.max(0, Math.round((totalAmount - Number(orderRow.paid_amount)) * 100) / 100))}
+                />
+              </>
+            ) : null}
+            {Number(orderRow.refund_due) > 0 ? (
+              <p className="rounded-md bg-success/10 px-2 py-1.5 text-xs font-medium text-success">
+                The seller will send you {formatRupees(Number(orderRow.refund_due))} back for the products they removed.
+              </p>
+            ) : null}
             <p className="text-xs text-muted-foreground">
               {paid
                 ? "Payment received — thank you."
@@ -388,8 +404,8 @@ export default async function BuyerOrderPage({
           </div>
         </Card>
 
-        {/* Delivery address ----------------------------------------------------- */}
-        <Card className="h-fit rounded-lg p-4">
+        {/* Delivery address (hidden in recordings) ------------------------------ */}
+        <Card data-private className="h-fit rounded-lg p-4">
           <p className="text-sm font-semibold">Delivery address</p>
           {delivery ? (
             <div className="mt-2 text-sm">

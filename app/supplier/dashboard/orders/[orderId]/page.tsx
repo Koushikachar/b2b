@@ -39,6 +39,8 @@ import {
 import type { OrderStatus } from "@/lib/orders/lifecycle";
 import { OrderActionsPanel } from "./order-actions-panel";
 import { OrderUndoRedo } from "./order-undo-redo";
+import { OrderItemsEditor } from "./order-items-editor";
+import { RefundSentButton } from "./refund-sent-button";
 import { orderStepHistory } from "@/lib/orders/step-history";
 import { BuyerDetailsCard, type BuyerDetails } from "@/components/dashboard/buyer-details-card";
 
@@ -92,6 +94,10 @@ type OrderRow = {
   gst_amount: number;
   /** Direct2Hub wallet credit the buyer used at checkout. */
   wallet_amount: number;
+  /** Received so far (wallet not counted); null before any payment. */
+  paid_amount: number | null;
+  /** Owed back to the buyer by hand after the products changed. */
+  refund_due: number;
   item_count: number;
   delivery: DeliverySnapshot | null;
   buyer_note: string | null;
@@ -114,6 +120,7 @@ type OrderRow = {
 type ItemRow = {
   id: string;
   product_id: string | null;
+  variant_id: string | null;
   title: string;
   variant_label: string | null;
   unit: string;
@@ -177,14 +184,14 @@ export default async function SupplierOrderDetailPage({
     supabase
       .from("orders")
       .select(
-        "id, buyer_id, reference, status, payment_status, subtotal, discount, gst_amount, wallet_amount, item_count, delivery, buyer_note, supplier_note, rejection_reason, rejected_at, carrier, tracking_ref, shipment_notes, shipped_at, delivered_at, cancelled_at, payment_confirmed_by, payment_confirmed_at, payment_claim_reference, payment_claimed_at, created_at",
+        "id, buyer_id, reference, status, payment_status, subtotal, discount, gst_amount, wallet_amount, paid_amount, refund_due, item_count, delivery, buyer_note, supplier_note, rejection_reason, rejected_at, carrier, tracking_ref, shipment_notes, shipped_at, delivered_at, cancelled_at, payment_confirmed_by, payment_confirmed_at, payment_claim_reference, payment_claimed_at, created_at",
       )
       .eq("id", orderId)
       .eq("supplier_id", ctx.companyId)
       .maybeSingle(),
     supabase
       .from("order_items")
-      .select("id, product_id, title, variant_label, unit, quantity, unit_price")
+      .select("id, product_id, variant_id, title, variant_label, unit, quantity, unit_price")
       .eq("order_id", orderId)
       .order("created_at", { ascending: true }),
     supabase
@@ -240,6 +247,12 @@ export default async function SupplierOrderDetailPage({
     orderRow.wallet_amount,
   );
   const orderItems = orderItemsForImages;
+  // Same rule as edit_order_items: before processing starts, no payment claim waiting, no agreed quotation.
+  const canEditItems =
+    ["new", "confirmed"].includes(orderRow.status) &&
+    orderRow.payment_status !== "claimed" &&
+    !acceptedQuote &&
+    orderItems.every((item) => item.product_id);
   const quoteItemRows = (quotationItems ?? []) as unknown as {
     id: string;
     quotation_id: string;
@@ -433,11 +446,28 @@ export default async function SupplierOrderDetailPage({
 
       {/* Items ------------------------------------------------------------------- */}
       <Card className="!gap-0 !pb-0 rounded-lg">
-        <CardHeader className="border-b border-border">
-          <CardTitle>Items</CardTitle>
-          <CardDescription>
-            {orderRow.item_count} unit{orderRow.item_count === 1 ? "" : "s"} ordered
-          </CardDescription>
+        <CardHeader className="flex flex-wrap items-center justify-between gap-3 border-b border-border">
+          <div>
+            <CardTitle>Items</CardTitle>
+            <CardDescription>
+              {orderRow.item_count} unit{orderRow.item_count === 1 ? "" : "s"} ordered
+            </CardDescription>
+          </div>
+          {canEditItems ? (
+            <OrderItemsEditor
+              orderId={orderRow.id}
+              initial={orderItems.map((item) => ({
+                key: `${item.product_id}:${item.variant_id ?? ""}`,
+                productId: item.product_id as string,
+                variantId: item.variant_id,
+                title: item.title,
+                variantLabel: item.variant_label,
+                unit: item.unit,
+                quantity: item.quantity,
+                imageUrl: item.product_id ? (itemImages.get(item.product_id) ?? null) : null,
+              }))}
+            />
+          ) : null}
         </CardHeader>
         <CardContent className="!px-0">
           <OrderItems
@@ -531,6 +561,31 @@ export default async function SupplierOrderDetailPage({
                   {formatRupees(amountDue)}
                 </span>
               </div>
+              {Number(orderRow.paid_amount) > 0 && orderRow.payment_status !== "paid" ? (
+                <>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Already paid</span>
+                    <span className="tabular-nums">{formatRupees(Number(orderRow.paid_amount))}</span>
+                  </div>
+                  <div className="flex items-center justify-between font-semibold text-warning">
+                    <span>Still to collect</span>
+                    <span className="tabular-nums">
+                      {formatRupees(Math.max(0, Math.round((amountDue - Number(orderRow.paid_amount)) * 100) / 100))}
+                    </span>
+                  </div>
+                </>
+              ) : null}
+              {Number(orderRow.refund_due) > 0 ? (
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/40 bg-warning/10 p-2.5">
+                  <div>
+                    <p className="font-semibold text-warning">Refund due {formatRupees(Number(orderRow.refund_due))}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Send it to the customer by UPI or bank, then mark it as sent.
+                    </p>
+                  </div>
+                  <RefundSentButton orderId={orderRow.id} />
+                </div>
+              ) : null}
             </>
           )}
         </div>
