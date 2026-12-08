@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { createClient as createAnonClient } from "@supabase/supabase-js";
+import { previewClientFor } from "@/lib/shop-store";
 import {
   escapeIlikePattern,
   SUGGEST_CATEGORY_LIMIT,
@@ -30,9 +31,13 @@ function makePublicClient() {
   );
 }
 
-async function fetchSuggestions(query: string, storeId: string): Promise<SearchSuggestResponse> {
+async function fetchSuggestions(
+  query: string,
+  storeId: string,
+  client: ReturnType<typeof makePublicClient> = makePublicClient(),
+): Promise<SearchSuggestResponse> {
   const pattern = `%${escapeIlikePattern(query)}%`;
-  const supabase = makePublicClient();
+  const supabase = client;
 
   const [productsRes, categoriesRes] = await Promise.all([
     supabase
@@ -68,6 +73,16 @@ async function fetchSuggestions(query: string, storeId: string): Promise<SearchS
   };
 }
 
-export const getCachedSuggestions = unstable_cache(fetchSuggestions, ["search-suggest"], {
-  revalidate: 60,
-});
+const cachedSuggestions = unstable_cache(
+  (query: string, storeId: string) => fetchSuggestions(query, storeId),
+  ["search-suggest"],
+  { revalidate: 60 },
+);
+
+/** Shared cache for everyone; a closed shop's preview accounts read with their own session. */
+export async function getCachedSuggestions(query: string, storeId: string): Promise<SearchSuggestResponse> {
+  const preview = await previewClientFor(storeId);
+  return preview
+    ? fetchSuggestions(query, storeId, preview as unknown as ReturnType<typeof makePublicClient>)
+    : cachedSuggestions(query, storeId);
+}

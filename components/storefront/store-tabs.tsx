@@ -68,7 +68,7 @@ function CardBody({ tab, soon }: { tab: StoreTab; soon: boolean }) {
 }
 
 /** Store brand switcher shown above every storefront page. */
-export function StoreTabs() {
+export function StoreTabs({ selectOpen = true }: { selectOpen?: boolean }) {
   const pathname = usePathname() ?? "/"
   return (
     <nav aria-label="Stores inside Direct2Hub" className="store-tabs border-b border-border">
@@ -76,7 +76,9 @@ export function StoreTabs() {
       <span aria-hidden className="store-tabs-blob -bottom-36 left-[45%] size-64 bg-brand-100" />
       <span aria-hidden className="store-tabs-blob -top-32 right-[4%] size-56 bg-brand-300" />
       <ul className="mx-auto grid w-full max-w-7xl grid-cols-4 gap-2 px-4 py-2.5 sm:gap-3 sm:py-3">
-        {STORE_TABS.map((tab, i) => {
+        {STORE_TABS.map((shownTab, i) => {
+          // Select in testing: "Soon" for everyone but its preview accounts.
+          const tab = shownTab.id === "select" && !selectOpen ? { ...shownTab, href: null } : shownTab
           const active = isActiveTab(tab, pathname)
           // Rise-in stagger (one-off; nothing animates while idle).
           const style = { animationDelay: RISE_DELAY[i] } as React.CSSProperties

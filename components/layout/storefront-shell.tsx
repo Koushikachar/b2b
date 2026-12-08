@@ -34,6 +34,7 @@ export function StorefrontShell({
   megaCategories,
   cartCount = 0,
   shopHome = "/",
+  selectOpen = true,
   children,
 }: {
   user: User
@@ -44,6 +45,8 @@ export function StorefrontShell({
   cartCount?: number
   /** Home of the shop being browsed (Core "/" or Select "/select"). */
   shopHome?: string
+  /** Select is open to this person (everyone, or its preview accounts while in testing). */
+  selectOpen?: boolean
   children: ReactNode
 }) {
   const pathname = usePathname()
@@ -82,7 +85,7 @@ export function StorefrontShell({
       {askDetails ? <DetailsPrompt suggestedName={user?.metaName ?? ""} askEmail={!user?.email} /> : null}
       {askBusinessType ? <BusinessTypePrompt /> : null}
       {pathname === "/" || pathname === "/select" || pathname?.startsWith("/select/") ? (
-        <StoreTabs />
+        <StoreTabs selectOpen={selectOpen} />
       ) : null}
       <StorefrontHeader
         user={user}

@@ -23,6 +23,7 @@ import {
   CustomerSupportIcon,
 } from "@hugeicons/core-free-icons"
 import { STORE_PROGRAMMES, getStoreProgramme } from "@/lib/stores"
+import { canSeeShop } from "@/lib/shop-store"
 import { getCachedHomeCategories, getCachedProducts, getCachedStoreId } from "@/lib/storefront-cache"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import { formatRupees } from "@/lib/format"
@@ -37,7 +38,8 @@ import { DEFAULT_OG_IMAGE } from "@/lib/seo"
 type Props = { params: Promise<{ slug: string }> }
 
 export function generateStaticParams() {
-  return STORE_PROGRAMMES.map((store) => ({ slug: store.slug }))
+  // Core only: Select's page depends on who is looking while it is in testing.
+  return STORE_PROGRAMMES.filter((store) => store.slug === "d2h-core").map((store) => ({ slug: store.slug }))
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -83,6 +85,8 @@ export default async function StoreProgrammePage({ params }: Props) {
 
   // Products are scoped per store (stores table); same lookup as the homepage.
   const storeId = (await getCachedStoreId(store.slug)) ?? undefined
+  // Select while in testing: its preview accounts only.
+  if (store.slug !== "d2h-core" && (!storeId || !(await canSeeShop(storeId)))) notFound()
 
   const catalogue = await getCachedProducts({ perPage: 1, sort: "newest", storeId })
   // Store section: the orders number (owner, 2026-11-28).

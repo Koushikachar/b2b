@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { STORE_PROGRAMMES } from "@/lib/stores"
 import { getCachedProducts, getCachedStoreId } from "@/lib/storefront-cache"
+import { canSeeShop } from "@/lib/shop-store"
 import { Breadcrumbs } from "@/components/layout/breadcrumbs"
 import { StoreCard } from "@/components/stores/store-card"
 
@@ -12,13 +13,17 @@ export const metadata: Metadata = {
 }
 
 export default async function StoresPage() {
-  // One cached count query (perPage 1) per store for its catalogue size.
-  const totals = await Promise.all(
-    STORE_PROGRAMMES.map(async (store) => {
-      const storeId = await getCachedStoreId(store.slug)
-      return storeId ? (await getCachedProducts({ perPage: 1, sort: "newest", storeId })).total : 0
-    }),
-  )
+  // Only the stores this person may see (Select is preview-only while in
+  // testing), each with one cached count query (perPage 1) for its size.
+  const shown = (
+    await Promise.all(
+      STORE_PROGRAMMES.map(async (store) => {
+        const storeId = await getCachedStoreId(store.slug)
+        if (!storeId || !(await canSeeShop(storeId))) return null
+        return { store, total: (await getCachedProducts({ perPage: 1, sort: "newest", storeId })).total }
+      }),
+    )
+  ).filter((row) => row !== null)
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-5">
@@ -27,8 +32,8 @@ export default async function StoresPage() {
       <p className="mt-1 text-sm text-muted-foreground">Pick a store to start sourcing.</p>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
-        {STORE_PROGRAMMES.map((store, index) => (
-          <StoreCard key={store.slug} store={store} productCount={totals[index]} priority={index === 0} />
+        {shown.map(({ store, total }, index) => (
+          <StoreCard key={store.slug} store={store} productCount={total} priority={index === 0} />
         ))}
       </div>
     </div>
