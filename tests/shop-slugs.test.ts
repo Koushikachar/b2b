@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { isShopSlug, shopForPath } from "../lib/shop-slugs";
+
+describe("shopForPath", () => {
+  it("puts the home page in D2H Core", () => {
+    expect(shopForPath("/")).toBe("d2h-core");
+  });
+
+  it("puts /select and its pages in D2H Select", () => {
+    expect(shopForPath("/select")).toBe("d2h-select");
+    expect(shopForPath("/select/winning")).toBe("d2h-select");
+    expect(shopForPath("/select/under/99")).toBe("d2h-select");
+  });
+
+  it("leaves shared pages and look-alike paths alone", () => {
+    expect(shopForPath("/products")).toBeNull();
+    expect(shopForPath("/cart")).toBeNull();
+    expect(shopForPath("/selection")).toBeNull();
+  });
+});
+
+describe("isShopSlug", () => {
+  it("accepts only the two shops", () => {
+    expect(isShopSlug("d2h-core")).toBe(true);
+    expect(isShopSlug("d2h-select")).toBe(true);
+    expect(isShopSlug("d2h-other")).toBe(false);
+    expect(isShopSlug(undefined)).toBe(false);
+  });
+});

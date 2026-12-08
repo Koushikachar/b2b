@@ -2,6 +2,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { ShoppingCart01Icon } from "@hugeicons/core-free-icons"
 import { createClient } from "@/lib/supabase/server"
 import { getSessionUser } from "@/lib/auth/session"
+import { getShopStore } from "@/lib/shop-store"
 import { getBuyAgainProductIds } from "@/lib/buyer/buy-again"
 import { getRecentlyViewedCards } from "@/lib/buyer/actions"
 import { SectionHeader } from "@/components/storefront/section-header"
@@ -17,7 +18,7 @@ export async function FrequentlyBoughtSection() {
   const user = await getSessionUser(supabase)
   if (!user) return null
 
-  const productIds = await getBuyAgainProductIds(supabase, user.id)
+  const productIds = await getBuyAgainProductIds(supabase, user.id, (await getShopStore()).id)
   if (productIds.length === 0) return null
 
   // Same priced-card loader as Recently viewed: approved, visible products only.

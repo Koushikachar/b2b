@@ -82,7 +82,34 @@ export const D2H_CORE: StoreProgramme = {
   href: "/stores/d2h-core",
 }
 
-export const STORE_PROGRAMMES: StoreProgramme[] = [D2H_CORE]
+/**
+ * D2H Select: the same Direct2Hub team and fulfilment as Core, for winning
+ * products, hot sellers and Under ₹9–₹99 deals. Its own catalogue, cart,
+ * orders (DSELECT-…) and a ₹6,000 minimum (stores.min_order_value).
+ */
+export const D2H_SELECT: StoreProgramme = {
+  ...D2H_CORE,
+  slug: "d2h-select",
+  name: "Select",
+  logo: "/stores/store-select.webp",
+  summary: "Winning products, hot sellers and Under ₹9–₹99 deals, managed and fulfilled by Direct2Hub.",
+  heroTitle: "Select",
+  heroSubtitle: "Winning products, hot sellers and Under ₹9–₹99 deals",
+  minOrderValue: 6000,
+  whyChoose: D2H_CORE.whyChoose.map((item) =>
+    item.title === "Low Minimum Order Value"
+      ? { title: "Curated deals", body: "Winning products, hot sellers and Under ₹9–₹99 picks in one place." }
+      : item,
+  ),
+  ordering: D2H_CORE.ordering.map((item) =>
+    item.title === "Minimum order value"
+      ? { title: "Minimum order value", body: "₹6,000 per order across any mix of Select products." }
+      : item,
+  ),
+  href: "/select",
+}
+
+export const STORE_PROGRAMMES: StoreProgramme[] = [D2H_CORE, D2H_SELECT]
 
 export function getStoreProgramme(slug: string): StoreProgramme | null {
   return STORE_PROGRAMMES.find((store) => store.slug === slug) ?? null

@@ -1,4 +1,5 @@
 "use server";
+import { getShopStore } from "@/lib/shop-store";
 
 import { needsVerifiedPhone } from "@/lib/auth/phone-required";
 import { isSmsEnabled } from "@/lib/auth/sms";
@@ -134,6 +135,8 @@ export async function placeOrder(
     p_idempotency_key: parsed.data.requestId,
     // The RPC re-reads the balance under a lock; the browser never sends an amount.
     p_use_wallet: parsed.data.useWallet,
+    // The shop being checked out: only its cart lines become orders.
+    p_store_id: (await getShopStore()).id,
   });
 
   if (error) {
@@ -142,6 +145,7 @@ export async function placeOrder(
     // database errors never reach the browser.
     console.error("placeOrder RPC failed:", error.code, error.message);
     const known = [
+      "This shop is not open",
       "Minimum order quantity not met",
       "minimum order value",
       "no orderable items",
@@ -182,9 +186,9 @@ export async function placeOrder(
     // Analytics is best-effort and runs after the response is committed.
     const { data: orderRows } = await supabase
       .from("orders")
-      .select("id, supplier_id")
+      .select("id, supplier_id, store_id")
       .in("id", orderIds);
-    const suppliers = (orderRows ?? []) as { id: string; supplier_id: string }[];
+    const suppliers = (orderRows ?? []) as { id: string; supplier_id: string; store_id: string | null }[];
 
     if (suppliers.length > 0) {
       after(() =>
@@ -194,6 +198,7 @@ export async function placeOrder(
               supplierId: order.supplier_id,
               event: "order",
               buyerId: user.id,
+              storeId: order.store_id,
             }),
           ),
         ),

@@ -133,7 +133,11 @@ export default async function ProductPage({
             </div>
           }
         >
-          <RelatedProductsSection categoryId={catId} excludeId={id} />
+          <RelatedProductsSection
+            categoryId={catId}
+            excludeId={id}
+            storeId={(product as { store_id?: string | null }).store_id ?? null}
+          />
         </Suspense>
       )}
       {/* Clearance for the fixed mobile buy bar (64px bar + safe-area inset); the

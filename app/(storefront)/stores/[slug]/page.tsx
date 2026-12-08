@@ -305,7 +305,7 @@ function FeatureList({ items }: { items: { title: string; body: string }[] }) {
 /** Category tiles + newest listings; streamed so the store header paints first. */
 async function StoreCatalogue({ storeId }: { storeId?: string }) {
   const [categories, page] = await Promise.all([
-    getCachedHomeCategories(),
+    getCachedHomeCategories(storeId),
     getCachedProducts({ perPage: 8, sort: "newest", storeId }),
   ])
   const tiles = categories.slice(0, 7)

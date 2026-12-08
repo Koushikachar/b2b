@@ -1,4 +1,5 @@
 import { getCachedHomeCategories } from "@/lib/storefront-cache"
+import { getShopStore } from "@/lib/shop-store"
 import { SectionHeader } from "@/components/storefront/section-header"
 import { CategoryTile } from "@/components/storefront/category-tiles"
 import {
@@ -14,7 +15,7 @@ import {
  * arrow buttons from md up (same carousel as the product rails).
  */
 export async function TopCategoriesSection() {
-  const categories = await getCachedHomeCategories()
+  const categories = await getCachedHomeCategories((await getShopStore()).id)
   if (categories.length === 0) return null
 
   return (

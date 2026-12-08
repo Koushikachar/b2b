@@ -2,6 +2,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Clock01Icon, WhatsappIcon } from "@hugeicons/core-free-icons";
 import { d2hWhatsappLink } from "@/lib/orders/whatsapp-link";
 import { createClient } from "@/lib/supabase/server";
+import { getCachedProduct } from "@/lib/storefront-cache";
+import { getShopStoreById } from "@/lib/shop-store";
 import { getSessionUser } from "@/lib/auth/session";
 import { isProductSaved } from "@/lib/buyer/queries";
 import { recordRecentlyViewed } from "@/lib/buyer/actions";
@@ -39,7 +41,9 @@ export async function ProductActionsIsland({
   outOfStock?: boolean;
 }) {
   const supabase = await createClient();
-  const user = await getSessionUser(supabase);
+  const [user, product] = await Promise.all([getSessionUser(supabase), getCachedProduct(productId)]);
+  // The minimum shown is the one of this product's own shop.
+  const shop = await getShopStoreById((product as { store_id?: string | null } | null)?.store_id);
 
   // Per-user write — never block the cached PDP body on it. Runs after the
   // response starts streaming; failures only log.
@@ -85,6 +89,7 @@ export async function ProductActionsIsland({
           unit={unit}
           variants={variants}
           signedIn={!!user}
+          minOrderValue={shop.minOrderValue}
         />
       )}
     </div>

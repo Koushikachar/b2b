@@ -22,11 +22,14 @@ export function StorefrontHeader({
   categories = [],
   megaCategories = [],
   cartCount = 0,
+  shopHome = "/",
 }: {
   user: User
   categories?: NavCategory[]
   megaCategories?: MegaMenuCategory[]
   cartCount?: number
+  /** Home of the shop being browsed (Core "/" or Select "/select"). */
+  shopHome?: string
 }) {
   const navLinks = navLinksFor(user)
   const pathname = usePathname()
@@ -35,7 +38,8 @@ export function StorefrontHeader({
   // next route/query without an extra state-sync effect.
   const routeKey = `${pathname}?${searchParams.toString()}`
   const heroSearch = useHeroSearchVisible()
-  const showSearch = pathname !== "/" || heroSearch === false
+  const onShopHome = pathname === "/" || pathname === "/select"
+  const showSearch = !onShopHome || heroSearch === false
 
   return (
     <header
@@ -48,7 +52,7 @@ export function StorefrontHeader({
           <MobileNav user={user} categories={categories} />
 
           {/* Logo */}
-          <Logo className="size-8" />
+          <Logo className="size-8" href={shopHome} />
 
           {/* Nav links (desktop) */}
           <nav className="hidden items-center gap-0.5 lg:flex">

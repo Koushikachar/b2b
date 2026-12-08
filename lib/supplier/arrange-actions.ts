@@ -8,6 +8,7 @@ import { refreshCatalogue } from "@/lib/supplier/catalogue-cache";
 import { getSupplierContext } from "@/lib/auth/guard";
 import { publicTransformedImageUrl } from "@/lib/storage";
 import { escapeIlikePattern } from "@/lib/search-suggest";
+import { getDashboardStore } from "@/lib/supplier/dashboard-store";
 
 export type ArrangeResult = { ok: boolean; message: string };
 
@@ -62,12 +63,15 @@ const SHOWCASE_COLUMNS = {
 
 export type ShowcaseCandidate = { id: string; label: string; imageUrl: string | null };
 
-/** The signed-in supplier's company, or null. */
+/** The signed-in supplier's company and the dashboard's active store, or null. */
 async function supplierCompany() {
   const supabase = await createClient();
   const user = await getAuthUser(supabase);
   const ctx = user ? await getSupplierContext(supabase, user.id) : null;
-  return ctx ? { supabase, companyId: ctx.companyId } : null;
+  if (!ctx) return null;
+  const { store } = await getDashboardStore();
+  // Each shop (Core, Select) has its own home page lists.
+  return store ? { supabase, companyId: ctx.companyId, storeId: store.id } : null;
 }
 
 /**
@@ -83,6 +87,7 @@ export async function searchShowcaseCandidates(query: string): Promise<ShowcaseC
     .from("products")
     .select("id, title, images:product_images(path, sort)")
     .eq("supplier_id", company.companyId)
+    .eq("store_id", company.storeId)
     .eq("status", "approved")
     .eq("is_hidden", false)
     .order("created_at", { ascending: false })
@@ -122,6 +127,7 @@ async function setShowcaseMembership(
     .update({ [columns.flag]: on, [columns.rank]: null })
     .eq("id", productId)
     .eq("supplier_id", company.companyId)
+    .eq("store_id", company.storeId)
     .select("id");
   if (error || !data?.length) {
     if (error) console.error("setShowcaseMembership failed:", error.code);
@@ -136,6 +142,7 @@ async function setShowcaseMembership(
       .from("products")
       .select("id")
       .eq("supplier_id", company.companyId)
+      .eq("store_id", company.storeId)
       .eq(columns.flag, true)
       .neq("id", productId)
       .order(columns.rank, { ascending: true, nullsFirst: false })

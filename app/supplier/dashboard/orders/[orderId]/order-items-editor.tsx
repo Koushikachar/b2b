@@ -94,10 +94,10 @@ export function OrderItemsEditor({ orderId, initial }: { orderId: string; initia
   useEffect(() => {
     if (!open || query.trim().length < 2) return
     const timer = setTimeout(() => {
-      startSearch(async () => setResults(await searchOrderProducts(query).catch(() => [])))
+      startSearch(async () => setResults(await searchOrderProducts(query, orderId).catch(() => [])))
     }, 300)
     return () => clearTimeout(timer)
-  }, [open, query])
+  }, [open, query, orderId])
 
   const setQty = (key: string, quantity: number) =>
     setLines((all) => all.map((l) => (l.key === key ? { ...l, quantity: Math.min(100000, Math.max(1, quantity || 1)) } : l)))

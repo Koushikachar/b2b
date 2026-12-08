@@ -33,6 +33,7 @@ export function StorefrontShell({
   categories,
   megaCategories,
   cartCount = 0,
+  shopHome = "/",
   children,
 }: {
   user: User
@@ -41,6 +42,8 @@ export function StorefrontShell({
   categories?: NavCategory[]
   megaCategories?: MegaMenuCategory[]
   cartCount?: number
+  /** Home of the shop being browsed (Core "/" or Select "/select"). */
+  shopHome?: string
   children: ReactNode
 }) {
   const pathname = usePathname()
@@ -86,6 +89,7 @@ export function StorefrontShell({
         categories={categories}
         megaCategories={megaCategories}
         cartCount={liveCartCount}
+        shopHome={shopHome}
       />
       <MobileSearchBar categories={megaCategories ?? []} />
       {/* Light brand tint on the side margins (all screen sizes), fading to the
@@ -96,7 +100,7 @@ export function StorefrontShell({
       </main>
       <StorefrontFooter user={user} />
       {!hideBottomNav && (
-        <StorefrontBottomNav user={user} cartCount={liveCartCount} />
+        <StorefrontBottomNav user={user} cartCount={liveCartCount} shopHome={shopHome} />
       )}
     </div>
   )

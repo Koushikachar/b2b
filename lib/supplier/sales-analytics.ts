@@ -120,6 +120,7 @@ function windowedQuery<T>(
   from: Date | null,
   to: Date,
   label: string,
+  storeId: string | null = null,
 ): Promise<T[]> {
   // Sales are paid orders, dated by when the payment was confirmed (the same
   // rule as the dashboard's revenue). Events keep their own time.
@@ -140,6 +141,7 @@ function windowedQuery<T>(
     if (paid) {
       query = query.eq("payment_status", "paid").neq("status", "cancelled");
     }
+    if (storeId) query = query.eq("store_id", storeId);
     if (table === "storefront_events") {
       query = query.not("session_id", "like", EPHEMERAL_SESSION_LIKE);
     }
@@ -160,6 +162,8 @@ export async function getSalesAnalytics(
   supplierId: string,
   range: DashboardRange,
   now: Date = new Date(),
+  /** One shop's orders and visits. */
+  storeId: string | null = null,
 ): Promise<SalesAnalytics> {
   const { from, to } = resolveRangeBounds(range, now);
   const previous = resolvePreviousBounds(range, now);
@@ -179,6 +183,7 @@ export async function getSalesAnalytics(
       from,
       to,
       "Sales analytics orders",
+      storeId,
     ),
     prevFrom && prevTo
       ? windowedQuery<SalesOrderRow>(
@@ -189,6 +194,7 @@ export async function getSalesAnalytics(
           prevFrom,
           prevTo,
           "Sales analytics previous orders",
+          storeId,
         )
       : Promise.resolve([] as SalesOrderRow[]),
     windowedQuery<SalesEventRow>(
@@ -199,6 +205,7 @@ export async function getSalesAnalytics(
       from,
       to,
       "Sales analytics events",
+      storeId,
     ),
     // All-time per-buyer counts to detect returning customers.
     fetchAllRows<{ buyer_id: string; status: string }>(
@@ -208,6 +215,7 @@ export async function getSalesAnalytics(
           .from("orders")
           .select("buyer_id, status")
           .eq("supplier_id", supplierId)
+          .match(storeId ? { store_id: storeId } : {})
           .eq("payment_status", "paid")
           .neq("status", "cancelled")
           .order("buyer_id", { ascending: true })

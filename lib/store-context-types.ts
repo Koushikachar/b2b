@@ -21,9 +21,9 @@ export function isDashboardReady(slug: string): boolean {
 
 /**
  * Stores with the whole dashboard (orders, analytics, customers, discounts,
- * home-page arrangement). Other open stores have Products only until their
- * shop opens, so nothing from Core shows inside them.
+ * home-page arrangement): the two open shops. Orders, totals and analytics
+ * show the active store only.
  */
 export function hasFullDashboard(slug: string): boolean {
-  return slug === "d2h-core";
+  return slug === "d2h-core" || slug === "d2h-select";
 }

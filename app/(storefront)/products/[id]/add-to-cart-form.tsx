@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { addToCart, type BuyerActionState } from "@/lib/buyer/cart-actions";
 import { announceCartCount } from "@/lib/cart-count-event";
-import { MIN_CART_VALUE, formatRupees, parseQuantityInput } from "@/lib/buyer/cart";
+import { formatRupees, parseQuantityInput } from "@/lib/buyer/cart";
 import { setCartLine, useCartLine } from "@/lib/cart-lines-store";
 import { CartStepper } from "@/components/storefront/card-add-button";
 import { useVariantSelection } from "./variant-selection";
@@ -29,7 +29,10 @@ export function AddToCartForm({
   unit,
   variants,
   signedIn,
+  minOrderValue,
 }: {
+  /** The minimum order of this product's shop (Core ₹3,000, Select ₹6,000). */
+  minOrderValue: number;
   productId: string;
   moq: number;
   unit: string;
@@ -174,7 +177,7 @@ export function AddToCartForm({
           </div>
           <p className="text-xs text-muted-foreground">
             In your cart · MOQ: {effectiveMoq} {unit}
-            {effectiveMoq > 1 ? "s" : ""} · Minimum cart value {formatRupees(MIN_CART_VALUE)}
+            {effectiveMoq > 1 ? "s" : ""} · Minimum cart value {formatRupees(minOrderValue)}
           </p>
         </div>
         {stickyBar}
@@ -246,7 +249,7 @@ export function AddToCartForm({
 
         <p className="text-xs text-muted-foreground">
           MOQ: {effectiveMoq} {unit}
-          {effectiveMoq > 1 ? "s" : ""} · Minimum cart value {formatRupees(MIN_CART_VALUE)}
+          {effectiveMoq > 1 ? "s" : ""} · Minimum cart value {formatRupees(minOrderValue)}
         </p>
         {state.message && (
           <p role="alert" className="text-sm text-destructive">

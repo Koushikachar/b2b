@@ -28,11 +28,17 @@ export function frequentProductIds(items: OrderedItem[], limit = BUY_AGAIN_LIMIT
  * their own lines (RLS: order_items_buyer_select_own). Until something is
  * paid there are none, so the section stays hidden.
  */
-export async function getBuyAgainProductIds(supabase: SupabaseClient, buyerId: string): Promise<string[]> {
+export async function getBuyAgainProductIds(
+  supabase: SupabaseClient,
+  buyerId: string,
+  /** One shop's orders only. */
+  storeId: string,
+): Promise<string[]> {
   const { data, error } = await supabase
     .from("order_items")
-    .select("product_id, orders!inner(buyer_id)")
+    .select("product_id, orders!inner(buyer_id, store_id)")
     .eq("orders.buyer_id", buyerId)
+    .eq("orders.store_id", storeId)
     .eq("orders.payment_status", "paid")
     .neq("orders.status", "cancelled")
     .order("created_at", { ascending: false })

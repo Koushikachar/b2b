@@ -93,6 +93,8 @@ export function gstForLines(
 export function summarizeCart(
   lines: CartLinePricing[],
   resolvePrice: (line: CartLinePricing) => number | null,
+  /** The shop's minimum (Core ₹3,000, Select ₹6,000: stores.min_order_value). */
+  minimum: number = MIN_CART_VALUE,
 ): CartSummary {
   const priced: PricedCartLine[] = [];
   for (const line of lines) {
@@ -103,14 +105,14 @@ export function summarizeCart(
 
   const subtotal = roundCurrency(priced.reduce((sum, l) => sum + l.lineTotal, 0));
   const itemCount = priced.reduce((sum, l) => sum + l.quantity, 0);
-  const meetsMinimum = subtotal >= MIN_CART_VALUE;
+  const meetsMinimum = subtotal >= minimum;
 
   return {
     lines: priced,
     itemCount,
     subtotal,
     meetsMinimum,
-    shortfall: meetsMinimum ? 0 : roundCurrency(MIN_CART_VALUE - subtotal),
+    shortfall: meetsMinimum ? 0 : roundCurrency(minimum - subtotal),
   };
 }
 

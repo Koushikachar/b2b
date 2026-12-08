@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import dynamic from "next/dynamic"
 import type { CatalogueFilters } from "@/lib/catalogue"
 import { loadHomeCatalogue } from "@/lib/catalogue-actions"
+import type { ShopSlug } from "@/lib/shop-slugs"
 import type { CatalogueCategory, CataloguePage } from "@/lib/storefront"
 import { Button } from "@/components/ui/button"
 import { CatalogueSkeleton } from "@/components/storefront/skeletons"
@@ -19,7 +20,8 @@ type CatalogueData = { categoryData: CatalogueCategory[]; initialPage: Catalogue
 // The unfiltered block, kept for the tab so Back from a product page renders
 // at once (and the grid can restore its scroll) instead of fetching again.
 const MAX_AGE_MS = 5 * 60_000
-let cached: { data: CatalogueData; at: number } | null = null
+// One entry per shop, so Core and Select never show each other's list.
+const cached = new Map<ShopSlug, { data: CatalogueData; at: number }>()
 
 /**
  * The home page's "All products" block. Filtered (`initial` given): rendered
@@ -30,13 +32,20 @@ let cached: { data: CatalogueData; at: number } | null = null
 export function HomeCatalogue({
   filters,
   initial,
+  basePath = "/",
+  shopSlug = "d2h-core",
+  storeId,
 }: {
   filters: CatalogueFilters
   initial?: CatalogueData
+  basePath?: string
+  shopSlug?: ShopSlug
+  storeId?: string | null
 }) {
-  const [data, setData] = useState<CatalogueData | null>(
-    () => initial ?? (cached && Date.now() - cached.at < MAX_AGE_MS ? cached.data : null),
-  )
+  const [data, setData] = useState<CatalogueData | null>(() => {
+    const hit = cached.get(shopSlug)
+    return initial ?? (hit && Date.now() - hit.at < MAX_AGE_MS ? hit.data : null)
+  })
   const [error, setError] = useState<string | null>(null)
   const [requested, setRequested] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -47,10 +56,10 @@ export function HomeCatalogue({
     // A failed prefetch is retried by next/dynamic when the catalogue renders.
     import("@/components/storefront/catalogue").catch(() => {})
     try {
-      const result = await loadHomeCatalogue()
+      const result = await loadHomeCatalogue(shopSlug)
       if (result.ok) {
         const loaded = { categoryData: result.categoryData, initialPage: result.initialPage }
-        cached = { data: loaded, at: Date.now() }
+        cached.set(shopSlug, { data: loaded, at: Date.now() })
         setData(loaded)
       } else {
         setError(result.message)
@@ -60,7 +69,7 @@ export function HomeCatalogue({
       // without this the skeleton would stay forever with no way to retry.
       setError("Could not load products. Check your connection and try again.")
     }
-  }, [])
+  }, [shopSlug])
 
   useEffect(() => {
     if (data || requested) return
@@ -88,7 +97,8 @@ export function HomeCatalogue({
         categoryData={data.categoryData}
         filters={filters}
         initialPage={data.initialPage}
-        basePath="/"
+        basePath={basePath}
+        storeId={storeId}
         title={photo ? "Products similar to your photo" : "All products"}
         description={
           photo

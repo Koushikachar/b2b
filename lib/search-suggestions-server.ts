@@ -30,7 +30,7 @@ function makePublicClient() {
   );
 }
 
-async function fetchSuggestions(query: string): Promise<SearchSuggestResponse> {
+async function fetchSuggestions(query: string, storeId: string): Promise<SearchSuggestResponse> {
   const pattern = `%${escapeIlikePattern(query)}%`;
   const supabase = makePublicClient();
 
@@ -40,6 +40,7 @@ async function fetchSuggestions(query: string): Promise<SearchSuggestResponse> {
       .select("id, title")
       .eq("status", "approved")
       .eq("is_hidden", false)
+      .eq("store_id", storeId)
       .ilike("title", pattern)
       .order("created_at", { ascending: false })
       .limit(SUGGEST_PRODUCT_LIMIT),

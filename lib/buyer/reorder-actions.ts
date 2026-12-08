@@ -1,4 +1,5 @@
 "use server";
+import { getShopStore } from "@/lib/shop-store";
 
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -61,6 +62,6 @@ export async function reorderOrder(orderId: string): Promise<ReorderResult> {
     message: skipped > 0 ? `Added ${added} to your cart. ${skipped} no longer available.` : `Added ${added} to your cart.`,
     added,
     skipped,
-    cartCount: await getCartCount(supabase, user.id),
+    cartCount: await getCartCount(supabase, user.id, (await getShopStore()).id),
   };
 }

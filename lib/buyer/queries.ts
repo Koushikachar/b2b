@@ -167,16 +167,18 @@ export async function getBuyerRecentlyViewed(
   buyerId: string,
   page = 1,
   perPage = 24,
+  /** Only this shop's products (home pages); all shops when not given. */
+  storeId?: string | null,
 ) {
   const from = (page - 1) * perPage;
   const to = from + perPage - 1;
 
-  const { data, count } = await supabase
+  let query = supabase
     .from("recently_viewed")
     .select(
       `
         id, product_id, last_viewed_at,
-        product:product_id(
+        product:product_id!inner(store_id, 
           id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, negotiable, supplier_id,
           images:product_images(path, sort),
           supplier:supplier_id(id, business_name, city, state, logo_path)
@@ -184,9 +186,9 @@ export async function getBuyerRecentlyViewed(
       `,
       { count: "exact" },
     )
-    .eq("buyer_id", buyerId)
-    .order("last_viewed_at", { ascending: false })
-    .range(from, to);
+    .eq("buyer_id", buyerId);
+  if (storeId) query = query.eq("product.store_id", storeId);
+  const { data, count } = await query.order("last_viewed_at", { ascending: false }).range(from, to);
 
   const rows = (data ?? []) as unknown as RecentlyViewedRecord[];
   const productIds = rows

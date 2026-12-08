@@ -60,6 +60,8 @@ export async function logStorefrontEvent(input: {
   buyerId?: string | null;
   source?: TrafficSource | null;
   device?: DeviceClass | null;
+  /** The shop, for events without a product (orders). */
+  storeId?: string | null;
 }): Promise<void> {
   try {
     // Server actions are the only writers. The service-role client keeps the
@@ -82,6 +84,7 @@ export async function logStorefrontEvent(input: {
       source,
       device,
       buyer_id: input.buyerId ?? null,
+      store_id: input.storeId ?? null,
     });
     if (error) {
       console.error("logStorefrontEvent failed:", error.code, error.message);

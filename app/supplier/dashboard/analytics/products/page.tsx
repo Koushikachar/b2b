@@ -24,6 +24,7 @@ import {
   parseDashboardRange,
 } from "@/lib/supplier/analytics";
 import { getProductAnalytics } from "@/lib/supplier/product-analytics";
+import { getDashboardStore } from "@/lib/supplier/dashboard-store";
 import { DashboardRangeFilter } from "@/components/dashboard/dashboard-range-filter";
 import { InfoTip } from "@/components/dashboard/metric-card";
 import { TrafficChart } from "@/components/dashboard/lazy-charts";
@@ -61,7 +62,7 @@ export default async function ProductsAnalyticsPage({
   let analytics = null;
   let analyticsError: string | null = null;
   try {
-    analytics = await getProductAnalytics(supabase, ctx.companyId, range);
+    analytics = await getProductAnalytics(supabase, ctx.companyId, range, undefined, (await getDashboardStore()).store?.id ?? null);
   } catch (error) {
     analyticsError = error instanceof Error ? error.message : "Could not load product analytics.";
   }

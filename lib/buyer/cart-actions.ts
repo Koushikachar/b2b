@@ -1,4 +1,5 @@
 "use server";
+import { getShopStore } from "@/lib/shop-store";
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -14,7 +15,6 @@ import {
   type CouponRule,
 } from "@/lib/supplier/coupons";
 import {
-  MIN_CART_VALUE,
   moqViolation,
   priceForQuantity,
   summarizeCart,
@@ -177,7 +177,7 @@ export async function addToCart(
   );
   return {
     ...okState,
-    cartCount: await getCartCount(supabase, user.id),
+    cartCount: await getCartCount(supabase, user.id, (await getShopStore()).id),
     line: variantId ? undefined : line,
   };
 }
@@ -310,7 +310,7 @@ export async function removeFromCart(
   }
 
   revalidatePath("/cart");
-  return { ...okState, cartCount: await getCartCount(supabase, user.id) };
+  return { ...okState, cartCount: await getCartCount(supabase, user.id, (await getShopStore()).id) };
 }
 
 // ---------------------------------------------------------------------------
@@ -351,16 +351,19 @@ type CartVariantRow = {
 export async function getCartSummary(
   supabase: SupabaseClient,
   buyerId: string,
+  /** Each shop has its own cart and minimum. */
+  shop: { id: string; minOrderValue: number },
 ): Promise<CartSummaryResult> {
   const { data: items } = await supabase
     .from("cart_items")
     .select("id, product_id, variant_id, quantity")
     .eq("buyer_id", buyerId)
+    .eq("store_id", shop.id)
     .order("created_at", { ascending: true });
 
   const rows = (items ?? []) as CartItemRow[];
   if (rows.length === 0) {
-    return { lines: [], itemCount: 0, subtotal: 0, meetsMinimum: false, shortfall: MIN_CART_VALUE, unavailableCount: 0 };
+    return { lines: [], itemCount: 0, subtotal: 0, meetsMinimum: false, shortfall: shop.minOrderValue, unavailableCount: 0 };
   }
 
   const productIds = [...new Set(rows.map((r) => r.product_id))];
@@ -440,19 +443,23 @@ export async function getCartSummary(
     });
   }
 
-  const summary = summarizeCart(lines, (line) =>
-    priceForQuantity(priceMap.get(line.productId) ?? null, line.variantId, line.quantity),
+  const summary = summarizeCart(
+    lines,
+    (line) => priceForQuantity(priceMap.get(line.productId) ?? null, line.variantId, line.quantity),
+    shop.minOrderValue,
   );
 
   return { ...summary, unavailableCount };
 }
 
 /** Distinct lines in the buyer's cart, for the header badge. */
-export async function getCartCount(supabase: SupabaseClient, buyerId: string): Promise<number> {
+/** Items in one shop's cart (the header badge shows the shop being browsed). */
+export async function getCartCount(supabase: SupabaseClient, buyerId: string, storeId: string): Promise<number> {
   const { count } = await supabase
     .from("cart_items")
     .select("id", { count: "exact", head: true })
-    .eq("buyer_id", buyerId);
+    .eq("buyer_id", buyerId)
+    .eq("store_id", storeId);
   return count ?? 0;
 }
 
@@ -537,7 +544,7 @@ export async function quoteCoupon(supplierId: string, rawCode: string): Promise<
     return { ok: false, message: "You must be signed in." };
   }
 
-  const summary = await getCartSummary(supabase, user.id);
+  const summary = await getCartSummary(supabase, user.id, await getShopStore());
   const groupSubtotal = summary.lines
     .filter((line) => line.supplierId === supplierId)
     .reduce((sum, line) => sum + line.lineTotal, 0);

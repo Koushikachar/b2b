@@ -129,19 +129,24 @@ export type ProductChoice = {
 };
 
 /** This seller's products on sale whose name contains the search. */
-export async function searchOrderProducts(query: string): Promise<ProductChoice[]> {
+export async function searchOrderProducts(query: string, orderId: string): Promise<ProductChoice[]> {
   const q = query.trim().slice(0, 80);
   if (q.length < 2) return [];
   const supabase = await createClient();
   const user = await getAuthUser(supabase);
   const ctx = user ? await getSupplierContext(supabase, user.id) : null;
   if (!ctx || !canAccess(ctx.role, "orders")) return [];
+  if (!z.uuid().safeParse(orderId).success) return [];
+  // Products of the order's own shop (the database refuses others anyway).
+  const { data: order } = await supabase.from("orders").select("store_id").eq("id", orderId).eq("supplier_id", ctx.companyId).maybeSingle();
+  if (!order) return [];
 
   const pattern = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   const { data } = await supabase
     .from("products")
     .select("id, title, unit, product_variants(id, label, sort)")
     .eq("supplier_id", ctx.companyId)
+    .eq("store_id", order.store_id as string)
     .eq("status", "approved")
     .eq("is_hidden", false)
     .ilike("title", pattern)

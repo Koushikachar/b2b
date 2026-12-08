@@ -124,6 +124,8 @@ export async function getProductAnalytics(
   supplierId: string,
   range: DashboardRange,
   now: Date = new Date(),
+  /** One shop's orders. */
+  storeId: string | null = null,
 ): Promise<ProductAnalytics> {
   const { from, to } = resolveRangeBounds(range, now);
 
@@ -135,6 +137,7 @@ export async function getProductAnalytics(
         // Paid orders only, dated by when the payment was confirmed.
         .select("id, created_at:payment_confirmed_at, quotations(id, status, version, total)")
         .eq("supplier_id", supplierId)
+        .match(storeId ? { store_id: storeId } : {})
         .eq("payment_status", "paid")
         .neq("status", "cancelled")
         .lt("payment_confirmed_at", to.toISOString())

@@ -48,6 +48,8 @@ export type CheckoutPreview = {
   meetsMinimum: boolean;
   shortfall: number;
   unavailableCount: number;
+  /** The shop's minimum order (Core ₹3,000, Select ₹6,000). */
+  minOrderValue: number;
 };
 
 /**
@@ -59,10 +61,11 @@ export type CheckoutPreview = {
 export async function getCheckoutPreview(
   supabase: SupabaseClient,
   buyerId: string,
+  shop: { id: string; minOrderValue: number },
 ): Promise<CheckoutPreview> {
   const [summary, savedCoupons]: [CartSummaryResult, Record<string, string>] =
     await Promise.all([
-      getCartSummary(supabase, buyerId),
+      getCartSummary(supabase, buyerId, shop),
       getCartCoupons(supabase, buyerId).catch(() => ({}) as Record<string, string>),
     ]);
 
@@ -139,6 +142,7 @@ export async function getCheckoutPreview(
   const gst = roundRupees(groups.reduce((sum, g) => sum + g.gst, 0));
 
   return {
+    minOrderValue: shop.minOrderValue,
     groups,
     subtotal: summary.subtotal,
     savings,

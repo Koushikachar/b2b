@@ -34,7 +34,6 @@ import type { BuyerAddress } from "@/lib/orders/delivery";
 import { formatDeliveryLine } from "@/lib/orders/delivery";
 import { COMPANY } from "@/lib/company";
 import { formatRupees } from "@/lib/format";
-import { MIN_CART_VALUE } from "@/lib/buyer/cart";
 import { AddressForm, type AddressDefaults } from "../account/addresses-tab";
 
 const initialState: CheckoutActionState = { ok: false, message: "", orderIds: [] };
@@ -317,7 +316,7 @@ export function CheckoutClient({
           </p>
           {!preview.meetsMinimum ? (
             <p className="mt-2 text-xs text-muted-foreground">
-              Add {formatRupees(preview.shortfall)} more to reach the {formatRupees(MIN_CART_VALUE)} minimum.
+              Add {formatRupees(preview.shortfall)} more to reach the {formatRupees(preview.minOrderValue)} minimum.
             </p>
           ) : null}
           {preview.unavailableCount > 0 ? (

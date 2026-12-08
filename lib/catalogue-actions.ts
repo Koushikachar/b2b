@@ -9,6 +9,7 @@ import {
   getCachedCataloguePage,
   getCachedStoreId,
 } from "@/lib/storefront-cache"
+import { isShopSlug } from "@/lib/shop-slugs"
 
 const filtersSchema = z.object({
   query: z.string().max(200).default(""),
@@ -30,9 +31,12 @@ export type CatalogueLoadResult =
 export async function loadCataloguePage(
   input: unknown,
   cursorToken: string | null,
+  storeId?: string | null,
 ): Promise<CatalogueLoadResult> {
   const parsed = filtersSchema.safeParse(input)
-  if (!parsed.success) {
+  // The page's shop (Core or Select), so later pages never mix the two.
+  const store = z.uuid().nullish().safeParse(storeId)
+  if (!parsed.success || !store.success) {
     return { ok: false, message: "Those filters are not valid." }
   }
 
@@ -43,7 +47,7 @@ export async function loadCataloguePage(
 
   try {
     const supabase = await createClient()
-    const page = await getCataloguePage(supabase, parsed.data, cursor)
+    const page = await getCataloguePage(supabase, parsed.data, cursor, store.data)
     return { ok: true, page }
   } catch (error) {
     console.error("[catalogue] load more failed:", error)
@@ -64,11 +68,11 @@ type HomeCatalogueResult =
  * the home payload). Same cached reads the server-rendered catalogue uses: no
  * input, public data only.
  */
-export async function loadHomeCatalogue(): Promise<HomeCatalogueResult> {
+export async function loadHomeCatalogue(shopSlug: unknown = "d2h-core"): Promise<HomeCatalogueResult> {
   try {
-    const storeId = await getCachedStoreId("d2h-core")
+    const storeId = await getCachedStoreId(isShopSlug(shopSlug) ? shopSlug : "d2h-core")
     const [categoryData, initialPage] = await Promise.all([
-      getCachedCatalogueCategories(),
+      getCachedCatalogueCategories(storeId),
       getCachedCataloguePage(parseCatalogueFilters({}), storeId),
     ])
     return { ok: true, categoryData, initialPage }

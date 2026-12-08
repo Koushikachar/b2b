@@ -4,7 +4,6 @@ import { createClient } from "@/lib/supabase/server"
 import { getAuthUser } from "@/lib/auth/session"
 import { getSupplierContext } from "@/lib/auth/guard"
 import { getDashboardStore } from "@/lib/supplier/dashboard-store"
-import { hasFullDashboard } from "@/lib/store-context-types"
 import { LOGIN_PATH } from "@/lib/auth/paths"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import {
@@ -34,7 +33,7 @@ function toItems(rows: ProductRow[]): ArrangeItem[] {
 
 /**
  * Products → Arrange: the order of this supplier's Winning and Hot Selling
- * products on the home page, and (Core store only) the category order.
+ * products on the active store's home page, and the site-wide category order.
  */
 export default async function ArrangePage() {
   const supabase = await createClient()
@@ -42,15 +41,16 @@ export default async function ArrangePage() {
   if (!user) redirect(LOGIN_PATH)
   const ctx = await getSupplierContext(supabase, user.id)
   if (!ctx) redirect("/supplier/onboarding")
-  // This arranges Core's home page; a products-only store (Select) has none yet.
+  // Winning and Hot selling belong to the active store's home page (Core or Select).
   const { store } = await getDashboardStore()
-  if (store && !hasFullDashboard(store.slug)) redirect("/supplier/dashboard/products")
+  if (!store) redirect("/supplier/dashboard/products")
 
   const flagged = (flag: "is_winning" | "is_hot_selling", rank: "winning_rank" | "hot_rank") =>
     supabase
       .from("products")
       .select("id, title, images:product_images(path, sort)")
       .eq("supplier_id", ctx.companyId)
+      .eq("store_id", store.id)
       .eq("status", "approved")
       .eq("is_hidden", false)
       .eq(flag, true)

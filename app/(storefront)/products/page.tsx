@@ -5,6 +5,7 @@ import { Breadcrumbs } from "@/components/layout/breadcrumbs"
 import { CatalogueSection } from "@/components/storefront/catalogue-section"
 import { CatalogueSkeleton } from "@/components/storefront/skeletons"
 import { DEFAULT_OG_IMAGE } from "@/lib/seo"
+import { getShopStore } from "@/lib/shop-store"
 
 export const metadata: Metadata = {
   title: "Browse Wholesale Products",
@@ -25,13 +26,13 @@ export default async function ProductsPage({
 }: {
   searchParams: Promise<CatalogueSearchParams>
 }) {
-  const sp = await searchParams
+  const [sp, shop] = await Promise.all([searchParams, getShopStore()])
 
   return (
     <div className="min-h-full bg-white">
       <div className="mx-auto w-full max-w-[1440px] px-4 py-5">
         <Breadcrumbs
-          items={[{ label: "Home", href: "/" }, { label: "Products" }]}
+          items={[{ label: "Home", href: shop.homeHref }, { label: "Products" }]}
         />
 
         <Suspense fallback={<CatalogueSkeleton />}>
@@ -42,6 +43,7 @@ export default async function ProductsPage({
             description="Live wholesale pricing and MOQs from verified suppliers."
             headingLevel="h1"
             showCategoryRail
+            storeId={shop.id}
           />
         </Suspense>
       </div>

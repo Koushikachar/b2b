@@ -31,7 +31,7 @@ export async function CatalogueSection({
 }) {
   const filters = parseCatalogueFilters(searchParams)
   const [categoryData, initialPage] = await Promise.all([
-    getCachedCatalogueCategories(),
+    getCachedCatalogueCategories(storeId),
     getCachedCataloguePage(filters, storeId),
   ])
 
@@ -50,6 +50,7 @@ export async function CatalogueSection({
       headingLevel={headingLevel}
       showCategoryRail={showCategoryRail && !filters.imageToken}
       priceExitPath={priceExitPath}
+      storeId={storeId}
     />
   )
 }

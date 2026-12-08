@@ -544,11 +544,14 @@ export function Catalogue({
   headingLevel = "h2",
   showCategoryRail = false,
   priceExitPath,
+  storeId,
 }: {
   categoryData: CatalogueCategory[]
   filters: CatalogueFilters
   initialPage: CataloguePage
   basePath: string
+  /** The shop this list belongs to (Core or Select). */
+  storeId?: string | null
   title: string
   description?: string
   headingLevel?: "h1" | "h2"
@@ -821,6 +824,7 @@ export function Catalogue({
             key={filterKey}
             initialPage={initialPage}
             filters={filters}
+            storeId={storeId}
           />
         </div>
       </div>
