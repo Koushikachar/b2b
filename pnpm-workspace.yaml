@@ -52,3 +52,8 @@ overrides:
   # minimatch 11). Covered by tests/product-import-xlsx.test.ts and `pnpm lint`.
   uuid@<11.1.1: ^11.1.1
   minimatch@>=10.0.0 <11.0.1: ^11.0.1
+
+# Accepted advisories, each explained in SECURITY.md ("Accepted dependency advisories").
+auditConfig:
+  ignoreGhsas:
+    - GHSA-2756-j7rr-9464

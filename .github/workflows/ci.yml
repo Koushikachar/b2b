@@ -48,8 +48,8 @@ jobs:
       - name: Test
         run: pnpm test
 
-      # Fails on high or critical advisories. The one remaining low advisory
-      # (dev-only elliptic, no fix published) is accepted in SECURITY.md (S-6).
+      # Fails on high or critical advisories. Accepted ones (auditConfig in
+      # pnpm-workspace.yaml) are listed with reasons in SECURITY.md.
       - name: Dependency audit
         run: pnpm audit --audit-level high
 
