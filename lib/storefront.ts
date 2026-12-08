@@ -221,6 +221,7 @@ export async function getFlaggedProducts(
   flag: ShowcaseFlag,
   limit = 8,
   storeId?: string | null,
+  offset = 0,
 ) {
   let qb = supabase
     .from("products")
@@ -234,7 +235,8 @@ export async function getFlaggedProducts(
   const { data } = await qb
     .order(SHOWCASE_RANK[flag], { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false })
-    .limit(limit);
+    .order("id") // a fixed order, so pages never repeat or skip a product
+    .range(offset, offset + limit - 1);
 
   const products = data ?? [];
   const ids = products.map((p) => p.id as string);
@@ -251,6 +253,19 @@ export async function getFlaggedProducts(
     supplier: supplierMap.get(p.supplier_id as string) ?? null,
     pricing: priceMap.get(p.id as string) ?? null,
   }));
+}
+
+/** How many products are live in a showcase (for its pages). */
+export async function countFlaggedProducts(supabase: SupabaseClient, flag: ShowcaseFlag, storeId?: string | null) {
+  let qb = supabase
+    .from("products")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "approved")
+    .eq("is_hidden", false)
+    .eq(flag, true);
+  if (storeId) qb = qb.eq("store_id", storeId);
+  const { count } = await qb;
+  return count ?? 0;
 }
 
 export const getWinningProducts = (supabase: SupabaseClient, limit = 8, storeId?: string | null) =>

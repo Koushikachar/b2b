@@ -21,6 +21,7 @@ import {
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { OrderItems } from "@/components/orders/order-items";
 import { CopyButton } from "@/components/orders/copy-button";
+import { TrackParcelLink } from "@/components/orders/track-parcel-link";
 import { OrderLiveRefresh } from "@/components/orders/order-live-refresh";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/session";
@@ -275,6 +276,7 @@ export default async function BuyerOrderPage({
                 Tracking number:{" "}
                 <span className="font-mono text-foreground">{orderRow.tracking_ref}</span>
                 <CopyButton value={orderRow.tracking_ref} label="tracking number" />
+                {" "}<TrackParcelLink trackingRef={orderRow.tracking_ref} />
               </p>
             ) : null}
             {orderRow.shipment_notes ? <p>{orderRow.shipment_notes}</p> : null}
