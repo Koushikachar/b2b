@@ -3,6 +3,8 @@ import type { Metadata } from "next"
 import { createClient } from "@/lib/supabase/server"
 import { getAuthUser } from "@/lib/auth/session"
 import { getSupplierContext } from "@/lib/auth/guard"
+import { getDashboardStore } from "@/lib/supplier/dashboard-store"
+import { hasFullDashboard } from "@/lib/store-context-types"
 import { LOGIN_PATH } from "@/lib/auth/paths"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import {
@@ -40,6 +42,9 @@ export default async function ArrangePage() {
   if (!user) redirect(LOGIN_PATH)
   const ctx = await getSupplierContext(supabase, user.id)
   if (!ctx) redirect("/supplier/onboarding")
+  // This arranges Core's home page; a products-only store (Select) has none yet.
+  const { store } = await getDashboardStore()
+  if (store && !hasFullDashboard(store.slug)) redirect("/supplier/dashboard/products")
 
   const flagged = (flag: "is_winning" | "is_hot_selling", rank: "winning_rank" | "hot_rank") =>
     supabase

@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { LOGIN_PATH } from "@/lib/auth/paths";
 import { requireAdminMfa } from "@/lib/auth/admin-mfa";
+import { getDashboardStore } from "@/lib/supplier/dashboard-store";
+import { hasFullDashboard } from "@/lib/store-context-types";
 
 export type AuthContext = {
   supabase: Awaited<ReturnType<typeof createClient>>;
@@ -131,4 +133,10 @@ export async function requireDashboardArea(area: DashboardArea): Promise<void> {
   const { supabase, user } = await requireUser();
   const ctx = await getSupplierContext(supabase, user.id);
   if (ctx && !canAccess(ctx.role, area)) redirect(homeFor(ctx.role));
+  // A products-only store (D2H Select for now) never shows Core's orders,
+  // analytics or customers.
+  if (area !== "products") {
+    const { store } = await getDashboardStore();
+    if (store && !hasFullDashboard(store.slug)) redirect("/supplier/dashboard/products");
+  }
 }
