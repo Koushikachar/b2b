@@ -30,6 +30,17 @@ import {
   type CatalogueFilters,
 } from "./catalogue";
 import { PRICE_LIMITS, priceBand, type PriceLimit, type PromoEvent } from "./promotions";
+import { getClosedShopIds, previewClientFor } from "./shop-store";
+
+/**
+ * A closed shop (Select while in testing) is invisible to the shared cache,
+ * which reads as a visitor. Its preview accounts get their own signed-in
+ * client instead (uncached); everyone else gets null and the cache.
+ */
+async function previewClient(storeId: string | null | undefined): Promise<AnyClient | null> {
+  const client = await previewClientFor(storeId);
+  return client ? (client as unknown as AnyClient) : null;
+}
 
 /**
  * Cookie-less public client for cached catalog reads. `lib/supabase/server.ts`
@@ -105,30 +116,42 @@ export const getCachedActiveCategories = cache(
   ),
 );
 
-export const getCachedHomeCategories = unstable_cache(
+const cachedHomeCategories = unstable_cache(
   async (storeId?: string | null) => getHomeCategories(makePublicClient() as unknown as AnyClient, storeId),
   ["home-categories"],
   { revalidate: 600, tags: ["categories", "home", "products"] },
 );
+export async function getCachedHomeCategories(storeId?: string | null) {
+  const preview = await previewClient(storeId);
+  return preview ? getHomeCategories(preview, storeId) : cachedHomeCategories(storeId);
+}
 
-export const getCachedMegaMenuCategories = cache(
-  unstable_cache(
-    async (storeId?: string | null) => getMegaMenuCategories(makePublicClient() as unknown as AnyClient, storeId),
-    ["mega-menu-categories"],
-    { revalidate: 600, tags: ["categories", "home", "products"] },
-  ),
+const cachedMegaMenuCategories = unstable_cache(
+  async (storeId?: string | null) => getMegaMenuCategories(makePublicClient() as unknown as AnyClient, storeId),
+  ["mega-menu-categories"],
+  { revalidate: 600, tags: ["categories", "home", "products"] },
 );
+export const getCachedMegaMenuCategories = cache(async (storeId?: string | null) => {
+  const preview = await previewClient(storeId);
+  return preview ? getMegaMenuCategories(preview, storeId) : cachedMegaMenuCategories(storeId);
+});
 
 /** Newest listings of one store (null = all stores); the arg is part of the key. */
-export const getCachedHomeProducts = unstable_cache(
+const cachedHomeProducts = unstable_cache(
   async (storeId: string | null = null) =>
     getHomeProducts(makePublicClient() as unknown as AnyClient, storeId),
   ["home-products"],
   { revalidate: 120, tags: ["products", "prices", "home"] },
 );
+export async function getCachedHomeProducts(storeId: string | null = null) {
+  const preview = await previewClient(storeId);
+  return preview ? getHomeProducts(preview, storeId) : cachedHomeProducts(storeId);
+}
 
 /** A home showcase row (winning / hot selling) for one store; `page` for "View all". */
 export async function getCachedFlaggedProducts(flag: ShowcaseFlag, storeId: string | null, limit: number, page = 1) {
+  const preview = await previewClient(storeId);
+  if (preview) return getFlaggedProducts(preview, flag, limit, storeId, (page - 1) * limit);
   const client = makePublicClient() as unknown as AnyClient;
   return unstable_cache(
     async () => getFlaggedProducts(client, flag, limit, storeId, (page - 1) * limit),
@@ -138,6 +161,8 @@ export async function getCachedFlaggedProducts(flag: ShowcaseFlag, storeId: stri
 }
 
 export async function getCachedFlaggedCount(flag: ShowcaseFlag, storeId: string | null) {
+  const preview = await previewClient(storeId);
+  if (preview) return countFlaggedProducts(preview, flag, storeId);
   const client = makePublicClient() as unknown as AnyClient;
   return unstable_cache(
     async () => countFlaggedProducts(client, flag, storeId),
@@ -177,6 +202,8 @@ export async function getCachedRecommendedProducts(
   limit = 8,
 ) {
   const normalized = [...new Set(categoryIds)].sort()
+  const preview = await previewClient(storeId)
+  if (preview) return getRecommendedProducts(preview, normalized, limit, storeId)
   const key = normalized.join(",") || "all"
   return unstable_cache(
     async () =>
@@ -209,27 +236,45 @@ export const getCachedFeaturedSuppliers = unstable_cache(
   { revalidate: 600, tags: ["suppliers", "home"] },
 );
 
-export const getCachedProduct = cache(
-  unstable_cache(
-    async (productId: string) =>
-      getProduct(makePublicClient() as unknown as AnyClient, productId),
-    ["product"],
-    { revalidate: 180, tags: ["products"] },
-  ),
+const cachedProduct = unstable_cache(
+  async (productId: string) =>
+    getProduct(makePublicClient() as unknown as AnyClient, productId),
+  ["product"],
+  { revalidate: 180, tags: ["products"] },
 );
+/** A product as visitors see it; a closed shop's product only for its preview accounts. */
+export const getCachedProduct = cache(async (productId: string) => {
+  const product = await cachedProduct(productId);
+  if (product) return product;
+  for (const storeId of await getClosedShopIds()) {
+    const preview = await previewClient(storeId);
+    if (preview) return getProduct(preview, productId);
+  }
+  return null;
+});
 
-export const getCachedRelatedProducts = unstable_cache(
+const cachedRelatedProducts = unstable_cache(
   async (categoryId: string, excludeId: string, storeId?: string | null) =>
     getRelatedProducts(makePublicClient() as unknown as AnyClient, categoryId, excludeId, storeId),
   ["related-20"],
   { revalidate: 120, tags: ["products"] },
 );
+export async function getCachedRelatedProducts(categoryId: string, excludeId: string, storeId?: string | null) {
+  const preview = await previewClient(storeId);
+  return preview
+    ? getRelatedProducts(preview, categoryId, excludeId, storeId)
+    : cachedRelatedProducts(categoryId, excludeId, storeId);
+}
 
-export const getCachedCatalogueCategories = unstable_cache(
+const cachedCatalogueCategories = unstable_cache(
   async (storeId?: string | null) => getCatalogueCategories(makePublicClient() as unknown as AnyClient, storeId),
   ["catalogue-categories"],
   { revalidate: 600, tags: ["categories", "products", "catalogue"] },
 );
+export async function getCachedCatalogueCategories(storeId?: string | null) {
+  const preview = await previewClient(storeId);
+  return preview ? getCatalogueCategories(preview, storeId) : cachedCatalogueCategories(storeId);
+}
 
 /**
  * First page of the shared catalogue. Deeper pages are loaded by a server
@@ -240,6 +285,8 @@ export async function getCachedCataloguePage(
   filters: CatalogueFilters,
   storeId?: string | null,
 ) {
+  const preview = await previewClient(storeId);
+  if (preview) return getCataloguePage(preview, filters, null, storeId);
   if (filters.imageToken) {
     return getCataloguePage(
       makePublicClient() as unknown as AnyClient,
@@ -271,14 +318,16 @@ export const getCachedCategoryBySlug = cache(
   ),
 );
 
-export const getCachedCategoryProductCount = cache(
-  unstable_cache(
-    async (categoryId: string, storeId?: string | null) =>
-      getCategoryProductCount(makePublicClient() as unknown as AnyClient, categoryId, storeId),
-    ["category-count"],
-    { revalidate: 300, tags: ["categories", "products"] },
-  ),
+const cachedCategoryProductCount = unstable_cache(
+  async (categoryId: string, storeId?: string | null) =>
+    getCategoryProductCount(makePublicClient() as unknown as AnyClient, categoryId, storeId),
+  ["category-count"],
+  { revalidate: 300, tags: ["categories", "products"] },
 );
+export const getCachedCategoryProductCount = cache(async (categoryId: string, storeId?: string | null) => {
+  const preview = await previewClient(storeId);
+  return preview ? getCategoryProductCount(preview, categoryId, storeId) : cachedCategoryProductCount(categoryId, storeId);
+});
 
 async function getProductsUncached(params: ProductListParams) {
   return getProducts(makePublicClient() as unknown as AnyClient, normalizeProductParams(params));
@@ -291,6 +340,8 @@ async function getProductsUncached(params: ProductListParams) {
  */
 export async function getCachedProducts(params: ProductListParams) {
   const normalized = normalizeProductParams(params);
+  const preview = await previewClient(normalized.storeId);
+  if (preview) return getProducts(preview, normalized);
   if (normalized.imageProductIds?.length) {
     return getProductsUncached(normalized);
   }
@@ -342,9 +393,8 @@ export function getCachedDealsStoreId(): Promise<string | null> {
  * hot-selling and the four "Under ₹X" buckets. All six reads run in parallel
  * and share one cache entry, so the slider costs a single cache lookup.
  */
-export const getCachedPromoCollections = unstable_cache(
-  async (storeId: string | null = null) => {
-    const client = makePublicClient() as unknown as AnyClient;
+async function promoCollections(client: AnyClient, storeId: string | null) {
+  {
     const [rawWinning, rawHotSelling, ...rawUnder] = await Promise.all([
       getWinningProducts(client, PROMO_ROW_LIMIT, storeId),
       getHotSellingProducts(client, PROMO_ROW_LIMIT, storeId),
@@ -379,10 +429,19 @@ export const getCachedPromoCollections = unstable_cache(
         PRICE_LIMITS.map((limit, index) => [limit, under[index] ?? []]),
       ) as Record<PriceLimit, (typeof under)[number]>,
     };
-  },
+  }
+}
+
+const cachedPromoCollections = unstable_cache(
+  async (storeId: string | null = null) =>
+    promoCollections(makePublicClient() as unknown as AnyClient, storeId),
   ["select-promo-collections-v2"],
   { revalidate: 120, tags: ["products", "prices", "home"] },
 );
+export async function getCachedPromoCollections(storeId: string | null = null) {
+  const preview = await previewClient(storeId);
+  return preview ? promoCollections(preview, storeId) : cachedPromoCollections(storeId);
+}
 
 type PromoEventRow = {
   key: string;

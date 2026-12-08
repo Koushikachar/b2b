@@ -5,6 +5,8 @@ import { cookies } from "next/headers";
 import { unstable_cache } from "next/cache";
 import { createClient as createPublicClient } from "@supabase/supabase-js";
 import { STORE_COOKIE_NAME } from "@/lib/store-context-types";
+import { createClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/auth/session";
 import { SHOP_SLUGS, type ShopSlug, isShopSlug } from "@/lib/shop-slugs";
 
 export { SHOP_SLUGS, type ShopSlug, isShopSlug };
@@ -18,6 +20,8 @@ export type ShopStore = {
   minOrderValue: number;
   /** Where "Home" goes in this shop. */
   homeHref: "/" | "/select";
+  /** Open to everyone; a closed shop is seen only by its preview accounts. */
+  open: boolean;
 };
 
 const getShopStores = unstable_cache(
@@ -29,20 +33,21 @@ const getShopStores = unstable_cache(
     );
     const { data } = await supabase
       .from("stores")
-      .select("id, slug, name, min_order_value")
+      .select("id, slug, name, min_order_value, storefront_open")
       .in("slug", [...SHOP_SLUGS])
       .eq("status", "active");
-    return ((data ?? []) as { id: string; slug: ShopSlug; name: string; min_order_value: number | string }[]).map(
+    return ((data ?? []) as { id: string; slug: ShopSlug; name: string; min_order_value: number | string; storefront_open: boolean }[]).map(
       (row) => ({
         id: row.id,
         slug: row.slug,
         name: row.name,
         minOrderValue: Number(row.min_order_value),
         homeHref: row.slug === "d2h-select" ? "/select" : "/",
+        open: row.storefront_open === true,
       }),
     );
   },
-  ["shop-stores"],
+  ["shop-stores-v2"],
   { revalidate: 600, tags: ["stores"] },
 );
 
@@ -62,10 +67,46 @@ export async function getShopStoreById(storeId: string | null | undefined): Prom
 }
 
 /**
+ * Can the signed-in person see this shop? Open shops: everyone. A closed shop
+ * (Select while it is being tested): only its preview accounts. The database
+ * enforces the same rule; this only decides what the site offers.
+ */
+export const canSeeShop = cache(async (storeId: string): Promise<boolean> => {
+  const store = (await getShopStores()).find((s) => s.id === storeId);
+  if (!store) return false;
+  if (store.open) return true;
+  const supabase = await createClient();
+  if (!(await getAuthUser(supabase))) return false;
+  const { data, error } = await supabase.rpc("can_preview_store", { p_store_id: storeId });
+  if (error) console.error("can_preview_store failed:", error.code);
+  return data === true;
+});
+
+/**
+ * For a closed shop the person may preview: their own signed-in client, so
+ * reads skip the shared cache (which only ever holds what visitors may see).
+ * null for open shops and everyone else.
+ */
+export const previewClientFor = cache(async (storeId: string | null | undefined) => {
+  if (!storeId) return null;
+  const store = (await getShopStores()).find((s) => s.id === storeId);
+  if (!store || store.open) return null;
+  return (await canSeeShop(storeId)) ? await createClient() : null;
+});
+
+/** Closed shops (ids), for the product-page preview fallback. */
+export async function getClosedShopIds(): Promise<string[]> {
+  return (await getShopStores()).filter((s) => !s.open).map((s) => s.id);
+}
+
+/**
  * The shop this request is in. Opening `/` or `/select` sets it (proxy.ts);
  * every other page, the cart and checkout follow it. Never trusted beyond
  * choosing between the two open shops.
  */
 export const getShopStore = cache(async (): Promise<ShopStore> => {
-  return getShopStoreBySlug((await cookies()).get(STORE_COOKIE_NAME)?.value);
+  const store = await getShopStoreBySlug((await cookies()).get(STORE_COOKIE_NAME)?.value);
+  // A closed shop's cookie means nothing to someone who may not see it.
+  if (!store.open && !(await canSeeShop(store.id))) return getShopStoreBySlug("d2h-core");
+  return store;
 });
