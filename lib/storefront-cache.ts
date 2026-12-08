@@ -8,6 +8,7 @@ import {
   getCategoryBySlug,
   getCategoryProductCount,
   getFeaturedSuppliers,
+  countFlaggedProducts,
   getFlaggedProducts,
   getHomeBanners,
   getHomeCategories,
@@ -126,13 +127,22 @@ export const getCachedHomeProducts = unstable_cache(
   { revalidate: 120, tags: ["products", "prices", "home"] },
 );
 
-/** A home showcase row (winning / hot selling) for one store. */
-export async function getCachedFlaggedProducts(flag: ShowcaseFlag, storeId: string | null, limit: number) {
+/** A home showcase row (winning / hot selling) for one store; `page` for "View all". */
+export async function getCachedFlaggedProducts(flag: ShowcaseFlag, storeId: string | null, limit: number, page = 1) {
   const client = makePublicClient() as unknown as AnyClient;
   return unstable_cache(
-    async () => getFlaggedProducts(client, flag, limit, storeId),
-    ["flagged-products", flag, storeId ?? "all", String(limit)],
+    async () => getFlaggedProducts(client, flag, limit, storeId, (page - 1) * limit),
+    ["flagged-products", flag, storeId ?? "all", String(limit), String(page)],
     { revalidate: 120, tags: ["products", "prices", "home"] },
+  )();
+}
+
+export async function getCachedFlaggedCount(flag: ShowcaseFlag, storeId: string | null) {
+  const client = makePublicClient() as unknown as AnyClient;
+  return unstable_cache(
+    async () => countFlaggedProducts(client, flag, storeId),
+    ["flagged-count", flag, storeId ?? "all"],
+    { revalidate: 120, tags: ["products", "home"] },
   )();
 }
 

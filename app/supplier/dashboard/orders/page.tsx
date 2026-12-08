@@ -33,7 +33,7 @@ import {
 export const metadata: Metadata = { title: "Orders" }
 
 const BASE = "/supplier/dashboard/orders"
-const PAGE_SIZE = 50
+const PAGE_SIZE = 15
 
 const ORDER_STATUS_KEYS = [
   "new",

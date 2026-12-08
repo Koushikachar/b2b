@@ -1,6 +1,15 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { getCachedFlaggedProducts, getCachedStoreId } from "@/lib/storefront-cache"
+import { getCachedFlaggedCount, getCachedFlaggedProducts, getCachedStoreId } from "@/lib/storefront-cache"
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination"
+
+const PER_PAGE = 48
 import { SHOWCASES, isShowcaseKind } from "@/lib/showcase"
 import { listingJsonLd } from "@/lib/seo"
 import { serializeJsonLd } from "@/lib/json-ld"
@@ -20,12 +29,22 @@ export async function generateMetadata({ params }: { params: Promise<{ kind: str
 }
 
 /** "View all" for a home showcase row (Core store). */
-export default async function CollectionPage({ params }: { params: Promise<{ kind: string }> }) {
+export default async function CollectionPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ kind: string }>
+  searchParams: Promise<{ page?: string }>
+}) {
   const { kind } = await params
   if (!isShowcaseKind(kind)) notFound()
   const config = SHOWCASES[kind]
   const storeId = await getCachedStoreId("d2h-core")
-  const products = await getCachedFlaggedProducts(config.flag, storeId, 48)
+  const total = await getCachedFlaggedCount(config.flag, storeId)
+  const totalPages = Math.max(1, Math.ceil(total / PER_PAGE))
+  const page = Math.min(totalPages, Math.max(1, Math.floor(Number((await searchParams).page)) || 1))
+  const products = await getCachedFlaggedProducts(config.flag, storeId, PER_PAGE, page)
+  const pageHref = (p: number) => (p > 1 ? `/collections/${kind}?page=${p}` : `/collections/${kind}`)
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-5">
@@ -54,6 +73,27 @@ export default async function CollectionPage({ params }: { params: Promise<{ kin
           ))}
         </div>
       )}
+      {totalPages > 1 ? (
+        <Pagination className="mt-5">
+          <PaginationContent>
+            {page > 1 ? (
+              <PaginationItem>
+                <PaginationPrevious href={pageHref(page - 1)} />
+              </PaginationItem>
+            ) : null}
+            <PaginationItem>
+              <span className="px-2 text-xs text-muted-foreground">
+                Page {page} of {totalPages} · {total} products
+              </span>
+            </PaginationItem>
+            {page < totalPages ? (
+              <PaginationItem>
+                <PaginationNext href={pageHref(page + 1)} />
+              </PaginationItem>
+            ) : null}
+          </PaginationContent>
+        </Pagination>
+      ) : null}
     </div>
   )
 }

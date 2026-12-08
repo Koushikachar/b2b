@@ -29,6 +29,7 @@ import { StatusBadge } from "@/components/dashboard/status-badge";
 import { OrderItems } from "@/components/orders/order-items";
 import { OrderProgress } from "@/components/orders/order-progress";
 import { CopyButton } from "@/components/orders/copy-button";
+import { TrackParcelLink } from "@/components/orders/track-parcel-link";
 import { formatDeliveryLine, type DeliverySnapshot } from "@/lib/orders/delivery";
 import { getOrderItemImages } from "@/lib/orders/item-images";
 import {
@@ -595,7 +596,7 @@ export default async function SupplierOrderDetailPage({
       </Card>
 
       {/* Notes + rejections ------------------------------------------------------ */}
-      {(orderRow.buyer_note || orderRow.rejection_reason || orderRow.shipment_notes) && (
+      {(orderRow.buyer_note || orderRow.rejection_reason || orderRow.shipment_notes || orderRow.tracking_ref) && (
         <Card className="rounded-lg p-4">
           <div className="flex flex-col gap-3 text-sm">
             {orderRow.buyer_note ? (
@@ -614,17 +615,27 @@ export default async function SupplierOrderDetailPage({
                 <p className="mt-1">{orderRow.rejection_reason}</p>
               </div>
             ) : null}
-            {orderRow.shipment_notes ? (
+            {orderRow.shipment_notes || orderRow.tracking_ref ? (
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Shipment notes
+                  Shipment
                 </p>
-                <p className="mt-1">
-                  {orderRow.shipment_notes}
-                  {orderRow.carrier ? ` · ${orderRow.carrier}` : ""}
-                  {orderRow.tracking_ref ? ` · ${orderRow.tracking_ref}` : ""}
-                  {orderRow.shipped_at ? ` · shipped ${formatDateTime(orderRow.shipped_at)}` : ""}
+                <p className="mt-1 flex flex-wrap items-center gap-x-1">
+                  {[
+                    orderRow.carrier,
+                    orderRow.tracking_ref,
+                    orderRow.shipped_at ? `shipped ${formatDateTime(orderRow.shipped_at)}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  {orderRow.tracking_ref ? (
+                    <>
+                      <CopyButton value={orderRow.tracking_ref} label="tracking number" />
+                      {" "}<TrackParcelLink trackingRef={orderRow.tracking_ref} />
+                    </>
+                  ) : null}
                 </p>
+                {orderRow.shipment_notes ? <p className="mt-1">{orderRow.shipment_notes}</p> : null}
               </div>
             ) : null}
           </div>

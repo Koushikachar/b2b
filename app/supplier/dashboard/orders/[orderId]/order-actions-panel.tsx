@@ -24,6 +24,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog"
+import { COMPANY } from "@/lib/company"
 import {
   acceptOrder,
   advanceOrderStatus,
@@ -514,6 +515,7 @@ export function OrderActionsPanel({
                 <Input
                   id="carrier"
                   name="carrier"
+                  defaultValue={COMPANY.shippingPartner}
                   placeholder="e.g. Vyoma Route, Delhivery"
                   maxLength={120}
                   required
