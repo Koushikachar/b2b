@@ -1,4 +1,5 @@
 import { getCachedMegaMenuCategories } from "@/lib/storefront-cache";
+import { getShopStore } from "@/lib/shop-store";
 import { TRENDING_SEARCHES } from "@/lib/search-suggest";
 import { SearchMegaMenu } from "./search-mega-menu";
 
@@ -8,7 +9,7 @@ import { SearchMegaMenu } from "./search-mega-menu";
  * categories exist yet.
  */
 export async function SearchMegaMenuSection() {
-  const categories = await getCachedMegaMenuCategories();
+  const categories = await getCachedMegaMenuCategories((await getShopStore()).id);
   if (categories.length === 0) return null;
   return (
     // data-hero-search: the header and phone search bars hide while this is on screen.

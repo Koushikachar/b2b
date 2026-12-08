@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import {
-  MIN_CART_VALUE,
   formatRupees,
   type CartSupplierGroup,
 } from "@/lib/buyer/cart"
@@ -29,6 +28,7 @@ export function CartGroups({
   meetsMinimum,
   shortfall,
   unavailableCount,
+  minOrderValue,
 }: {
   groups: CartSupplierGroup[]
   /** Persisted coupon codes by supplier, hydrated into each box on load. */
@@ -37,6 +37,8 @@ export function CartGroups({
   meetsMinimum: boolean
   shortfall: number
   unavailableCount: number
+  /** This shop's minimum order. */
+  minOrderValue: number
 }) {
   const [applied, setApplied] = useState<Record<string, AppliedCoupon>>({})
 
@@ -65,7 +67,7 @@ export function CartGroups({
     (sum, group) => sum + (applied[group.supplierId]?.discount ?? 0),
     0
   )
-  const progress = Math.min(100, Math.round((subtotal / MIN_CART_VALUE) * 100))
+  const progress = Math.min(100, Math.round((subtotal / minOrderValue) * 100))
 
   return (
     <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -211,7 +213,7 @@ export function CartGroups({
             ) : (
               <p className="mt-2 text-xs text-muted-foreground">
                 Add {formatRupees(shortfall)} more to reach the{" "}
-                {formatRupees(MIN_CART_VALUE)} minimum.
+                {formatRupees(minOrderValue)} minimum.
               </p>
             )}
           </div>
@@ -223,7 +225,7 @@ export function CartGroups({
             </Link>
           ) : (
             <Button disabled size="lg" className="mt-4 w-full">
-              {`Checkout · min ${formatRupees(MIN_CART_VALUE)}`}
+              {`Checkout · min ${formatRupees(minOrderValue)}`}
             </Button>
           )}
           <p className="mt-2 text-center text-[11px] text-muted-foreground">

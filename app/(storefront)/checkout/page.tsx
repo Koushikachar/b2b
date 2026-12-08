@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getBuyAgainProductIds } from "@/lib/buyer/buy-again";
 import { RecommendedProductsSection } from "@/components/storefront/home-recommended";
 import type { Metadata } from "next";
+import { getShopStore } from "@/lib/shop-store";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { getBuyerAddresses } from "@/lib/buyer/address-queries";
@@ -33,7 +34,7 @@ export default async function CheckoutPage() {
   }
 
   const [preview, addresses, profile, wallet] = await Promise.all([
-    getCheckoutPreview(supabase, user.id),
+    getCheckoutPreview(supabase, user.id, await getShopStore()),
     getBuyerAddresses(supabase, user.id),
     getBuyerProfile(supabase, user.id, user.email),
     getWallet(supabase, user.id, 0),
@@ -107,7 +108,7 @@ async function CheckoutRecommendations({
   cartProductIds: string[];
 }) {
   const supabase = await createClient();
-  const pastIds = await getBuyAgainProductIds(supabase, buyerId).catch(() => [] as string[]);
+  const pastIds = await getBuyAgainProductIds(supabase, buyerId, (await getShopStore()).id).catch(() => [] as string[]);
   const ids = [...new Set([...cartProductIds, ...pastIds])];
   const { data } = ids.length
     ? await supabase.from("products").select("category_id").in("id", ids)

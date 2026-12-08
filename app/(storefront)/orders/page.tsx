@@ -159,6 +159,10 @@ async function BuyerOrdersSection({
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold tracking-tight tabular-nums">
                       {order.reference}
+                      {/* Which shop: DSELECT orders are Select; DCORE and older D2H numbers are Core. */}
+                      <span className="ml-2 rounded-md border border-border bg-muted px-1.5 py-0.5 align-middle text-[10px] font-bold tracking-wide text-foreground/70 uppercase">
+                        {order.reference.startsWith("DSELECT") ? "Select" : "Core"}
+                      </span>
                     </span>
                     <span className="block truncate text-xs text-muted-foreground">
                       {order.supplierName ?? "Supplier"} ·{" "}

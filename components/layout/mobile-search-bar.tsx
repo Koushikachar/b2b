@@ -23,7 +23,7 @@ const BROWSE_PAGES = /^\/(products|categories|category\/[^/]+|select(\/.*)?)$/
 export function MobileSearchBar({ categories }: { categories: MegaMenuCategory[] }) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const isHome = pathname === "/"
+  const isHome = pathname === "/" || pathname === "/select"
   const heroSearch = useHeroSearchVisible()
   const key = `${pathname}?${searchParams.toString()}`
 

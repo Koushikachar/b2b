@@ -4,6 +4,7 @@ import type { Metadata } from "next"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
 import { getCachedMegaMenuCategories } from "@/lib/storefront-cache"
+import { getShopStore } from "@/lib/shop-store"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import { Button } from "@/components/ui/button"
 import {
@@ -49,7 +50,7 @@ function categoryImageUrl(path: string | null) {
 }
 
 async function CategoriesSummary() {
-  const categories = await getCachedMegaMenuCategories()
+  const categories = await getCachedMegaMenuCategories((await getShopStore()).id)
   const totalProducts = categories.reduce((sum, c) => sum + c.product_count, 0)
 
   return (
@@ -62,7 +63,7 @@ async function CategoriesSummary() {
 }
 
 async function CategoryGrid() {
-  const categories = await getCachedMegaMenuCategories()
+  const categories = await getCachedMegaMenuCategories((await getShopStore()).id)
 
   if (categories.length === 0) {
     return (

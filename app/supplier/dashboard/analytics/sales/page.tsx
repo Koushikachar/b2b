@@ -21,6 +21,7 @@ import {
   parseDashboardRange,
 } from "@/lib/supplier/analytics"
 import { getSalesAnalytics } from "@/lib/supplier/sales-analytics"
+import { getDashboardStore } from "@/lib/supplier/dashboard-store"
 import { DashboardRangeFilter } from "@/components/dashboard/dashboard-range-filter"
 import { MetricCard } from "@/components/dashboard/metric-card"
 import { OrdersChart } from "@/components/dashboard/lazy-charts"
@@ -68,7 +69,7 @@ export default async function SalesAnalyticsPage({
   let analytics = null
   let analyticsError: string | null = null
   try {
-    analytics = await getSalesAnalytics(supabase, ctx.companyId, range)
+    analytics = await getSalesAnalytics(supabase, ctx.companyId, range, undefined, (await getDashboardStore()).store?.id ?? null)
   } catch (error) {
     analyticsError =
       error instanceof Error ? error.message : "Could not load sales analytics."

@@ -10,11 +10,11 @@ import { scrollHomeToTop } from "@/lib/scroll-home-to-top"
  * transparent mark (no white square), so it sits cleanly on any header colour.
  * Already on home: glides back up to the hero instead of a no-op navigation.
  */
-export function Logo({ className }: { className?: string }) {
+export function Logo({ className, href = "/" }: { className?: string; href?: string }) {
   const pathname = usePathname()
   return (
     <Link
-      href="/"
+      href={href}
       onClick={(e) => scrollHomeToTop(e, pathname)}
       className="flex shrink-0 items-center"
       aria-label="Direct2Hub home"

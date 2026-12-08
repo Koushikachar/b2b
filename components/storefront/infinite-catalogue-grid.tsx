@@ -23,9 +23,12 @@ const GRID_CLASS =
 export function InfiniteCatalogueGrid({
   initialPage,
   filters,
+  storeId,
 }: {
   initialPage: CataloguePage
   filters: CatalogueFilters
+  /** The page's shop; later pages come from the same one. */
+  storeId?: string | null
 }) {
   // Coming back from a product page: pick up the pages already loaded instead
   // of starting over (empty on a full reload, so SSR hydration still matches).
@@ -76,7 +79,7 @@ export function InfiniteCatalogueGrid({
     setError(null)
 
     try {
-      const result = await loadCataloguePage(filters, cursor)
+      const result = await loadCataloguePage(filters, cursor, storeId)
       if (requestId !== requestRef.current) return
 
       if (!result.ok) {
@@ -101,7 +104,7 @@ export function InfiniteCatalogueGrid({
     } finally {
       inFlightRef.current = false
     }
-  }, [cursor, filters, status])
+  }, [cursor, filters, status, storeId])
 
   useEffect(() => {
     const node = sentinelRef.current

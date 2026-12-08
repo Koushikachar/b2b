@@ -3,6 +3,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
+import { getShopStore } from "@/lib/shop-store"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import {
   getCachedCategoryBySlug,
@@ -154,8 +155,8 @@ async function CategoryProductListings({
   )
 }
 
-async function CategoryProductCount({ categoryId }: { categoryId: string }) {
-  const productCount = await getCachedCategoryProductCount(categoryId)
+async function CategoryProductCount({ categoryId, storeId }: { categoryId: string; storeId: string }) {
+  const productCount = await getCachedCategoryProductCount(categoryId, storeId)
 
   return (
     <p className="text-sm text-muted-foreground">
@@ -175,6 +176,7 @@ export default async function CategoryPage({
   const { slug } = await params
   const sp = await searchParams
   const page = Math.max(1, parseInt(sp.page ?? "1", 10) || 1)
+  const shop = await getShopStore()
 
   // Listings only need the slug, so start that query before the category row
   // resolves instead of waiting for it and then streaming.
@@ -182,6 +184,7 @@ export default async function CategoryPage({
     categorySlug: slug,
     page,
     perPage: 24,
+    storeId: shop.id,
   })
 
   const category = await getCachedCategoryBySlug(slug)
@@ -189,7 +192,7 @@ export default async function CategoryPage({
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-5">
-      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Categories", href: "/categories" }, { label: category.name }]} />
+      <Breadcrumbs items={[{ label: "Home", href: shop.homeHref }, { label: "Categories", href: "/categories" }, { label: category.name }]} />
 
       {/* Category header */}
       <div className="mb-5 flex items-center gap-4 pb-4">
@@ -212,7 +215,7 @@ export default async function CategoryPage({
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{category.name}</h1>
           <Suspense fallback={<Skeleton className="h-5 w-40" />}>
-            <CategoryProductCount categoryId={category.id} />
+            <CategoryProductCount categoryId={category.id} storeId={shop.id} />
           </Suspense>
         </div>
       </div>

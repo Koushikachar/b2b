@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { getAuthUser, getSessionUser } from "@/lib/auth/session"
 import { getCartCount } from "@/lib/buyer/cart-actions"
+import { getShopStore } from "@/lib/shop-store"
 import {
   getCachedMegaMenuCategories,
   getCachedNavigationCategories,
@@ -14,7 +15,7 @@ export default async function StorefrontLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const supabase = await createClient()
-  const authUser = await getAuthUser(supabase)
+  const [authUser, shop] = await Promise.all([getAuthUser(supabase), getShopStore()])
   const [
     sessionUser,
     navCategories,
@@ -23,8 +24,8 @@ export default async function StorefrontLayout({
   ] = await Promise.all([
     getSessionUser(supabase),
     getCachedNavigationCategories(),
-    getCachedMegaMenuCategories(),
-    authUser ? getCartCount(supabase, authUser.id) : Promise.resolve(0),
+    getCachedMegaMenuCategories(shop.id),
+    authUser ? getCartCount(supabase, authUser.id, shop.id) : Promise.resolve(0),
   ])
 
   return (
@@ -35,6 +36,7 @@ export default async function StorefrontLayout({
         categories={navCategories}
         megaCategories={megaCategories}
         cartCount={cartCount}
+        shopHome={shop.homeHref}
       >
         {children}
       </StorefrontShell>

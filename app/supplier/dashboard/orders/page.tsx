@@ -22,6 +22,7 @@ import { orderAmount } from "@/lib/orders/quotation"
 import { orderSearchFilter, orderSearchTerm } from "@/lib/orders/search"
 import { parseDashboardRange, resolveRangeBounds } from "@/lib/supplier/analytics"
 import { DashboardRangeFilter } from "@/components/dashboard/dashboard-range-filter"
+import { getDashboardStore } from "@/lib/supplier/dashboard-store"
 import {
   Pagination,
   PaginationContent,
@@ -94,6 +95,8 @@ export default async function SupplierOrdersPage({
   }
   const companyId = ctx.companyId
 
+  // The active store's orders only (Core and Select each have their own).
+  const { store: activeStore } = await getDashboardStore()
   const inRange = <Q extends { gte: (c: string, v: string) => Q; lt: (c: string, v: string) => Q }>(query: Q): Q => {
     const limited = query.lt("created_at", rangeTo.toISOString())
     return rangeFrom ? limited.gte("created_at", rangeFrom.toISOString()) : limited
@@ -103,7 +106,8 @@ export default async function SupplierOrdersPage({
       supabase
         .from("orders")
         .select("id", { count: "exact", head: true })
-        .eq("supplier_id", companyId),
+        .eq("supplier_id", companyId)
+        .match(activeStore ? { store_id: activeStore.id } : {}),
     )
 
   let countQuery = headCount()
@@ -158,6 +162,7 @@ export default async function SupplierOrdersPage({
       "id, reference, status, payment_status, subtotal, gst_amount, wallet_amount, item_count, created_at, updated_at, delivery, quotations(status, version, total)"
     )
     .eq("supplier_id", companyId)
+        .match(activeStore ? { store_id: activeStore.id } : {})
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
   query = inRange(query)

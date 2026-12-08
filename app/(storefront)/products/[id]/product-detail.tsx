@@ -391,14 +391,16 @@ export function ProductDetail({ product }: { product: Product }) {
 
 export async function RelatedProductsSection({
   categoryId,
+  storeId = null,
   excludeId,
 }: {
   categoryId: string | null
   excludeId: string
+  storeId?: string | null
 }) {
   if (!categoryId) return null
 
-  const related = await getCachedRelatedProducts(categoryId, excludeId)
+  const related = await getCachedRelatedProducts(categoryId, excludeId, storeId)
 
   if (related.length === 0) return null
 

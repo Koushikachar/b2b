@@ -1,4 +1,5 @@
 "use server";
+import { getShopStore } from "@/lib/shop-store";
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -180,7 +181,7 @@ export async function getRecentlyViewedCards(productIds: string[]): Promise<Prod
   const parsed = recentCardIdsSchema.safeParse(productIds);
   if (!parsed.success || parsed.data.length === 0) return [];
 
-  const supabase = await createClient();
+  const [supabase, shop] = await Promise.all([createClient(), getShopStore()]);
   const ids = [...new Set(parsed.data)];
   const [{ data: rows }, priceMap] = await Promise.all([
     supabase
@@ -188,7 +189,9 @@ export async function getRecentlyViewedCards(productIds: string[]): Promise<Prod
       .select("id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, images:product_images(path, sort)")
       .in("id", ids)
       .eq("status", "approved")
-      .eq("is_hidden", false),
+      .eq("is_hidden", false)
+      // Only the shop being browsed (Core and Select never mix).
+      .eq("store_id", shop.id),
     fetchCustomerPriceMap(supabase, ids),
   ]);
 

@@ -1,4 +1,5 @@
 import { requireDashboardArea } from "@/lib/auth/guard";
+import { getDashboardStore } from "@/lib/supplier/dashboard-store"
 import Link from "next/link"
 import Image from "next/image"
 import { redirect } from "next/navigation"
@@ -95,7 +96,10 @@ export default async function SupplierOverviewPage({
     redirect(LOGIN_PATH)
   }
 
-  const accountStores = await getAccountStores()
+  const [accountStores, { store: activeStore }] = await Promise.all([getAccountStores(), getDashboardStore()])
+  // Products, orders and totals below are this store's (Core and Select apart).
+  const storeId = activeStore?.id ?? null
+  const inStore = storeId ? { store_id: storeId } : {}
 
   // An account that has not been linked to any store yet sees an empty state
   // with a setup button instead of being forced through onboarding.
@@ -170,7 +174,9 @@ export default async function SupplierOverviewPage({
   const metricsSettled = getDashboardMetrics(
     supabase,
     company.id as string,
-    range
+    range,
+    undefined,
+    storeId
   ).then(
     (metrics) => ({ metrics, error: null as string | null }),
     (error: unknown) => ({
@@ -203,31 +209,37 @@ export default async function SupplierOverviewPage({
       supabase
         .from("products")
         .select("id", { count: "exact", head: true })
-        .eq("supplier_id", company.id),
+        .eq("supplier_id", company.id)
+        .match(inStore),
       supabase
         .from("products")
         .select("id", { count: "exact", head: true })
         .eq("supplier_id", company.id)
+        .match(inStore)
         .eq("status", "approved"),
       supabase
         .from("products")
         .select("id", { count: "exact", head: true })
         .eq("supplier_id", company.id)
+        .match(inStore)
         .eq("status", "pending"),
       supabase
         .from("products")
         .select("id", { count: "exact", head: true })
         .eq("supplier_id", company.id)
+        .match(inStore)
         .eq("status", "rejected"),
       supabase
         .from("products")
         .select("id", { count: "exact", head: true })
         .eq("supplier_id", company.id)
+        .match(inStore)
         .gte("created_at", thirtyDaysAgo),
       supabase
         .from("orders")
         .select("id", { count: "exact", head: true })
         .eq("supplier_id", company.id)
+        .match(inStore)
         .eq("payment_status", "claimed"),
     ]),
     supabase
@@ -236,12 +248,14 @@ export default async function SupplierOverviewPage({
         "id, reference, status, payment_status, subtotal, gst_amount, wallet_amount, created_at, delivery, quotations(status, version, total)"
       )
       .eq("supplier_id", company.id)
+        .match(inStore)
       .order("created_at", { ascending: false })
       .limit(6),
     supabase
       .from("products")
       .select("id, title, unit, moq, stock_qty, status, created_at")
       .eq("supplier_id", company.id)
+        .match(inStore)
       .order("created_at", { ascending: false })
       .limit(6),
   ])

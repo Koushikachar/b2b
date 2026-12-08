@@ -4,9 +4,15 @@ import { getCachedDealsStoreId } from "@/lib/storefront-cache"
 import { SelectPromotionalCollections } from "@/components/storefront/select-promotional-collections"
 import { TopCategoriesSection } from "@/components/storefront/home-categories"
 import { FrequentlyBoughtSection } from "@/components/storefront/frequently-bought"
+import { RecentlyViewedSection } from "@/components/storefront/home-recently-viewed"
 import { RecommendedProductsSection } from "@/components/storefront/home-recommended"
 import { DEFAULT_OG_IMAGE } from "@/lib/seo"
+import type { CatalogueSearchParams } from "@/lib/catalogue"
+import { AllProductsSection } from "@/components/storefront/home-sections"
+import { SearchMegaMenuSection } from "@/components/storefront/search-mega-menu-section"
 import {
+  CatalogueSkeleton,
+  SearchHeroSkeleton,
   PromotionalCollectionsSkeleton,
   RecommendedProductsSkeleton,
   TopCategoriesSkeleton,
@@ -19,13 +25,22 @@ export const metadata: Metadata = {
   openGraph: { title: "Direct2Hub Select", url: "/select", images: [DEFAULT_OG_IMAGE] },
 }
 
-export default async function SelectPage() {
+export default async function SelectPage({
+  searchParams,
+}: {
+  searchParams: Promise<CatalogueSearchParams>
+}) {
+  const sp = await searchParams
   // Everything on this page is D2H Select's own catalogue (never D2H Core).
   const selectStoreId = await getCachedDealsStoreId()
 
   return (
     <div className="min-h-full bg-white">
       <h1 className="sr-only">Direct2Hub Select — curated wholesale picks</h1>
+
+      <Suspense fallback={<SearchHeroSkeleton />}>
+        <SearchMegaMenuSection />
+      </Suspense>
 
       <Suspense fallback={<PromotionalCollectionsSkeleton />}>
         <SelectPromotionalCollections />
@@ -36,11 +51,27 @@ export default async function SelectPage() {
       </Suspense>
 
       <Suspense fallback={null}>
+        <RecentlyViewedSection />
+      </Suspense>
+
+      <Suspense fallback={null}>
         <FrequentlyBoughtSection />
       </Suspense>
 
       <Suspense fallback={<RecommendedProductsSkeleton />}>
         <RecommendedProductsSection storeId={selectStoreId} />
+      </Suspense>
+
+      <Suspense
+        fallback={
+          <section className="border-y border-border bg-muted/60">
+            <div className="mx-auto w-full max-w-[1440px] px-4 py-4 sm:py-5">
+              <CatalogueSkeleton />
+            </div>
+          </section>
+        }
+      >
+        <AllProductsSection searchParams={sp} storeId={selectStoreId} basePath="/select" shopSlug="d2h-select" />
       </Suspense>
     </div>
   )

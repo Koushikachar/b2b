@@ -6,6 +6,7 @@ import {
   SUGGEST_MIN_CHARS,
 } from "@/lib/search-suggest";
 import { getCachedSuggestions } from "@/lib/search-suggestions-server";
+import { getShopStore } from "@/lib/shop-store";
 
 /**
  * Live suggestions for the storefront search bars (`StorefrontSearchForm` and
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  return NextResponse.json(await getCachedSuggestions(q));
+  return NextResponse.json(await getCachedSuggestions(q, (await getShopStore()).id));
 }
 
 /**

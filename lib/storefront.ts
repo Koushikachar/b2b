@@ -154,7 +154,7 @@ export async function getNavigationCategories(supabase: SupabaseClient) {
 // Homepage data (split so sections can stream independently)
 // ---------------------------------------------------------------------------
 
-export async function getHomeCategories(supabase: SupabaseClient) {
+export async function getHomeCategories(supabase: SupabaseClient, storeId?: string | null) {
   const { data } = await supabase
     .from("categories")
     .select("id, name, slug, image_path")
@@ -168,6 +168,7 @@ export async function getHomeCategories(supabase: SupabaseClient) {
   const counts = await getCategoryProductCounts(
     supabase,
     categories.map((c) => c.id),
+    storeId,
   );
 
   return categories.map((c) => ({
@@ -423,6 +424,7 @@ export type CatalogueCategory = {
 
 export async function getCatalogueCategories(
   supabase: SupabaseClient,
+  storeId?: string | null,
 ): Promise<CatalogueCategory[]> {
   const { data } = await supabase
     .from("categories")
@@ -440,6 +442,7 @@ export async function getCatalogueCategories(
   const counts = await getCategoryProductCounts(
     supabase,
     rows.map((row) => row.id),
+    storeId,
   );
 
   return rows.map((row) => ({
@@ -776,7 +779,7 @@ export async function getProduct(supabase: SupabaseClient, productId: string) {
         sample_available, lead_time_days, gst_rate,
         attributes, certifications, packaging_details, warranty_return,
         carton_units, carton_dimensions, carton_weight_kg,
-        youtube_url, youtube_id, created_at, supplier_id,
+        youtube_url, youtube_id, created_at, supplier_id, store_id,
         seo_title, seo_description, seo_image_path,
         category:category_id(id, name, slug),
         images:product_images(id, path, sort, alt),
@@ -847,6 +850,7 @@ export type MegaMenuCategoryData = {
 
 export async function getMegaMenuCategories(
   supabase: SupabaseClient,
+  storeId?: string | null,
 ): Promise<MegaMenuCategoryData[]> {
   const { data: categories } = await supabase
     .from("categories")
@@ -867,6 +871,7 @@ export async function getMegaMenuCategories(
   const counts = await getCategoryProductCounts(
     supabase,
     rows.map((category) => category.id),
+    storeId,
   );
 
   return rows.map((category) => ({
@@ -882,13 +887,21 @@ export async function getMegaMenuCategories(
 export async function getCategoryProductCounts(
   supabase: SupabaseClient,
   categoryIds: string[],
+  /** One shop's counts; without it, every open shop together. */
+  storeId?: string | null,
 ): Promise<Record<string, number>> {
   if (categoryIds.length === 0) return {};
 
-  const { data } = await supabase
-    .from("category_product_counts")
-    .select("category_id, product_count")
-    .in("category_id", categoryIds);
+  const { data } = storeId
+    ? await supabase
+        .from("category_store_product_counts")
+        .select("category_id, product_count")
+        .eq("store_id", storeId)
+        .in("category_id", categoryIds)
+    : await supabase
+        .from("category_product_counts")
+        .select("category_id, product_count")
+        .in("category_id", categoryIds);
 
   const counts: Record<string, number> = {};
   for (const row of (data ?? []) as { category_id: string; product_count: number }[]) {
@@ -900,7 +913,19 @@ export async function getCategoryProductCounts(
 export async function getCategoryProductCount(
   supabase: SupabaseClient,
   categoryId: string,
+  storeId?: string | null,
 ): Promise<number> {
+  if (storeId) {
+    // One shop's count (the view counts every open shop together).
+    const { count } = await supabase
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "approved")
+      .eq("is_hidden", false)
+      .eq("store_id", storeId)
+      .or(inEitherCategory([categoryId]));
+    return count ?? 0;
+  }
   const { data } = await supabase
     .from("category_product_counts")
     .select("product_count")
@@ -995,6 +1020,8 @@ export async function getRelatedProducts(
   supabase: SupabaseClient,
   categoryId: string,
   excludeProductId: string,
+  /** The product's own shop: related products never cross Core and Select. */
+  storeId?: string | null,
 ) {
   const select =
     "id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, supplier_id, images:product_images(path, sort)";
@@ -1005,6 +1032,7 @@ export async function getRelatedProducts(
     .eq("is_hidden", false)
     .or(inEitherCategory([categoryId]))
     .neq("id", excludeProductId)
+    .match(storeId ? { store_id: storeId } : {})
     .order("created_at", { ascending: false })
     .limit(RELATED_LIMIT);
 
@@ -1018,6 +1046,7 @@ export async function getRelatedProducts(
       .eq("status", "approved")
       .eq("is_hidden", false)
       .not("id", "in", `(${seen.join(",")})`)
+      .match(storeId ? { store_id: storeId } : {})
       .order("created_at", { ascending: false })
       .limit(RELATED_LIMIT - rows.length);
     rows = rows.concat(more ?? []);

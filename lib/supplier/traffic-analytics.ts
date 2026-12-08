@@ -116,12 +116,14 @@ function windowedViews(
   from: Date | null,
   to: Date,
   label: string,
+  inStore: { store_id?: string },
 ): Promise<ViewEventRow[]> {
   return fetchAllRows<ViewEventRow>(label, (offset, limit) => {
     let query = supabase
       .from("storefront_events")
       .select("session_id, device, source, created_at")
       .eq("supplier_id", supplierId)
+      .match(inStore)
       .eq("event", "view")
       .not("session_id", "like", EPHEMERAL_SESSION_LIKE)
       .lt("created_at", to.toISOString())
@@ -138,12 +140,14 @@ function sessionsBefore(
   supplierId: string,
   before: Date,
   label: string,
+  inStore: { store_id?: string },
 ): Promise<{ session_id: string }[]> {
   return fetchAllRows<{ session_id: string }>(label, (offset, limit) =>
     supabase
       .from("storefront_events")
       .select("session_id")
       .eq("supplier_id", supplierId)
+      .match(inStore)
       .not("session_id", "like", EPHEMERAL_SESSION_LIKE)
       .lt("created_at", before.toISOString())
       .order("created_at", { ascending: true })
@@ -162,14 +166,17 @@ export async function getTrafficAnalytics(
   supplierId: string,
   range: DashboardRange,
   now: Date = new Date(),
+  /** One shop's visits (Core or Select). */
+  storeId: string | null = null,
 ): Promise<TrafficAnalytics> {
+  const inStore = storeId ? { store_id: storeId } : {};
   const { from, to } = resolveRangeBounds(range, now);
   const previous = resolvePreviousBounds(range, now);
   const prevFrom = previous?.from ?? null;
   const prevTo = previous?.to ?? null;
 
   const [views, prevViews, priorSessions, prevPriorSessions] = await Promise.all([
-    windowedViews(supabase, supplierId, from, to, "Traffic analytics views"),
+    windowedViews(supabase, supplierId, from, to, "Traffic analytics views", inStore),
     prevFrom && prevTo
       ? windowedViews(
           supabase,
@@ -177,10 +184,11 @@ export async function getTrafficAnalytics(
           prevFrom,
           prevTo,
           "Traffic analytics previous views",
+          inStore,
         )
       : Promise.resolve([] as ViewEventRow[]),
     from
-      ? sessionsBefore(supabase, supplierId, from, "Traffic analytics prior sessions")
+      ? sessionsBefore(supabase, supplierId, from, "Traffic analytics prior sessions", inStore)
       : Promise.resolve([] as { session_id: string }[]),
     prevFrom
       ? sessionsBefore(
@@ -188,6 +196,7 @@ export async function getTrafficAnalytics(
           supplierId,
           prevFrom,
           "Traffic analytics previous prior sessions",
+          inStore,
         )
       : Promise.resolve([] as { session_id: string }[]),
   ]);

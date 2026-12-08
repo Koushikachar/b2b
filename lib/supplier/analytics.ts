@@ -364,7 +364,10 @@ export async function getDashboardMetrics(
   supplierId: string,
   range: DashboardRange,
   now: Date = new Date(),
+  /** One shop's orders and visits. */
+  storeId: string | null = null,
 ): Promise<DashboardMetrics> {
+  const inStore = storeId ? { store_id: storeId } : {};
   const { from, to } = resolveRangeBounds(range, now);
   const fromISO = from?.toISOString() ?? null;
   const toISO = to.toISOString();
@@ -374,6 +377,7 @@ export async function getDashboardMetrics(
       let query = supabase
         .from("orders")
         .select("id, status, subtotal, created_at, quotations(status, version, total)")
+        .match(inStore)
         .eq("supplier_id", supplierId)
         .lt("created_at", toISO)
         .order("created_at", { ascending: true })
@@ -388,6 +392,7 @@ export async function getDashboardMetrics(
       let query = supabase
         .from("orders")
         .select("id, subtotal, payment_confirmed_at, quotations(status, version, total, subtotal)")
+        .match(inStore)
         .eq("supplier_id", supplierId)
         .eq("payment_status", "paid")
         .neq("status", "cancelled")
@@ -403,6 +408,7 @@ export async function getDashboardMetrics(
         .from("storefront_events")
         .select("session_id, event, created_at")
         .eq("supplier_id", supplierId)
+        .match(inStore)
         .not("session_id", "like", EPHEMERAL_SESSION_LIKE)
         .lt("created_at", toISO)
         .order("created_at", { ascending: true })
@@ -415,6 +421,7 @@ export async function getDashboardMetrics(
       supabase
         .from("orders")
         .select("id, status, subtotal, created_at, quotations(status, version, total)")
+        .match(inStore)
         .eq("supplier_id", supplierId)
         .eq("status", "confirmed")
         .order("created_at", { ascending: true })
@@ -425,6 +432,7 @@ export async function getDashboardMetrics(
       supabase
         .from("orders")
         .select("id, status, subtotal, created_at, quotations(status, version, total)")
+        .match(inStore)
         .eq("supplier_id", supplierId)
         .eq("status", "quoted")
         .order("created_at", { ascending: true })

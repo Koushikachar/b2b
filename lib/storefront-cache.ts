@@ -106,14 +106,14 @@ export const getCachedActiveCategories = cache(
 );
 
 export const getCachedHomeCategories = unstable_cache(
-  async () => getHomeCategories(makePublicClient() as unknown as AnyClient),
+  async (storeId?: string | null) => getHomeCategories(makePublicClient() as unknown as AnyClient, storeId),
   ["home-categories"],
   { revalidate: 600, tags: ["categories", "home", "products"] },
 );
 
 export const getCachedMegaMenuCategories = cache(
   unstable_cache(
-    async () => getMegaMenuCategories(makePublicClient() as unknown as AnyClient),
+    async (storeId?: string | null) => getMegaMenuCategories(makePublicClient() as unknown as AnyClient, storeId),
     ["mega-menu-categories"],
     { revalidate: 600, tags: ["categories", "home", "products"] },
   ),
@@ -219,14 +219,14 @@ export const getCachedProduct = cache(
 );
 
 export const getCachedRelatedProducts = unstable_cache(
-  async (categoryId: string, excludeId: string) =>
-    getRelatedProducts(makePublicClient() as unknown as AnyClient, categoryId, excludeId),
+  async (categoryId: string, excludeId: string, storeId?: string | null) =>
+    getRelatedProducts(makePublicClient() as unknown as AnyClient, categoryId, excludeId, storeId),
   ["related-20"],
   { revalidate: 120, tags: ["products"] },
 );
 
 export const getCachedCatalogueCategories = unstable_cache(
-  async () => getCatalogueCategories(makePublicClient() as unknown as AnyClient),
+  async (storeId?: string | null) => getCatalogueCategories(makePublicClient() as unknown as AnyClient, storeId),
   ["catalogue-categories"],
   { revalidate: 600, tags: ["categories", "products", "catalogue"] },
 );
@@ -273,8 +273,8 @@ export const getCachedCategoryBySlug = cache(
 
 export const getCachedCategoryProductCount = cache(
   unstable_cache(
-    async (categoryId: string) =>
-      getCategoryProductCount(makePublicClient() as unknown as AnyClient, categoryId),
+    async (categoryId: string, storeId?: string | null) =>
+      getCategoryProductCount(makePublicClient() as unknown as AnyClient, categoryId, storeId),
     ["category-count"],
     { revalidate: 300, tags: ["categories", "products"] },
   ),

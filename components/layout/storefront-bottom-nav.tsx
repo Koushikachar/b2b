@@ -50,9 +50,12 @@ function ItemContent({
 export function StorefrontBottomNav({
   user,
   cartCount = 0,
+  shopHome = "/",
 }: {
   user: User
   cartCount?: number
+  /** Home of the shop being browsed (Core "/" or Select "/select"). */
+  shopHome?: string
 }) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -77,7 +80,7 @@ export function StorefrontBottomNav({
         className="mx-auto flex h-(--bottom-nav-height) max-w-7xl items-stretch"
       >
         <Link
-          href="/"
+          href={shopHome}
           onClick={(e) => scrollHomeToTop(e, pathname)}
           aria-current={homeActive ? "page" : undefined}
           className={itemClass(homeActive)}
