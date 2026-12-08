@@ -82,6 +82,12 @@ export const canSeeShop = cache(async (storeId: string): Promise<boolean> => {
   return data === true;
 });
 
+/** canSeeShop by slug; false when the shop does not exist (or the store list is unavailable). */
+export async function canSeeShopSlug(slug: ShopSlug): Promise<boolean> {
+  const store = (await getShopStores()).find((s) => s.slug === slug);
+  return store ? canSeeShop(store.id) : false;
+}
+
 /**
  * For a closed shop the person may preview: their own signed-in client, so
  * reads skip the shared cache (which only ever holds what visitors may see).

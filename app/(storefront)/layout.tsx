@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { getAuthUser, getSessionUser } from "@/lib/auth/session"
 import { getCartCount } from "@/lib/buyer/cart-actions"
-import { canSeeShop, getShopStore, getShopStoreBySlug } from "@/lib/shop-store"
+import { canSeeShopSlug, getShopStore } from "@/lib/shop-store"
 import {
   getCachedMegaMenuCategories,
   getCachedNavigationCategories,
@@ -15,12 +15,11 @@ export default async function StorefrontLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const supabase = await createClient()
-  const [authUser, shop, select] = await Promise.all([
+  const [authUser, shop, selectOpen] = await Promise.all([
     getAuthUser(supabase),
     getShopStore(),
-    getShopStoreBySlug("d2h-select"),
+    canSeeShopSlug("d2h-select"),
   ])
-  const selectOpen = select.slug === "d2h-select" && (await canSeeShop(select.id))
   const [
     sessionUser,
     navCategories,
