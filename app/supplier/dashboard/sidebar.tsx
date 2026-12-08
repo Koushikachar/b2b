@@ -168,6 +168,7 @@ export function SupplierSidebar({
   kybStatus,
   isStaff = false,
   access = { products: true, orders: true, all: true },
+  canArrange = true,
 }: {
   user: { name: string; email: string }
   kybStatus: string
@@ -175,6 +176,8 @@ export function SupplierSidebar({
   isStaff?: boolean
   /** Sections the user's role can open (lib/supplier/permissions). */
   access?: AreaAccess
+  /** "Arrange home page" arranges Core's home page: hidden in other stores. */
+  canArrange?: boolean
 }) {
   const pathname = usePathname()
   const { setOpenMobile } = useSidebar()
@@ -322,7 +325,9 @@ export function SupplierSidebar({
                 { href: "/supplier/dashboard/products", label: "All products", icon: Package01Icon, active: productsListActive },
                 { href: "/supplier/dashboard/products/new", label: "Add product", icon: Add01Icon, active: addProductActive },
                 { href: "/supplier/dashboard/products/import", label: "Import products", icon: Upload01Icon, active: importActive },
-                { href: "/supplier/dashboard/products/arrange", label: "Arrange home page", icon: Sorting01Icon, active: arrangeActive },
+                ...(canArrange
+                  ? [{ href: "/supplier/dashboard/products/arrange", label: "Arrange home page", icon: Sorting01Icon, active: arrangeActive }]
+                  : []),
                 ...(isStaff
                   ? []
                   : [{ href: "/supplier/dashboard/products/margin", label: "Margin", icon: PercentIcon, active: marginActive }]),

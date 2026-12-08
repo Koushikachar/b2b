@@ -11,6 +11,7 @@ import { TopBar } from "@/components/dashboard/top-bar";
 import { SupplierSidebar } from "./sidebar";
 import { DashboardStoreSelector } from "@/components/dashboard/dashboard-store-selector";
 import { getDashboardStore } from "@/lib/supplier/dashboard-store";
+import { hasFullDashboard } from "@/lib/store-context-types";
 import { getSupplierContext } from "@/lib/auth/guard";
 import { areaAccess } from "@/lib/supplier/permissions";
 
@@ -39,7 +40,10 @@ export default async function SupplierDashboardLayout({
   ]);
   // Owner: everything. Team members: their role's sections only. No company
   // context yet (e.g. a membership not visible yet): no sections at all.
-  const access = ctx ? areaAccess(ctx.role) : { products: false, orders: false, all: false };
+  const roleAccess = ctx ? areaAccess(ctx.role) : { products: false, orders: false, all: false };
+  // Products-only stores (D2H Select for now): the menu shows Products alone.
+  const fullStore = !activeStore || hasFullDashboard(activeStore.slug);
+  const access = fullStore ? roleAccess : { ...roleAccess, orders: false, all: false };
 
   let userType = profile?.user_type;
 
@@ -70,6 +74,7 @@ export default async function SupplierDashboardLayout({
           kybStatus="verified"
           isStaff={ctx?.role !== "owner"}
           access={access}
+          canArrange={fullStore}
         />
       </Suspense>
       <SidebarInset className="@container/content">
