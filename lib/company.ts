@@ -4,6 +4,8 @@
 export const COMPANY = {
   legalName: "DIRECT2HUB PRIVATE LIMITED",
   brand: "Direct2Hub",
+  // How Direct2Hub describes itself everywhere (owner, 2026-12-09).
+  tagline: "All-in-One Ecommerce Enablement Platform",
   founder: "Rithish Shetty",
   incorporated: "19 November 2026",
   cin: "U46901KA2026PTC231623",

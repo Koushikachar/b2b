@@ -48,8 +48,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // so say noindex here or Google files it as a soft 404.
   if (!store) return { robots: { index: false, follow: false } }
   return {
-    // Owner's SEO brief: "Direct2Hub Core – Online Wholesale Products".
-    title: { absolute: `Direct2Hub ${store.name} – Online Wholesale Products` },
+    // Owner, 2026-12-09: no "wholesale"; Direct2Hub is an ecommerce enablement platform.
+    title: { absolute: `Direct2Hub ${store.name} – Ready-to-Ship Products Online` },
     description: store.summary,
     alternates: { canonical: `/stores/${store.slug}` },
     openGraph: { title: store.name, description: store.summary, url: `/stores/${store.slug}`, images: [DEFAULT_OG_IMAGE] },

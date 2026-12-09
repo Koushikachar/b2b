@@ -21,7 +21,7 @@ export function AuthShell({
 
         <div className="max-w-md">
           <p className="text-xs font-bold uppercase tracking-widest text-primary">
-            Wholesale Marketplace from India
+            All-in-One Ecommerce Enablement Platform
           </p>
           <p className="mt-3 text-3xl font-bold tracking-tight text-balance">
             {heading}
@@ -53,7 +53,7 @@ export function AuthShell({
           </span>
           <span className="inline-flex items-center gap-1.5">
             <HugeiconsIcon icon={Tag01Icon} strokeWidth={2} className="size-4 text-brand-dark" />
-            Wholesale pricing
+            Live pricing
           </span>
         </div>
       </div>

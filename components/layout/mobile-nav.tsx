@@ -138,7 +138,7 @@ export function MobileNav({
           <Logo className="size-9" />
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-[11px] font-medium tracking-wide text-muted-foreground">
-              Wholesale sourcing
+              Ecommerce enablement
             </span>
           </span>
         </SheetTitle>

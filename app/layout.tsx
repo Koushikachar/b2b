@@ -1,3 +1,4 @@
+import { COMPANY } from "@/lib/company"
 import { Geist_Mono } from "next/font/google"
 import localFont from "next/font/local"
 import type { Metadata, Viewport } from "next"
@@ -20,11 +21,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE_NAME,
   title: {
-    default: `${SITE_NAME} – Wholesale Products & Ecommerce Sourcing India`,
+    default: `${SITE_NAME} – ${COMPANY.tagline}`,
     template: `%s | ${SITE_NAME}`,
   },
   description:
-    "Source wholesale products for your ecommerce business with Direct2Hub. Explore winning products, trending items and affordable deals across many categories.",
+    "Direct2Hub is India's all-in-one ecommerce enablement platform. Source winning products, get GST invoices and 5–7 day delivery, and grow your online store.",
   category: "shopping",
   openGraph: {
     siteName: SITE_NAME,

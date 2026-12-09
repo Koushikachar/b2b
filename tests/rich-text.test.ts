@@ -80,7 +80,7 @@ describe("defaultSeoTitle", () => {
   });
 
   it("falls back to a placeholder for an empty title", () => {
-    expect(defaultSeoTitle("   ")).toBe("Wholesale product");
+    expect(defaultSeoTitle("   ")).toBe("Product");
   });
 });
 

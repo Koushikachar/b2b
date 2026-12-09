@@ -51,11 +51,11 @@ export async function generateMetadata({ params }: StorePageProps): Promise<Meta
   const title = `${store.business_name} — Verified Supplier Store`;
   return {
     title,
-    description: `Shop wholesale products from ${store.business_name}${location ? `, ${location}` : ""} — a verified supplier with live pricing and MOQs.`,
+    description: `Shop products from ${store.business_name}${location ? `, ${location}` : ""} — a verified supplier with live pricing and MOQs.`,
     alternates: { canonical: `/store/${companyId}` },
     openGraph: {
       title,
-      description: `Shop wholesale products from ${store.business_name}${location ? `, ${location}` : ""} — a verified supplier with live pricing and MOQs.`,
+      description: `Shop products from ${store.business_name}${location ? `, ${location}` : ""} — a verified supplier with live pricing and MOQs.`,
       url: `/store/${companyId}`,
       type: "website",
       images: [DEFAULT_OG_IMAGE],

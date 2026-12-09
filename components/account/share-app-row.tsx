@@ -19,7 +19,7 @@ export function ShareAppRow({
   children: ReactNode
 }) {
   const onShare = async () => {
-    const data = { title, text: `Source wholesale products on ${title}`, url }
+    const data = { title, text: `Source products and grow your online store with ${title}`, url }
     try {
       if (typeof navigator.share === "function") {
         await navigator.share(data)

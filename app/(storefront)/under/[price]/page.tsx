@@ -29,8 +29,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const limit = parseTilePrice((await params).price)
   if (!limit) return { robots: { index: false, follow: false } }
   return {
-    title: { absolute: `Wholesale Products Under ₹${limit} – Direct2Hub` },
-    description: `Wholesale products priced up to ₹${limit} each, ready to ship from Direct2Hub. Live prices, low MOQs, GST invoices and 5–7 day delivery across India.`,
+    title: { absolute: `Products Under ₹${limit} for Online Sellers – Direct2Hub` },
+    description: `Products priced up to ₹${limit} each, ready to ship from Direct2Hub. Live prices, low MOQs, GST invoices and 5–7 day delivery across India.`,
     alternates: { canonical: `/under/${limit}` },
   }
 }
@@ -68,7 +68,7 @@ async function UnderTileCatalogue({ limit, sp }: { limit: UnderTilePrice; sp: Ca
           listingJsonLd({
             siteUrl: SITE_URL,
             path: `/under/${limit}`,
-            name: `Wholesale Products Under ₹${limit}`,
+            name: `Products Under ₹${limit}`,
             crumbs: [{ name: "Home", path: "/" }, { name: `Under ₹${limit}`, path: `/under/${limit}` }],
             products: firstPage.products.map((p) => ({ id: p.id as string, title: p.title as string })),
           }),
@@ -79,7 +79,7 @@ async function UnderTileCatalogue({ limit, sp }: { limit: UnderTilePrice; sp: Ca
       searchParams={{ ...sp, maxPrice: String(maxPrice) }}
       basePath={`/under/${limit}`}
       title={`Under ₹${limit}`}
-      description={`Everything up to ₹${limit}, with live wholesale pricing.`}
+      description={`Everything up to ₹${limit}, with live pricing.`}
       headingLevel="h1"
       storeId={coreStoreId}
       // The tiles live on the home page: removing the price (× or Clear all) goes back there.

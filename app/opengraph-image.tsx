@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og"
 import { SITE_NAME } from "@/lib/site"
 
 // Default share card for pages without their own (products use their photo).
-export const alt = `${SITE_NAME} — Wholesale sourcing from verified Indian suppliers`
+export const alt = `${SITE_NAME} — All-in-one ecommerce enablement platform`
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
@@ -35,7 +35,7 @@ export default function OpengraphImage() {
             maxWidth: 900,
           }}
         >
-          Wholesale sourcing from verified Indian suppliers
+          All-in-one ecommerce enablement platform
         </div>
         <div style={{ display: "flex", marginTop: 28, fontSize: 32, color: "#4b5563" }}>
           Live pricing · Low MOQs · Buyer protection

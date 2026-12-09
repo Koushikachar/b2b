@@ -27,14 +27,14 @@ const CATEGORY_IMAGE_SIZES =
   "(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
 
 const CATEGORIES_DESCRIPTION =
-  "Shop wholesale by category: car accessories, kitchen & dining, home essentials, beauty & personal care, toys, tools and more, from verified Indian suppliers."
+  "Shop by category on Direct2Hub: car accessories, kitchen & dining, home essentials, beauty & personal care, toys, tools and more, from verified Indian suppliers."
 
 export const metadata: Metadata = {
-  title: "Wholesale Product Categories",
+  title: "Product Categories for Online Sellers",
   description: CATEGORIES_DESCRIPTION,
   alternates: { canonical: "/categories" },
   openGraph: {
-    title: "Wholesale Product Categories",
+    title: "Product Categories for Online Sellers",
     description: CATEGORIES_DESCRIPTION,
     url: "/categories",
     images: [DEFAULT_OG_IMAGE],

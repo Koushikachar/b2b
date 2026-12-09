@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ kind: str
   if (!isShowcaseKind(kind)) return { robots: { index: false, follow: false } }
   return {
     title: { absolute: SHOWCASES[kind].seoTitle },
-    description: `${SHOWCASES[kind].title} on Direct2Hub: ${SHOWCASES[kind].pitch.replace(/\.$/, "").toLowerCase()}. Live wholesale prices, low MOQs, GST invoices and 5–7 day delivery.`,
+    description: `${SHOWCASES[kind].title} on Direct2Hub: ${SHOWCASES[kind].pitch.replace(/\.$/, "").toLowerCase()}. Live prices, low MOQs, GST invoices and 5–7 day delivery.`,
     alternates: { canonical: `/collections/${kind}` },
   }
 }
@@ -59,7 +59,7 @@ export default async function CollectionPage({
       />
       {/* The page's one h1 (search engines read it as the page topic). */}
       <h1 className="mt-2 text-xl font-bold tracking-tight md:text-2xl">{config.title}</h1>
-      <p className="mt-1 mb-4 text-sm text-muted-foreground">{config.pitch} Live wholesale prices from Direct2Hub.</p>
+      <p className="mt-1 mb-4 text-sm text-muted-foreground">{config.pitch} Live prices from Direct2Hub.</p>
       {products.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">Nothing here right now. Check back soon.</p>
       ) : (

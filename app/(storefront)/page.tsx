@@ -28,9 +28,9 @@ import {
 // Owner's SEO brief (2026-11-28). Title under 60 and description under 160
 // characters so Google shows them whole. "Hot selling" replaces the brief's
 // "trending": that section was removed from the site.
-const HOME_TITLE = "Direct2Hub – Wholesale Products & Ecommerce Sourcing India"
+const HOME_TITLE = "Direct2Hub – All-in-One Ecommerce Enablement Platform"
 const HOME_DESCRIPTION =
-  "Source wholesale products for your ecommerce business with Direct2Hub. Explore winning products, hot selling items and affordable products across 13 categories."
+  "Direct2Hub, the all-in-one ecommerce enablement platform. Source winning and hot selling products across 13 categories, with GST invoices and 5–7 day delivery."
 
 export const metadata: Metadata = {
   // absolute: the brand already leads, so skip the "| Direct2Hub" suffix.
@@ -83,7 +83,7 @@ export default async function HomePage({
   return (
     <div className="min-h-full">
       <h1 className="sr-only">
-        Wholesale marketplace — source directly from verified Indian suppliers
+        Direct2Hub — all-in-one ecommerce enablement platform for Indian sellers
       </h1>
 
       <Suspense fallback={<SearchHeroSkeleton />}>
