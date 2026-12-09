@@ -24,10 +24,10 @@ describe("normalizeSuggestQuery", () => {
 });
 
 describe("SUGGEST_MIN_CHARS", () => {
-  it("requires at least two characters before fetching", () => {
-    expect(SUGGEST_MIN_CHARS).toBe(2);
-    expect(normalizeSuggestQuery("a").length < SUGGEST_MIN_CHARS).toBe(true);
-    expect(normalizeSuggestQuery("ab").length < SUGGEST_MIN_CHARS).toBe(false);
+  it("suggests from the first letter", () => {
+    expect(SUGGEST_MIN_CHARS).toBe(1);
+    expect(normalizeSuggestQuery("").length < SUGGEST_MIN_CHARS).toBe(true);
+    expect(normalizeSuggestQuery("b").length < SUGGEST_MIN_CHARS).toBe(false);
   });
 });
 

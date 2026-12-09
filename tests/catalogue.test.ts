@@ -87,6 +87,12 @@ describe("parseCatalogueSort", () => {
     expect(parseCatalogueSort("price_desc", true)).toBe("price_desc");
   });
 
+  it("uses best match (relevance) for a text search", () => {
+    expect(parseCatalogueSort(undefined, false, true)).toBe("relevance");
+    expect(parseCatalogueSort("relevance", false, true)).toBe("relevance");
+    expect(parseCatalogueSort("newest", false, true)).toBe("newest");
+  });
+
   it("falls back to newest without image mode", () => {
     expect(parseCatalogueSort(undefined)).toBe("newest");
     expect(parseCatalogueSort("unknown")).toBe("newest");
@@ -125,6 +131,11 @@ describe("buildCatalogueUrl", () => {
     expect(buildCatalogueUrl("/products", { ...BASE_FILTERS, sort: "newest" })).toBe(
       "/products",
     );
+  });
+
+  it("omits best match for a text search but keeps an explicit newest", () => {
+    expect(buildCatalogueUrl("/products", { ...BASE_FILTERS, query: "bottle", sort: "relevance" })).toBe("/products?q=bottle");
+    expect(buildCatalogueUrl("/products", { ...BASE_FILTERS, query: "bottle", sort: "newest" })).toBe("/products?q=bottle&sort=newest");
   });
 
   it("omits relevance when image search is active", () => {
