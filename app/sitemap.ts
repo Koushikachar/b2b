@@ -28,8 +28,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absolute("/products"), lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: absolute("/categories"), lastModified: now, changeFrequency: "weekly", priority: 0.7 },
     { url: absolute("/faq"), changeFrequency: "monthly" as const, priority: 0.6 },
-    // Select is "coming soon": kept out of search until it has real content.
-    ...["/stores", "/stores/d2h-core", "/suppliers", "/services"].map((path) => ({
+    // Both shops are open to everyone (Select opened 2026-12-09).
+    ...["/select", "/stores", "/stores/d2h-core", "/stores/d2h-select", "/suppliers", "/services"].map((path) => ({
       url: absolute(path),
       lastModified: now,
       changeFrequency: "weekly" as const,
