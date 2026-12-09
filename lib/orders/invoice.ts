@@ -6,6 +6,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { formatDeliveryLine, type DeliverySnapshot } from "@/lib/orders/delivery";
 import { grossItemsTotal, orderAmount, roundRupees } from "@/lib/orders/quotation";
+import { amountLines } from "@/lib/orders/amount-lines";
 
 export type InvoiceItem = {
   id: string;
@@ -107,20 +108,22 @@ const toRow = (item: InvoiceItem): InvoiceRow => ({
   amount: roundRupees(Number(item.unitPrice) * item.quantity),
 });
 
-/** What the invoice shows. Same money rules as the order detail page. */
+/** What the invoice shows. Same money rows as the order detail page and checkout. */
 export function buildInvoiceModel(order: InvoiceOrder, quote: InvoiceQuote | null): InvoiceModel {
   const wallet = Number(order.walletAmount ?? 0);
-  const summary: InvoiceModel["summary"] = [];
-  if (quote) {
-    summary.push({ label: "Subtotal", amount: Number(quote.subtotal) });
-    if (Number(quote.deliveryCharge) > 0) summary.push({ label: "Delivery", amount: Number(quote.deliveryCharge) });
-    if (Number(quote.taxAmount) > 0) summary.push({ label: "GST", amount: Number(quote.taxAmount) });
-  } else {
-    summary.push({ label: "Subtotal", amount: grossItemsTotal(order.subtotal, order.discount) });
-    if (Number(order.discount) > 0) summary.push({ label: "Coupon discount", amount: -Number(order.discount) });
-    if (Number(order.gstAmount) > 0) summary.push({ label: "GST", amount: Number(order.gstAmount) });
-  }
-  if (wallet > 0) summary.push({ label: "Paid from Direct2Hub wallet", amount: -wallet });
+  const summary = quote
+    ? amountLines({
+        products: Number(quote.subtotal),
+        wallet,
+        delivery: Number(quote.deliveryCharge),
+        gst: Number(quote.taxAmount),
+      })
+    : amountLines({
+        products: grossItemsTotal(order.subtotal, order.discount),
+        coupon: Number(order.discount),
+        wallet,
+        gst: Number(order.gstAmount),
+      });
   return {
     rows: (quote ? quote.items : order.items).map(toRow),
     summary,

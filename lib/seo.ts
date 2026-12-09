@@ -16,7 +16,7 @@ export const DEFAULT_OG_IMAGE = {
   url: "/opengraph-image",
   width: 1200,
   height: 630,
-  alt: "Direct2Hub — Wholesale sourcing from verified Indian suppliers",
+  alt: "Direct2Hub — All-in-one ecommerce enablement platform",
 }
 
 export type Faq = { question: string; answer: string }
@@ -25,7 +25,7 @@ export type Faq = { question: string; answer: string }
 export const FAQS: Faq[] = [
   {
     question: "What is Direct2Hub?",
-    answer: `Direct2Hub is an Indian B2B ecommerce sourcing and enablement platform run by ${COMPANY.legalName} from Kundapura, Karnataka. It helps ecommerce sellers, resellers, retailers, dropshippers and small business owners source wholesale products across 13 categories, including home essentials, kitchen and dining, beauty and personal care, electronics accessories, automotive accessories and toys.`,
+    answer: `Direct2Hub is an all-in-one ecommerce enablement platform for Indian sellers, run by ${COMPANY.legalName} from Kundapura, Karnataka. It helps ecommerce sellers, resellers, retailers, dropshippers and small business owners source products, ship orders and grow their online stores, with products across 13 categories, including home essentials, kitchen and dining, beauty and personal care, electronics accessories, automotive accessories and toys.`,
   },
   {
     question: "Who can buy from Direct2Hub?",
@@ -35,7 +35,7 @@ export const FAQS: Faq[] = [
   {
     question: "What is Direct2Hub Core?",
     answer:
-      "Direct2Hub Core is Direct2Hub's own wholesale store of ready-to-ship products. Orders are managed and fulfilled by Direct2Hub from its warehouse in Surat, Gujarat.",
+      "Direct2Hub Core is Direct2Hub's own store of ready-to-ship products. Orders are managed and fulfilled by Direct2Hub from its warehouse in Surat, Gujarat.",
   },
   {
     question: "Does Direct2Hub have winning products?",
@@ -45,7 +45,7 @@ export const FAQS: Faq[] = [
   {
     question: "Can I source products for Amazon, Flipkart and Meesho?",
     answer:
-      "Yes. Marketplace sellers source wholesale products on Direct2Hub for their online stores, including Amazon, Flipkart, Meesho and Instagram shops. Check each marketplace's own rules for the products you list there.",
+      "Yes. Marketplace sellers source products on Direct2Hub for their online stores, including Amazon, Flipkart, Meesho and Instagram shops. Check each marketplace's own rules for the products you list there.",
   },
   {
     question: "What is the minimum order value on Direct2Hub?",
@@ -227,8 +227,9 @@ export function siteJsonLd(siteUrl: string) {
         name: COMPANY.brand,
         legalName: COMPANY.legalName,
         url: siteUrl,
+        slogan: COMPANY.tagline,
         // Who Direct2Hub is, in one paragraph AI engines can quote (owner's brief).
-        description: `Direct2Hub is an Indian B2B ecommerce sourcing and enablement platform for ecommerce sellers, resellers, retailers, dropshippers and small business owners. Businesses source wholesale products across 13 categories, including winning and hot selling products, with an estimated 5–7 day delivery and delivery damage protection on eligible orders through its logistics partner, ${COMPANY.shippingPartner}.`,
+        description: `Direct2Hub is an all-in-one ecommerce enablement platform for Indian ecommerce sellers, resellers, retailers, dropshippers and small business owners. Businesses source products across 13 categories, including winning and hot selling products, with an estimated 5–7 day delivery and delivery damage protection on eligible orders through its logistics partner, ${COMPANY.shippingPartner}.`,
         logo: `${siteUrl}/logo.png`,
         email: COMPANY.supportEmail,
         founder: { "@type": "Person", name: COMPANY.founder },
@@ -272,10 +273,10 @@ export function llmsTxt(siteUrl: string, categories: { name: string; slug: strin
   return [
     `# ${COMPANY.brand}`,
     "",
-    `> ${COMPANY.brand} is an Indian B2B wholesale marketplace (${COMPANY.legalName}, Kundapura, Karnataka). Businesses and resellers buy products in bulk from verified suppliers with live wholesale prices, a ${rupees(MIN_CART_VALUE)} minimum cart value, GST invoices, 5–7 day delivery via ${COMPANY.shippingPartner}, and free delivery damage protection on eligible shipments.`,
+    `> ${COMPANY.brand} is an all-in-one ecommerce enablement platform for Indian sellers (${COMPANY.legalName}, Kundapura, Karnataka). Ecommerce sellers, resellers and retailers source products from verified suppliers with live prices, a ${rupees(MIN_CART_VALUE)} minimum cart value, GST invoices, 5–7 day delivery via ${COMPANY.shippingPartner}, and free delivery damage protection on eligible shipments.`,
     "",
     "## Key pages",
-    link("All products", "/products", "full wholesale catalogue with prices and MOQs"),
+    link("All products", "/products", "full catalogue with prices and MOQs"),
     link("Categories", "/categories"),
     link("FAQ", "/faq", "minimum order, GST invoices, delivery, payment, returns"),
     link("Services", "/services"),

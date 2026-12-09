@@ -7,7 +7,7 @@ import { MoreServices } from "@/components/storefront/more-services"
 export const metadata: Metadata = {
   title: "Ecommerce Services & Tools for Sellers",
   description:
-    "Tools, learning resources and services from Direct2Hub to grow your ecommerce business: wholesale sourcing, dropshipping, packaging and seller support.",
+    "Tools, learning resources and services from Direct2Hub to grow your ecommerce business: product sourcing, dropshipping, packaging and seller support.",
   alternates: { canonical: "/services" },
 }
 

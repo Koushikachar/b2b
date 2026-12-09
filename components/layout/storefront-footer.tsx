@@ -65,9 +65,9 @@ export function StorefrontFooter({ user }: { user: FooterUser }) {
             <Logo className="size-7" />
           </div>
           <p className="mt-3 max-w-xs text-sm text-white/60">
-            India&apos;s wholesale marketplace. Buy and sell bulk products
-            directly from verified manufacturers, wholesalers and suppliers
-            across the country.
+            The all-in-one ecommerce enablement platform. Source products,
+            ship orders and grow your online store with verified suppliers
+            across India.
           </p>
         </div>
         <LinkColumn

@@ -17,7 +17,7 @@ export const SHOWCASES = {
   "hot-selling": {
     flag: "is_hot_selling",
     title: "Hot Selling Products",
-    seoTitle: "Hot Selling Wholesale Products – Direct2Hub",
+    seoTitle: "Hot Selling Products for Ecommerce Sellers – Direct2Hub",
     tab: "Hot Selling",
     pitch: "Popular picks moving fast right now.",
     tile: "from-destructive to-primary",

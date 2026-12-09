@@ -6,9 +6,9 @@ import { Breadcrumbs } from "@/components/layout/breadcrumbs"
 import { StoreCard } from "@/components/stores/store-card"
 
 export const metadata: Metadata = {
-  title: "Wholesale Stores for Online Sellers in India",
+  title: "Stores for Online Sellers in India",
   description:
-    "Shop Direct2Hub stores: Core for ready-to-ship wholesale products with GST invoices and delivery across India. Select is coming soon for curated finds.",
+    "Shop Direct2Hub stores: Core for ready-to-ship products with GST invoices and delivery across India. Select is coming soon for curated finds.",
   alternates: { canonical: "/stores" },
 }
 

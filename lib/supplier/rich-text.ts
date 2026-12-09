@@ -43,7 +43,7 @@ export function truncateTo(text: string, max: number): string {
 }
 
 export function defaultSeoTitle(title: string): string {
-  return truncateTo(title.trim() || "Wholesale product", SEO_TITLE_RECOMMENDED_CHARS);
+  return truncateTo(title.trim() || "Product", SEO_TITLE_RECOMMENDED_CHARS);
 }
 
 export function defaultSeoDescription(descriptionHtml: string): string {

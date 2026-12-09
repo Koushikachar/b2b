@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!limit) return {}
   return {
     title: `Under ₹${limit} — Direct2Hub Select`,
-    description: `Wholesale products priced up to ₹${limit}, from verified suppliers.`,
+    description: `Products priced up to ₹${limit}, from verified suppliers.`,
     alternates: { canonical: `/select/under/${limit}` },
   }
 }
@@ -90,7 +90,7 @@ async function UnderPriceCatalogue({ limit, sp }: { limit: PriceLimit; sp: Catal
       }}
       basePath={`/select/under/${limit}`}
       title={`Under ₹${limit}`}
-      description={`Direct2Hub Select products up to ₹${limit}, with live wholesale pricing.`}
+      description={`Direct2Hub Select products up to ₹${limit}, with live pricing.`}
       headingLevel="h1"
       storeId={selectStoreId}
       priceExitPath="/products"

@@ -8,14 +8,14 @@ import { DEFAULT_OG_IMAGE } from "@/lib/seo"
 import { getShopStore } from "@/lib/shop-store"
 
 export const metadata: Metadata = {
-  title: "Browse Wholesale Products",
+  title: "Browse All Products",
   description:
-    "Browse wholesale products with live pricing and MOQs from verified Indian suppliers. Filter by category, price, MOQ and availability.",
+    "Browse products with live pricing and MOQs from verified Indian suppliers. Filter by category, price, MOQ and availability.",
   alternates: { canonical: "/products" },
   openGraph: {
-    title: "Browse Wholesale Products",
+    title: "Browse All Products",
     description:
-      "Browse wholesale products with live pricing and MOQs from verified Indian suppliers. Filter by category, price, MOQ and availability.",
+      "Browse products with live pricing and MOQs from verified Indian suppliers. Filter by category, price, MOQ and availability.",
     url: "/products",
     images: [DEFAULT_OG_IMAGE],
   },
@@ -40,7 +40,7 @@ export default async function ProductsPage({
             searchParams={sp}
             basePath="/products"
             title="All products"
-            description="Live wholesale pricing and MOQs from verified suppliers."
+            description="Live pricing and MOQs from verified suppliers."
             headingLevel="h1"
             showCategoryRail
             storeId={shop.id}

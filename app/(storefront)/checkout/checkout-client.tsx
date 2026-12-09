@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { publicTransformedImageUrl } from "@/lib/storage";
+import { amountLines } from "@/lib/orders/amount-lines";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { PlusSignIcon, Wallet01Icon } from "@hugeicons/core-free-icons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -231,30 +232,24 @@ export function CheckoutClient({
       <div className="w-full lg:w-80 lg:shrink-0">
         <Card className="h-fit rounded-lg p-4 lg:sticky lg:top-32">
           <p className="text-sm font-semibold">Order summary</p>
-          <div className="mt-3 flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Subtotal</span>
-            <span className="tabular-nums">{formatRupees(preview.subtotal)}</span>
-          </div>
-          {preview.savings > 0 ? (
-            <div className="mt-1.5 flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Coupon savings</span>
-              <span className="font-bold text-success tabular-nums">−{formatRupees(preview.savings)}</span>
+          <div className="mt-3 flex flex-col gap-1.5 text-sm">
+            {amountLines({ products: preview.subtotal, coupon: preview.savings, wallet: walletUse, gst: preview.gst }).map(
+              (line) => (
+                <div key={line.label} className="flex items-center justify-between">
+                  <span className="text-muted-foreground">{line.label}</span>
+                  {line.amount < 0 ? (
+                    <span className="font-bold text-success tabular-nums">−{formatRupees(-line.amount)}</span>
+                  ) : (
+                    <span className="tabular-nums">{formatRupees(line.amount)}</span>
+                  )}
+                </div>
+              ),
+            )}
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">Damage protection</span>
+              <span className="shrink-0 font-bold text-success tabular-nums">{formatRupees(0)} Free</span>
             </div>
-          ) : null}
-          <div className="mt-1.5 flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">GST</span>
-            <span className="tabular-nums">{formatRupees(preview.gst)}</span>
           </div>
-          <div className="mt-1.5 flex items-center justify-between gap-2 text-sm">
-            <span className="text-muted-foreground">Damage protection</span>
-            <span className="shrink-0 font-bold text-success tabular-nums">{formatRupees(0)} Free</span>
-          </div>
-          {walletUse > 0 ? (
-            <div className="mt-1.5 flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Direct2Hub wallet</span>
-              <span className="font-bold text-success tabular-nums">−{formatRupees(walletUse)}</span>
-            </div>
-          ) : null}
           <div className="mt-2 flex items-center justify-between border-t border-border pt-2 text-sm">
             <span className="font-semibold">Total to pay</span>
             <span className="text-base font-bold tabular-nums">

@@ -99,7 +99,7 @@ async function CategoryProductListings({
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(listingJsonLd({
                 siteUrl: SITE_URL,
                 path: `/category/${slug}`,
-                name: `Wholesale ${name}`,
+                name: categorySeoTitle(slug, name),
                 crumbs: [
                   { name: "Home", path: "/" },
                   { name: "Categories", path: "/categories" },

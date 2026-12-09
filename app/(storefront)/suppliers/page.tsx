@@ -10,9 +10,9 @@ import { SupplierCard } from "@/components/suppliers/supplier-card"
 
 export const metadata: Metadata = {
   // Absolute: the "%s | Direct2Hub" template would repeat the brand.
-  title: { absolute: "Verified Suppliers & Wholesalers in India | Direct2Hub" },
+  title: { absolute: "Verified Suppliers & Manufacturers in India | Direct2Hub" },
   description:
-    "Browse verified Indian manufacturers, wholesalers and suppliers. Filter by state and see how many products each one lists.",
+    "Browse verified Indian manufacturers and suppliers. Filter by state and see how many products each one lists.",
   alternates: { canonical: "/suppliers" },
 }
 
@@ -198,7 +198,7 @@ export default async function SuppliersPage({
 
         <section className="mt-5 flex flex-col items-start gap-3 rounded-xl border border-brand-100 bg-brand-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div>
-            <h2 className="font-bold tracking-tight">Are you a manufacturer or wholesaler?</h2>
+            <h2 className="font-bold tracking-tight">Are you a manufacturer or supplier?</h2>
             <p className="mt-0.5 text-sm text-muted-foreground">List your products and reach buyers across India.</p>
           </div>
           <Button nativeButton={false} render={<Link href="/supplier/onboarding" />}>

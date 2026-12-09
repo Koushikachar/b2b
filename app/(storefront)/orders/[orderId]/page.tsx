@@ -34,6 +34,7 @@ import {
   latestAcceptedQuotation,
   orderAmount,
 } from "@/lib/orders/quotation";
+import { amountLines } from "@/lib/orders/amount-lines";
 import type { DeliverySnapshot } from "@/lib/orders/delivery";
 import { d2hWhatsappLink } from "@/lib/orders/whatsapp-link";
 import { canBuyerCancel } from "@/lib/orders/cancel";
@@ -372,14 +373,18 @@ export default async function BuyerOrderPage({
         <Card className="h-fit rounded-lg p-4">
           <p className="text-sm font-semibold">Amounts</p>
           <div className="mt-3 space-y-1.5 text-sm">
-            <Row label="Items subtotal" value={formatRupees(acceptedQuote ? Number(acceptedQuote.total) - gst : itemsTotal)} />
-            {!acceptedQuote && Number(orderRow.discount) > 0 ? (
-              <Row label="Coupon discount" value={`− ${formatRupees(Number(orderRow.discount))}`} />
-            ) : null}
-            {gst > 0 ? <Row label="GST" value={formatRupees(gst)} /> : null}
-            {walletUsed > 0 ? (
-              <Row label="Paid from Direct2Hub wallet" value={`− ${formatRupees(walletUsed)}`} />
-            ) : null}
+            {amountLines({
+              products: acceptedQuote ? Number(acceptedQuote.total) - gst : itemsTotal,
+              coupon: acceptedQuote ? 0 : Number(orderRow.discount),
+              wallet: walletUsed,
+              gst,
+            }).map((line) => (
+              <Row
+                key={line.label}
+                label={line.label}
+                value={line.amount < 0 ? `− ${formatRupees(-line.amount)}` : formatRupees(line.amount)}
+              />
+            ))}
             <div className="flex items-center justify-between border-t border-border pt-2">
               <span className="font-medium">Total to pay</span>
               <span className="font-bold tabular-nums">{formatRupees(totalAmount)}</span>
