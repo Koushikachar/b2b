@@ -31,6 +31,7 @@ import { OrderProgress } from "@/components/orders/order-progress";
 import { CopyButton } from "@/components/orders/copy-button";
 import { TrackParcelLink } from "@/components/orders/track-parcel-link";
 import { formatDeliveryLine, type DeliverySnapshot } from "@/lib/orders/delivery";
+import { amountLines, type AmountLine } from "@/lib/orders/amount-lines";
 import { getOrderItemImages } from "@/lib/orders/item-images";
 import {
   grossItemsTotal,
@@ -241,6 +242,19 @@ export default async function SupplierOrderDetailPage({
   const quoteRows = (quotations ?? []) as unknown as QuotationRow[];
   const acceptedQuote = latestAcceptedQuotation(quoteRows);
   const itemsTotal = grossItemsTotal(orderRow.subtotal, orderRow.discount);
+  const moneyLines = acceptedQuote
+    ? amountLines({
+        products: Number(acceptedQuote.subtotal),
+        wallet: Number(orderRow.wallet_amount),
+        delivery: Number(acceptedQuote.delivery_charge),
+        gst: Number(acceptedQuote.tax_amount),
+      })
+    : amountLines({
+        products: itemsTotal,
+        coupon: Number(orderRow.discount),
+        wallet: Number(orderRow.wallet_amount),
+        gst: Number(orderRow.gst_amount),
+      });
   const amountDue = orderAmount(
     orderRow.subtotal,
     quoteRows,
@@ -390,28 +404,7 @@ export default async function SupplierOrderDetailPage({
           </CardHeader>
           <CardContent className="p-0">
             <div className="mt-2 flex flex-col gap-1 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Items subtotal</span>
-                <span className="tabular-nums">
-                  {formatRupees(itemsTotal)}
-                </span>
-              </div>
-              {Number(orderRow.discount) > 0 ? (
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Coupon discount</span>
-                  <span className="tabular-nums">
-                    −{formatRupees(Number(orderRow.discount))}
-                  </span>
-                </div>
-              ) : null}
-              {!acceptedQuote && Number(orderRow.gst_amount) > 0 ? (
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">GST</span>
-                  <span className="tabular-nums">
-                    {formatRupees(Number(orderRow.gst_amount))}
-                  </span>
-                </div>
-              ) : null}
+              <AmountRows lines={moneyLines} />
               <div className="flex justify-between border-t border-border pt-2">
                 <span className="font-medium">
                   {acceptedQuote
@@ -494,71 +487,18 @@ export default async function SupplierOrderDetailPage({
       <Card className="rounded-lg p-4">
         <div className="flex flex-col gap-1.5 text-sm">
           <p className="text-sm font-semibold">Summary</p>
+          <AmountRows lines={moneyLines} />
           {acceptedQuote ? (
-            <>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Items subtotal</span>
-                <span className="tabular-nums">
-                  {formatRupees(Number(acceptedQuote.subtotal))}
-                </span>
-              </div>
-              {Number(acceptedQuote.delivery_charge) > 0 ? (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Delivery</span>
-                  <span className="tabular-nums">
-                    {formatRupees(Number(acceptedQuote.delivery_charge))}
-                  </span>
-                </div>
-              ) : null}
-              {Number(acceptedQuote.tax_amount) > 0 ? (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">GST</span>
-                  <span className="tabular-nums">
-                    {formatRupees(Number(acceptedQuote.tax_amount))}
-                  </span>
-                </div>
-              ) : null}
-              <div className="flex items-center justify-between border-t border-border pt-2">
-                <span className="font-medium">
-                  Agreed total (quotation v{acceptedQuote.version})
-                </span>
-                <span className="font-bold tabular-nums">
-                  {formatRupees(Number(acceptedQuote.total))}
-                </span>
-              </div>
-            </>
+            <div className="flex items-center justify-between border-t border-border pt-2">
+              <span className="font-medium">
+                Agreed total (quotation v{acceptedQuote.version})
+              </span>
+              <span className="font-bold tabular-nums">
+                {formatRupees(amountDue)}
+              </span>
+            </div>
           ) : (
             <>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Items subtotal</span>
-                <span className="tabular-nums">
-                  {formatRupees(itemsTotal)}
-                </span>
-              </div>
-              {Number(orderRow.discount) > 0 ? (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Coupon discount</span>
-                  <span className="tabular-nums">
-                    −{formatRupees(Number(orderRow.discount))}
-                  </span>
-                </div>
-              ) : null}
-              {Number(orderRow.gst_amount) > 0 ? (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">GST</span>
-                  <span className="tabular-nums">
-                    {formatRupees(Number(orderRow.gst_amount))}
-                  </span>
-                </div>
-              ) : null}
-              {Number(orderRow.wallet_amount) > 0 ? (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Paid from Direct2Hub wallet</span>
-                  <span className="tabular-nums">
-                    −{formatRupees(Number(orderRow.wallet_amount))}
-                  </span>
-                </div>
-              ) : null}
               <div className="flex items-center justify-between border-t border-border pt-2">
                 <span className="font-medium">To collect</span>
                 <span className="font-bold tabular-nums">
@@ -753,4 +693,16 @@ export default async function SupplierOrderDetailPage({
 
     </div>
   );
+}
+
+/** Money rows from amountLines: Subtotal → coupon → wallet → After wallet → GST. */
+function AmountRows({ lines }: { lines: AmountLine[] }) {
+  return lines.map((line) => (
+    <div key={line.label} className="flex items-center justify-between">
+      <span className="text-muted-foreground">{line.label}</span>
+      <span className="tabular-nums">
+        {line.amount < 0 ? `−${formatRupees(-line.amount)}` : formatRupees(line.amount)}
+      </span>
+    </div>
+  ));
 }
