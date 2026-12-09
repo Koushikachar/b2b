@@ -27,19 +27,19 @@ export function TeamAddForm() {
     <form ref={formRef} action={action}>
       <FieldGroup>
         <Field data-invalid={state.field === "email" && !state.ok ? true : undefined}>
-          <FieldLabel htmlFor="email">Email address</FieldLabel>
+          <FieldLabel htmlFor="email">Email or mobile number</FieldLabel>
           <Input
             id="email"
             name="email"
-            type="email"
+            type="text"
             required
             maxLength={254}
-            autoComplete="email"
+            autoComplete="off"
             aria-invalid={state.field === "email" && !state.ok ? true : undefined}
-            placeholder="staff@example.com"
+            placeholder="staff@example.com or 9876543210"
           />
           <FieldDescription>
-            We email them a link. No account yet? They get an invite that creates one.
+            Email: we send them a sign-in link. Mobile number: nothing is sent — they sign in with that number.
           </FieldDescription>
           {state.field === "email" && !state.ok ? (
             <FieldError>{state.message}</FieldError>

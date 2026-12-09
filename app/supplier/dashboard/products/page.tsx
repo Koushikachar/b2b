@@ -42,13 +42,15 @@ const TABS = [
   { key: "pending", label: "Under review" },
   { key: "rejected", label: "Needs changes" },
   { key: "draft", label: "Drafts" },
+  // Products with no GST rate set yet (owner, 2026-12-09); checkout charges 0% GST on them.
+  { key: "no_gst", label: "GST missing" },
 ] as const;
 
 const BASE = "/supplier/dashboard/products";
 const PER_PAGE = 25;
 
 type TabKey = (typeof TABS)[number]["key"];
-type StatusKey = Exclude<TabKey, "all">;
+type StatusKey = Exclude<TabKey, "all" | "no_gst">;
 
 const STATUS_KEYS: StatusKey[] = ["approved", "pending", "rejected", "draft"];
 
@@ -139,6 +141,7 @@ export default async function SupplierProductsPage({
     pending: 0,
     rejected: 0,
     draft: 0,
+    no_gst: 0,
   };
 
   let countQuery = supabase
@@ -146,7 +149,8 @@ export default async function SupplierProductsPage({
     .select("id", { count: "exact", head: true })
     .eq("supplier_id", company.id);
   if (storeFilter) countQuery = countQuery.or(storeFilter);
-  if (active !== "all") countQuery = countQuery.eq("status", active as StatusKey);
+  if (active === "no_gst") countQuery = countQuery.is("gst_rate", null);
+  else if (active !== "all") countQuery = countQuery.eq("status", active as StatusKey);
   if (q) countQuery = countQuery.ilike("title", `%${q}%`);
 
   // Badges, filtered total and the requested page are independent reads. The
@@ -160,10 +164,11 @@ export default async function SupplierProductsPage({
     )
     .eq("supplier_id", company.id);
   if (storeFilter) dataQuery = dataQuery.or(storeFilter);
-  if (active !== "all") dataQuery = dataQuery.eq("status", active as StatusKey);
+  if (active === "no_gst") dataQuery = dataQuery.is("gst_rate", null);
+  else if (active !== "all") dataQuery = dataQuery.eq("status", active as StatusKey);
   if (q) dataQuery = dataQuery.ilike("title", `%${q}%`);
 
-  const [statusCounts, { count: total }, { data: products }] = await Promise.all([
+  const [statusCounts, { count: noGstCount }, { count: total }, { data: products }] = await Promise.all([
     Promise.all(
       STATUS_KEYS.map((status) => {
         const q = supabase
@@ -174,6 +179,14 @@ export default async function SupplierProductsPage({
         return storeFilter ? q.or(storeFilter) : q;
       }),
     ),
+    (() => {
+      const q = supabase
+        .from("products")
+        .select("id", { count: "exact", head: true })
+        .eq("supplier_id", company.id)
+        .is("gst_rate", null);
+      return storeFilter ? q.or(storeFilter) : q;
+    })(),
     countQuery,
     dataQuery
       .order(sort.column, { ascending: sort.ascending })
@@ -184,6 +197,7 @@ export default async function SupplierProductsPage({
     counts[status] = count;
     counts.all += count;
   });
+  counts.no_gst = noGstCount ?? 0;
 
   const pageCount = Math.max(1, Math.ceil((total ?? 0) / PER_PAGE));
   const page = Math.min(Math.max(requestedPage, 1), pageCount);
