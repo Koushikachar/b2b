@@ -35,7 +35,8 @@ import { isMemberRole, type MemberRole } from "@/lib/supplier/permissions";
 
 type MemberRow = {
   id: string;
-  email: string;
+  email: string | null;
+  phone: string | null;
   role: string;
   created_at: string;
 };
@@ -60,7 +61,7 @@ export default async function SupplierTeamPage() {
 
   const { data: members } = await supabase
     .from("company_members")
-    .select("id, email, role, created_at")
+    .select("id, email, phone, role, created_at")
     .eq("company_id", companyId)
     .order("created_at", { ascending: true });
 
@@ -84,7 +85,7 @@ export default async function SupplierTeamPage() {
         <CardHeader className="border-b border-border px-5 py-4">
           <CardTitle>Add a team member</CardTitle>
           <CardDescription>
-            Enter their email and pick a role. We email them a sign-in link, or an invite if they are new.
+            Enter their email or mobile number and pick a role. By mobile number nothing is sent; they sign in with it.
           </CardDescription>
         </CardHeader>
         <CardContent className="px-5 py-5">
@@ -117,7 +118,7 @@ export default async function SupplierTeamPage() {
               <Table className="min-w-[480px]">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Email</TableHead>
+                    <TableHead>Email / mobile</TableHead>
                     <TableHead>Role</TableHead>
                     <TableHead>Added</TableHead>
                     <TableHead>
@@ -129,7 +130,7 @@ export default async function SupplierTeamPage() {
                   {rows.map((m) => (
                     <TableRow key={m.id}>
                       <TableCell className="max-w-48 truncate font-medium">
-                        {m.email}
+                        {m.email ?? m.phone}
                       </TableCell>
                       <TableCell>
                         <TeamRoleSelect
@@ -141,7 +142,7 @@ export default async function SupplierTeamPage() {
                         {formatDate(m.created_at)}
                       </TableCell>
                       <TableCell className="text-right">
-                        <TeamRemoveButton memberId={m.id} email={m.email} />
+                        <TeamRemoveButton memberId={m.id} email={m.email ?? m.phone ?? "This person"} />
                       </TableCell>
                     </TableRow>
                   ))}
