@@ -61,15 +61,18 @@ export function parseCatalogueInteger(
 export function parseCatalogueSort(
   value: string | undefined,
   hasImageSearch = false,
+  hasQuery = false,
 ): CatalogueSort {
+  // "Best match" only means something for an image or text search.
+  const ranked = hasImageSearch || hasQuery
   if (
     value &&
     CATALOGUE_SORTS.includes(value as CatalogueSort) &&
-    (value !== "relevance" || hasImageSearch)
+    (value !== "relevance" || ranked)
   ) {
     return value as CatalogueSort
   }
-  return hasImageSearch ? "relevance" : "newest"
+  return ranked ? "relevance" : "newest"
 }
 
 export function parseCatalogueFilters(
@@ -82,7 +85,7 @@ export function parseCatalogueFilters(
     .slice(0, 120)
   const imageToken = first(searchParams.img)
   const imageIds = decodeImageResultToken(imageToken)
-  const sort = parseCatalogueSort(first(searchParams.sort), !!imageIds)
+  const sort = parseCatalogueSort(first(searchParams.sort), !!imageIds, query !== "")
 
   return {
     query,
@@ -99,7 +102,7 @@ export function parseCatalogueFilters(
 }
 
 function isDefaultSort(filters: CatalogueFilters) {
-  if (filters.imageToken) return filters.sort === "relevance"
+  if (filters.imageToken || filters.query) return filters.sort === "relevance"
   return filters.sort === "newest"
 }
 

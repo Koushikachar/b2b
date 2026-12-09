@@ -357,12 +357,15 @@ export type CataloguePage = {
   items: CatalogueProduct[];
   nextCursor: string | null;
   total: number;
+  /** Nothing matched the search: these are the closest products instead. */
+  similar?: boolean;
 };
 
 type RawCataloguePage = {
   items?: CatalogueProduct[];
   nextCursor?: CatalogueCursor | null;
   total?: number;
+  similar?: boolean;
 };
 
 /**
@@ -411,6 +414,7 @@ export async function getCataloguePage(
     items: await attachListingExtras(supabase, page.items ?? []),
     nextCursor,
     total: Number(page.total ?? 0),
+    similar: page.similar === true,
   };
 }
 

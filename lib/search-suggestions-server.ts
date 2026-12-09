@@ -40,15 +40,12 @@ async function fetchSuggestions(
   const supabase = client;
 
   const [productsRes, categoriesRes] = await Promise.all([
-    supabase
-      .from("products")
-      .select("id, title")
-      .eq("status", "approved")
-      .eq("is_hidden", false)
-      .eq("store_id", storeId)
-      .ilike("title", pattern)
-      .order("created_at", { ascending: false })
-      .limit(SUGGEST_PRODUCT_LIMIT),
+    supabase.rpc("list_storefront_products", {
+      p_query: query,
+      p_sort: "relevance",
+      p_limit: SUGGEST_PRODUCT_LIMIT,
+      p_store_id: storeId,
+    }),
     supabase
       .from("categories")
       .select("id, name, slug")
@@ -67,8 +64,9 @@ async function fetchSuggestions(
     console.error("[search-suggest] categories query failed:", categoriesRes.error.message);
   }
 
+  const items = ((productsRes.data as { items?: { id: string; title: string }[] } | null)?.items ?? []);
   return {
-    products: (productsRes.data ?? []) as SearchSuggestResponse["products"],
+    products: items.map(({ id, title }) => ({ id, title })),
     categories: (categoriesRes.data ?? []) as SearchSuggestResponse["categories"],
   };
 }

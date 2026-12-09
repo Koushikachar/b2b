@@ -63,7 +63,7 @@ const SORT_OPTIONS = [
   { value: "moq_asc", label: "MOQ: Low to High" },
 ] as const
 
-const IMAGE_SORT_OPTION = { value: "relevance", label: "Best match" } as const
+const BEST_MATCH_OPTION = { value: "relevance", label: "Best match" } as const
 
 function findCategory(categories: CatalogueCategory[], slug: string) {
   return categories.find((category) => category.slug === slug) ?? null
@@ -573,8 +573,8 @@ export function Catalogue({
     ? findCategory(categoryData, filters.categorySlug)
     : null
   const hasImageSearch = !!filters.imageToken
-  const sortOptions = hasImageSearch
-    ? [IMAGE_SORT_OPTION, ...SORT_OPTIONS]
+  const sortOptions = hasImageSearch || filters.query
+    ? [BEST_MATCH_OPTION, ...SORT_OPTIONS]
     : SORT_OPTIONS
 
   const noPrice = { minPrice: undefined, maxPrice: undefined }
@@ -666,9 +666,14 @@ export function Catalogue({
             <p className="mt-0.5 text-sm text-muted-foreground">
               {initialPage.total.toLocaleString("en-IN")} product
               {initialPage.total === 1 ? "" : "s"}
-              {filters.query ? <> for &ldquo;{filters.query}&rdquo;</> : null}
+              {filters.query && !initialPage.similar ? <> for &ldquo;{filters.query}&rdquo;</> : null}
               {activeCategory ? <> in {activeCategory.name}</> : null}
             </p>
+            {filters.query && initialPage.similar && initialPage.total > 0 ? (
+              <p className="mt-0.5 text-sm text-foreground">
+                No exact match for &ldquo;{filters.query}&rdquo;. Showing similar products.
+              </p>
+            ) : null}
             {description ? (
               <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
             ) : null}
