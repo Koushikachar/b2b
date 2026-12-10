@@ -20,6 +20,7 @@ import {
   SettingsIcon,
   ShoppingCart01Icon,
   UserGroup02Icon,
+  Video01Icon,
   Wallet01Icon,
 } from "@hugeicons/core-free-icons"
 import {
@@ -201,10 +202,11 @@ export function SupplierSidebar({
   const importActive = pathname === "/supplier/dashboard/products/import"
   const marginActive = pathname === "/supplier/dashboard/products/margin"
   const arrangeActive = pathname === "/supplier/dashboard/products/arrange"
+  const videosActive = pathname === "/supplier/dashboard/products/delivery-videos"
   const productEditActive =
     pathname.startsWith("/supplier/dashboard/products/") && isEdit(pathname)
   const productsActive =
-    productsListActive || addProductActive || importActive || productEditActive || marginActive || arrangeActive
+    productsListActive || addProductActive || importActive || productEditActive || marginActive || arrangeActive || videosActive
   const businessActive = pathname.startsWith("/supplier/dashboard/business")
   const teamActive = pathname.startsWith("/supplier/dashboard/team")
   const settingsActive = businessActive || teamActive
@@ -325,6 +327,7 @@ export function SupplierSidebar({
                 { href: "/supplier/dashboard/products", label: "All products", icon: Package01Icon, active: productsListActive },
                 { href: "/supplier/dashboard/products/new", label: "Add product", icon: Add01Icon, active: addProductActive },
                 { href: "/supplier/dashboard/products/import", label: "Import products", icon: Upload01Icon, active: importActive },
+                { href: "/supplier/dashboard/products/delivery-videos", label: "Delivery videos", icon: Video01Icon, active: videosActive },
                 ...(canArrange
                   ? [{ href: "/supplier/dashboard/products/arrange", label: "Arrange home page", icon: Sorting01Icon, active: arrangeActive }]
                   : []),

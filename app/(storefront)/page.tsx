@@ -15,6 +15,7 @@ import { RecentlyViewedSection } from "@/components/storefront/home-recently-vie
 import { FrequentlyBoughtSection } from "@/components/storefront/frequently-bought"
 import { RecommendedProductsSection } from "@/components/storefront/home-recommended"
 import { HomeShowcaseSection } from "@/components/storefront/home-showcase"
+import { DeliveryVideosSection } from "@/components/storefront/delivery-videos"
 import { DEFAULT_OG_IMAGE } from "@/lib/seo"
 import {
   CatalogueSkeleton,
@@ -118,6 +119,11 @@ export default async function HomePage({
           only flash and collapse for guests and new accounts). */}
       <Suspense fallback={null}>
         <FrequentlyBoughtSection />
+      </Suspense>
+
+      {/* Real customer delivery videos (trust); hidden until any are uploaded. */}
+      <Suspense fallback={null}>
+        <DeliveryVideosSection />
       </Suspense>
 
       <Suspense fallback={<RecommendedProductsSkeleton />}>

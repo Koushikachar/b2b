@@ -23,6 +23,11 @@ const SignupBonus = dynamic(
   { ssr: false },
 )
 
+// Signed-out visitors only; kept out of the signed-in bundle.
+const GuestSignupPrompt = dynamic(
+  () => import("@/components/storefront/guest-signup-prompt").then((mod) => mod.GuestSignupPrompt),
+  { ssr: false },
+)
 
 type User = { id: string; email: string; user_type: string; isStaff?: boolean; businessType?: string | null; phone?: string | null; fullName?: string | null; metaName?: string } | null
 type NavCategory = { slug: string; name: string }
@@ -80,7 +85,7 @@ export function StorefrontShell({
     >
       <StorefrontSession />
       <ScrollAnchorRestore />
-      {user ? <SignupBonus accountKey={user.id} onSettled={onBonusSettled} /> : null}
+      {user ? <SignupBonus accountKey={user.id} onSettled={onBonusSettled} /> : <GuestSignupPrompt />}
       {askPhone && bonusSettled ? <PhoneRequiredPrompt phone={user?.phone ?? null} /> : null}
       {askDetails ? <DetailsPrompt suggestedName={user?.metaName ?? ""} askEmail={!user?.email} /> : null}
       {askBusinessType ? <BusinessTypePrompt /> : null}
