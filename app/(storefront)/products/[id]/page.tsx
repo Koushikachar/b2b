@@ -12,6 +12,7 @@ import { SITE_NAME, SITE_URL } from "@/lib/site"
 import { serializeJsonLd } from "@/lib/json-ld"
 import { productJsonLd } from "@/lib/seo"
 import { ProductDetail, RelatedProductsSection } from "./product-detail"
+import { DeliveryVideosSection } from "@/components/storefront/delivery-videos"
 import {
   ProductDetailSkeleton,
   ProductGridSkeleton,
@@ -121,6 +122,12 @@ export default async function ProductPage({
         }
       >
         <ProductDetail product={product as never} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <DeliveryVideosSection
+          className="mx-auto mt-6 w-full max-w-7xl px-4"
+          supplierId={(product as { supplier_id?: string | null }).supplier_id ?? null}
+        />
       </Suspense>
       {catId && (
         <Suspense

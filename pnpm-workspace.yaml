@@ -21,6 +21,9 @@ allowBuilds:
   # posthog-js dependency; its install script only prints a message.
   core-js: false
   esbuild: true
+  # Downloads its ffmpeg program on install; used only by the delivery video
+  # worker (scripts/delivery-video-worker.mjs) on the app server.
+  ffmpeg-static: true
 
 # SECURITY.md S-6: patched versions of transitive packages flagged by
 # `pnpm audit` (2026-11-20), each kept inside its current major so the parent

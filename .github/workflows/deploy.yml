@@ -46,4 +46,13 @@ jobs:
             else
               HOST=127.0.0.1 pm2 start src/server.js --name image-search --node-args="--env-file=/var/www/app/.env"
             fi
+
+            # Delivery video worker: edits supplier uploads into highlight clips
+            # (scripts/delivery-video-worker.mjs, ffmpeg from the ffmpeg-static package).
+            cd /var/www/app
+            if pm2 describe delivery-videos > /dev/null 2>&1; then
+              pm2 restart delivery-videos --update-env
+            else
+              pm2 start scripts/delivery-video-worker.mjs --name delivery-videos --node-args="--env-file=/var/www/app/.env"
+            fi
             pm2 save
