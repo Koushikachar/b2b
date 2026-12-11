@@ -20,7 +20,7 @@ export function SectionHeader({
 }) {
   return (
     <div
-      className={`mb-1 flex items-start justify-between gap-2 pb-1 sm:gap-4 ${className ?? ""}`}
+      className={`mb-2 flex items-center justify-between gap-2 sm:gap-4 ${className ?? ""}`}
     >
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
@@ -29,16 +29,15 @@ export function SectionHeader({
               {icon}
             </span>
           ) : null}
-          <h2 className="text-lg font-bold tracking-tight text-foreground">
+          <h2 className="text-lg leading-tight font-bold tracking-tight text-balance text-foreground sm:text-xl">
             {title}
           </h2>
         </div>
         {subtitle ? (
-          <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
+          <p className="mt-1 text-sm leading-snug text-muted-foreground">{subtitle}</p>
         ) : null}
       </div>
       {actionLabel && actionHref ? (
-        // Same line as the title (not the subtitle): h-7 link centred on the h-8 title row.
         // A link styled as a button (not a <button> inside an <a>), named with
         // the section so "View all" says where it goes.
         <Button
@@ -46,7 +45,7 @@ export function SectionHeader({
           size="sm"
           nativeButton={false}
           render={<Link href={actionHref} aria-label={`${actionLabel}: ${title}`} />}
-          className="mt-0.5 h-7 shrink-0 text-sm font-semibold text-primary"
+          className="min-h-11 shrink-0 sm:min-h-9 text-sm font-semibold text-primary"
         >
           {actionLabel}
           <span aria-hidden>→</span>
