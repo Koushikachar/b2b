@@ -67,7 +67,7 @@ export async function RecommendedProductsSection({
   }))
 
   return (
-    <section className="mx-auto w-full max-w-7xl px-4 py-2">
+    <section className="mx-auto w-full max-w-7xl px-4 py-3 sm:py-4">
       <SectionHeader
         title={title}
         subtitle={
