@@ -1,10 +1,10 @@
 import { unstable_cache } from "next/cache"
 import { createClient } from "@supabase/supabase-js"
 import { publicImageUrl } from "@/lib/storage"
+import { DeliveryVideoTrack } from "./delivery-video-track"
 import { SectionHeader } from "@/components/storefront/section-header"
 import {
   Carousel,
-  CarouselContent,
   CarouselItem,
   CarouselNext,
   CarouselPrevious,
@@ -58,7 +58,7 @@ export async function DeliveryVideosSection({ className, supplierId }: { classNa
       <SectionHeader title="Delivered to our customers" />
       <p className="-mt-1 mb-2 text-sm text-muted-foreground">Real orders, filmed by the buyers who received them.</p>
       <Carousel opts={{ align: "start", loop: false, dragFree: true }} className="relative">
-        <CarouselContent className="-ml-2.5">
+        <DeliveryVideoTrack>
           {videos.map((video, i) => (
             <CarouselItem key={video.video_path} className="basis-35 pl-2.5 sm:basis-42.5">
               <video
@@ -72,7 +72,7 @@ export async function DeliveryVideosSection({ className, supplierId }: { classNa
               />
             </CarouselItem>
           ))}
-        </CarouselContent>
+        </DeliveryVideoTrack>
         {videos.length > 1 ? (
           <>
             <CarouselPrevious className="-left-4 z-10 hidden size-9 border-border bg-card shadow-sm hover:bg-muted md:inline-flex" />
