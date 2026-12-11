@@ -75,11 +75,6 @@ export const FAQS: Faq[] = [
       "Yes. Every order has its own page with a step-by-step status, and once it ships the carrier name and tracking reference appear there. You also get a notification at each step, including when the order is shipped and delivered.",
   },
   {
-    question: "What is the return and refund policy?",
-    answer:
-      "Returns, refunds and replacements follow the selling store's policy and applicable law; each product page shows its return policy. Defective, incorrect or misdescribed products are handled through a claim with the order ID, photos and, where required, the parcel-opening video.",
-  },
-  {
     question: "Is there a welcome offer for new buyers?",
     answer:
       "Yes. New buyer accounts receive a ₹100 welcome bonus in the Direct2Hub wallet, which can be used towards an order at checkout.",

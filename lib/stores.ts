@@ -49,7 +49,7 @@ export const D2H_CORE: StoreProgramme = {
   minOrderValue: 3000,
   audience: "Beginner Friendly",
   managedLabel: "Managed & Fulfilled",
-  highlights: ["Direct2Hub-Managed Fulfilment", "Damage Protection", "Easy Returns"],
+  highlights: ["Direct2Hub-Managed Fulfilment", "Damage Protection"],
   whyChoose: [
     { title: "Beginner-Friendly", body: "Start sourcing easily, even if you're new to B2B buying." },
     { title: "Low Minimum Order Value", body: "Place orders from just ₹3,000." },
@@ -64,7 +64,6 @@ export const D2H_CORE: StoreProgramme = {
   ],
   policies: [
     { title: "Damage protection", body: "Report transit damage with photos within 48 hours of delivery for a replacement or refund on eligible orders." },
-    { title: "Returns & refunds", body: "Eligible returns are accepted on unused products in original packaging. Approved refunds are credited to your Direct2Hub Wallet." },
     { title: "Cancellations", body: "Orders can be cancelled free of charge before they are shipped." },
   ],
   orderProgress: [
@@ -76,7 +75,6 @@ export const D2H_CORE: StoreProgramme = {
   ],
   protection: [
     "Damage protection on eligible orders",
-    "Easy returns & refunds",
     "Reliable delivery with order tracking",
   ],
   href: "/stores/d2h-core",
