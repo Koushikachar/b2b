@@ -151,6 +151,8 @@ Never rewrite unrelated history or overwrite unrelated work.
 
 Use the relevant installed skill when a task matches its domain:
 
+- Use Impeccable and UI UX Pro Max for frontend design and review. Consult docs/awesome-design-md/design-md/<brand>/DESIGN.md for brand references and follow the root DESIGN.md for project decisions.
+
 - **supabase** — Any Supabase work: database schema, migrations, RLS policies,
   auth flows, `@supabase/ssr` integration, edge functions, storage, realtime,
   Supabase CLI, or debugging Supabase errors.
