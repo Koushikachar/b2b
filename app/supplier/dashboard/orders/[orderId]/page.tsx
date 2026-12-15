@@ -571,7 +571,7 @@ export default async function SupplierOrderDetailPage({
                   {orderRow.tracking_ref ? (
                     <>
                       <CopyButton value={orderRow.tracking_ref} label="tracking number" />
-                      {" "}<TrackParcelLink trackingRef={orderRow.tracking_ref} />
+                      {" "}<TrackParcelLink trackingRef={orderRow.tracking_ref} carrier={orderRow.carrier} />
                     </>
                   ) : null}
                 </p>

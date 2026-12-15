@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { useState } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 import { dashboardHref, navLinksFor } from "@/lib/nav"
 import { Logo } from "@/components/layout/logo"
@@ -37,6 +38,12 @@ export function StorefrontHeader({
   // Remount the overlay on navigation so an open panel can never stay over the
   // next route/query without an extra state-sync effect.
   const routeKey = `${pathname}?${searchParams.toString()}`
+  // The search box keeps the searched words on the results and on a product
+  // opened from them (its URL has no `q`); any other page empties it.
+  const [searched, setSearched] = useState("")
+  const query =
+    searchParams.get("q")?.trim() || (pathname.startsWith("/products/") ? searched : "")
+  if (query !== searched) setSearched(query)
   const heroSearch = useHeroSearchVisible()
   const onShopHome = pathname === "/" || pathname === "/select"
   const showSearch = !onShopHome || heroSearch === false
@@ -89,7 +96,7 @@ export function StorefrontHeader({
               aria-hidden={!showSearch}
               inert={!showSearch}
               className={cn(
-                "w-72 transition-opacity duration-200 xl:w-80",
+                "relative w-72 transition-opacity duration-200 xl:w-80",
                 !showSearch && "pointer-events-none opacity-0",
               )}
             >
@@ -97,6 +104,7 @@ export function StorefrontHeader({
                 key={routeKey}
                 categories={megaCategories}
                 variant="field"
+                query={query}
               />
             </div>
             <CartIconLink count={cartCount} />
