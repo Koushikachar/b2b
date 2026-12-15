@@ -277,7 +277,7 @@ export default async function BuyerOrderPage({
                 Tracking number:{" "}
                 <span className="font-mono text-foreground">{orderRow.tracking_ref}</span>
                 <CopyButton value={orderRow.tracking_ref} label="tracking number" />
-                {" "}<TrackParcelLink trackingRef={orderRow.tracking_ref} />
+                {" "}<TrackParcelLink trackingRef={orderRow.tracking_ref} carrier={orderRow.carrier} />
               </p>
             ) : null}
             {orderRow.shipment_notes ? <p>{orderRow.shipment_notes}</p> : null}

@@ -22,9 +22,11 @@ import {
 } from "@/components/ui/dialog"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog"
 import { COMPANY } from "@/lib/company"
+import { COURIERS } from "@/lib/orders/shipment"
 import {
   acceptOrder,
   advanceOrderStatus,
@@ -73,6 +75,7 @@ export function OrderActionsPanel({
   const [notice, setNotice] = useState<OrderActionResult | null>(null)
   const [rejectOpen, setRejectOpen] = useState(false)
   const [shipOpen, setShipOpen] = useState(false)
+  const [courier, setCourier] = useState("")
   const [pending, startTransition] = useTransition()
 
   function run(action: () => Promise<OrderActionResult>) {
@@ -493,7 +496,7 @@ export function OrderActionsPanel({
             <DialogTitle>Record shipment</DialogTitle>
             <DialogDescription>
               The buyer sees these details on their order and uses them to
-              track the parcel. Carrier and tracking number are required.
+              track the parcel. Courier and tracking number are required.
             </DialogDescription>
           </DialogHeader>
           <form
@@ -509,18 +512,32 @@ export function OrderActionsPanel({
               ) : null}
               <input type="hidden" name="orderId" value={orderId} />
               <Field>
-                <FieldLabel htmlFor="carrier">
-                  Carrier / delivery provider
-                </FieldLabel>
-                <Input
-                  id="carrier"
-                  name="carrier"
-                  defaultValue={COMPANY.shippingPartner}
-                  placeholder="e.g. Vyoma Route, Delhivery"
-                  maxLength={120}
+                <FieldLabel htmlFor="courier">Courier</FieldLabel>
+                <NativeSelect
+                  id="courier"
+                  name={courier === "other" ? undefined : "carrier"}
+                  value={courier}
+                  onChange={(e) => setCourier(e.target.value)}
+                  className="w-full"
                   required
-                />
+                >
+                  <NativeSelectOption value="" disabled>
+                    Choose the courier
+                  </NativeSelectOption>
+                  {COURIERS.map(({ code, name }) => (
+                    <NativeSelectOption key={code} value={`${COMPANY.shippingPartner} - ${name}`}>
+                      {name}
+                    </NativeSelectOption>
+                  ))}
+                  <NativeSelectOption value="other">Other courier</NativeSelectOption>
+                </NativeSelect>
               </Field>
+              {courier === "other" ? (
+                <Field>
+                  <FieldLabel htmlFor="carrier">Courier name</FieldLabel>
+                  <Input id="carrier" name="carrier" maxLength={120} required />
+                </Field>
+              ) : null}
               <Field>
                 <FieldLabel htmlFor="trackingRef">
                   Tracking number

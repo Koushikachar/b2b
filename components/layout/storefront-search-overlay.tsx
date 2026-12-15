@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { Search01Icon } from "@hugeicons/core-free-icons"
+import { Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import {
   SearchMegaMenu,
@@ -23,8 +23,11 @@ import { glassIconClass } from "@/components/storefront/glass"
 export function StorefrontSearchOverlay({
   categories,
   variant = "icon",
+  query = "",
 }: {
   categories: MegaMenuCategory[]
+  /** What was searched: stays in the box until the ✕ empties it. */
+  query?: string
   /**
    * "field": search-box button (sticky header / homepage phone bar).
    * "glass": frosted 40px icon floating over the page (phones).
@@ -32,6 +35,7 @@ export function StorefrontSearchOverlay({
   variant?: "icon" | "field" | "glass"
 }) {
   const [open, setOpen] = useState(false)
+  const [text, setText] = useState(query)
   const triggerRef = useRef<HTMLButtonElement>(null)
   // The store tabs row sits above the sticky header, so the header's bottom
   // edge moves with scroll. Measure it on open instead of assuming the header
@@ -80,6 +84,7 @@ export function StorefrontSearchOverlay({
               // Fades while the panel is open: its own input takes over, so
               // there is only ever one search box on screen.
               className="h-10 w-full justify-start gap-2 bg-card px-3 font-normal text-muted-foreground transition-opacity hover:text-foreground data-[popup-open]:opacity-0"
+              style={text ? { paddingRight: "2.5rem" } : undefined}
             />
           ) : variant === "glass" ? (
             <Button variant="ghost" size="icon" aria-label="Search products" className={glassIconClass} />
@@ -95,9 +100,24 @@ export function StorefrontSearchOverlay({
       >
         <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-5" />
         {variant === "field" ? (
-          <span className="truncate text-sm">Search products, categories…</span>
+          <span className={text ? "truncate text-sm text-foreground" : "truncate text-sm"}>
+            {text || "Search products, categories…"}
+          </span>
         ) : null}
       </DialogPrimitive.Trigger>
+      {variant === "field" && text && !open ? (
+        <button
+          type="button"
+          aria-label="Clear search"
+          onClick={() => {
+            setText("")
+            setOpen(true)
+          }}
+          className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground hover:text-foreground"
+        >
+          <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-4" />
+        </button>
+      ) : null}
       <DialogPrimitive.Portal>
         <DialogPrimitive.Backdrop
           data-slot="storefront-search-backdrop"
@@ -122,6 +142,8 @@ export function StorefrontSearchOverlay({
           </DialogPrimitive.Title>
           <SearchMegaMenu
             categories={categories}
+            query={text}
+            onClear={() => setText("")}
             trending={TRENDING_SEARCHES}
             autoFocus
             showCategoryList={false}

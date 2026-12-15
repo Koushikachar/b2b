@@ -15,6 +15,8 @@ const BROWSE_PAGES = /^\/(products|categories|category\/[^/]+|select(\/.*)?)$/
  * Phone search (desktop has it in the sticky header), Blinkit-style glass:
  * - homepage: a full search bar that slides in once the hero search has
  *   scrolled away (never two search boxes at once);
+ * - search results (`?q=`): the full bar with the searched words, in the page
+ *   flow so it never covers the results heading;
  * - product-browsing pages (BROWSE_PAGES): a floating glass search button,
  *   top right;
  * - everything else, including product pages (their own top row has search):
@@ -26,6 +28,23 @@ export function MobileSearchBar({ categories }: { categories: MegaMenuCategory[]
   const isHome = pathname === "/" || pathname === "/select"
   const heroSearch = useHeroSearchVisible()
   const key = `${pathname}?${searchParams.toString()}`
+
+  const query = searchParams.get("q")?.trim() ?? ""
+
+  if (!isHome && query) {
+    return (
+      <header
+        className={cn("sticky top-0 z-40 px-4 pt-[calc(var(--safe-area-top)+0.5rem)] pb-2 lg:hidden", glassBarClass)}
+      >
+        <div className="flex items-center gap-2.5">
+          <Logo className="size-10 shrink-0 rounded-md object-contain" />
+          <div className="relative min-w-0 flex-1">
+            <StorefrontSearchOverlay key={key} categories={categories} variant="field" query={query} />
+          </div>
+        </div>
+      </header>
+    )
+  }
 
   if (!isHome) {
     // Only where people browse products; Store, Account, More, Orders, Cart

@@ -1,10 +1,10 @@
 "use client"
 
-import { useId, useState } from "react"
+import { useId, useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { ArrowRight01Icon, Search01Icon } from "@hugeicons/core-free-icons"
+import { ArrowRight01Icon, Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ImageSearchButton } from "@/components/storefront/image-search-button"
@@ -45,6 +45,7 @@ export function SearchMegaMenu({
   activeSlug,
   trending = [],
   query = "",
+  onClear,
   suggestions = [],
   visibleCount = 6,
   autoFocus = false,
@@ -56,6 +57,8 @@ export function SearchMegaMenu({
   activeSlug?: string
   trending?: string[]
   query?: string
+  /** The ✕ emptied the box (it also empties itself). */
+  onClear?: () => void
   suggestions?: MegaMenuSuggestion[]
   visibleCount?: number
   /** Focus the search field on mount (used by the desktop search overlay). */
@@ -85,6 +88,7 @@ export function SearchMegaMenu({
   // Live suggestions activate only after the user types, so the static
   // `suggestions` fallback (used by Storybook) keeps rendering untouched.
   const [value, setValue] = useState(query)
+  const inputRef = useRef<HTMLInputElement>(null)
   const [touched, setTouched] = useState(false)
   const [open, setOpen] = useState(false)
   const recentSearches = useRecentSearches()
@@ -152,6 +156,7 @@ export function SearchMegaMenu({
                   />
                 </span>
                 <Input
+                  ref={inputRef}
                   name="q"
                   aria-label="Search products"
                   value={value}
@@ -174,8 +179,22 @@ export function SearchMegaMenu({
                     if (e.key === "Escape") setOpen(false)
                   }}
                   // 16px on phones: iOS zooms the page into any field under 16px.
-                  className="h-full min-w-0 rounded-none border-0 bg-transparent pr-1 pl-9 text-base shadow-none focus-visible:ring-0 sm:pl-10 md:text-sm"
+                  className="h-full min-w-0 rounded-none border-0 bg-transparent pr-10 pl-9 text-base shadow-none focus-visible:ring-0 sm:pl-10 md:text-sm"
                 />
+                {value ? (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setValue("")
+                      onClear?.()
+                      inputRef.current?.focus()
+                    }}
+                    className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground hover:text-foreground"
+                  >
+                    <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-4" />
+                  </button>
+                ) : null}
               </div>
               <span className="flex shrink-0 items-stretch border-l border-border">
                 <ImageSearchButton className="h-full rounded-r-md border-0 bg-transparent px-3 shadow-none hover:bg-muted/60" />
