@@ -3,11 +3,12 @@ import { z } from "zod";
 /**
  * Couriers a seller can pick when shipping; `code` is the Vyoma tracker's own
  * name for it. To offer another one, add it here (the tracker also knows
- * xpressbees, dhl, fedex and ups).
+ * dhl, fedex and ups).
  */
 export const COURIERS = [
   { code: "ekart", name: "Ekart" },
   { code: "delhivery", name: "Delhivery" },
+  { code: "xpressbees", name: "Xpressbees" },
 ] as const;
 
 /**
