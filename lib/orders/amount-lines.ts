@@ -7,12 +7,8 @@ export type AmountLine = { label: string; amount: number };
  * owner's order (2026-12-09): Subtotal (products) → coupon → Direct2Hub wallet →
  * After wallet → Delivery → GST. The caller adds Total.
  *
- * GST is charged on the product price after any coupon, not on what is left
- * after the wallet (owner's choice), so these rows add up to the same total as
- * before. That is why the row after the wallet is "After wallet", not "Taxable
- * Value": the taxable value is the Subtotal less the coupon. It shows only when
- * wallet money was used. Wallet money beyond the products comes off after GST,
- * so "After wallet" never goes below zero.
+ * Use the supplied GST so historical orders retain their original amounts.
+ * Older orders may also have used wallet credit against GST.
  */
 export function amountLines(input: {
   products: number;

@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { amountLines } from "../lib/orders/amount-lines";
 
-// Owner, 2026-12-09: invoices, the order page and checkout read
-// Subtotal → Direct2Hub wallet → After wallet → GST → Total.
-// GST stays on the product price (owner's choice), so totals do not change;
-// the Subtotal (after any coupon) is the taxable value, so the row after the
-// wallet is called "After wallet", not "Taxable Value".
+// Saved GST is displayed as recorded, including for historical orders.
 describe("amountLines", () => {
   it("shows subtotal, wallet, after wallet, then GST", () => {
     expect(amountLines({ products: 5000, wallet: 100, gst: 900 })).toEqual([

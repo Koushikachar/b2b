@@ -1,11 +1,12 @@
 "use server";
 
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { getSupplierContext } from "@/lib/auth/guard";
-import { recordOrderNotification } from "@/lib/notifications/order-notifications";
+import { recordOrderNotification, sendPaymentConfirmation } from "@/lib/notifications/order-notifications";
 import {
   availableSupplierActions,
   parseOrderStatus,
@@ -194,16 +195,22 @@ export async function setOrderPaymentStatus(
     return err("Payment status is already set to that.");
   }
 
-  const { error } = await supabase
+  // Only the request that actually transitions the payment may notify the buyer.
+  const { data: updated, error } = await supabase
     .from("orders")
     .update({ payment_status: parsed.data.paymentStatus })
     .eq("id", order.id)
-    .eq("supplier_id", order.supplier_id);
+    .eq("supplier_id", order.supplier_id)
+    .eq("payment_status", order.payment_status)
+    .select("reference, delivery")
+    .maybeSingle();
   if (error) {
     console.error("setOrderPaymentStatus failed:", error.code, error.message);
     return err("Could not update payment status. Try again.");
   }
+  if (!updated) return err("Payment status changed. Refresh the order and try again.");
   if (parsed.data.paymentStatus === "paid") {
+    after(() => sendPaymentConfirmation(updated.delivery?.phone, updated.reference));
     await recordOrderNotification(supabase, order.id, "payment_confirmed_buyer");
   }
   refreshOrderPaths(order.id);

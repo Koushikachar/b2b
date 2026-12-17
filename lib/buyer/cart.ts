@@ -89,6 +89,35 @@ export function gstForLines(
   return roundCurrency(gst * taxableRatio);
 }
 
+/** Match create_orders_from_cart's UUID order while preserving display order. */
+export function applyCheckoutWallet<T extends {
+  supplierId: string;
+  subtotal: number;
+  total: number;
+  lines: { lineTotal: number; gstRate?: number | null }[];
+}>(groups: T[], balance: number) {
+  let left = Math.max(0, roundCurrency(balance));
+  const credits = new Map<string, number>();
+  for (const group of [...groups].sort((a, b) => a.supplierId.localeCompare(b.supplierId))) {
+    const credit = Math.min(left, roundCurrency(group.total));
+    credits.set(group.supplierId, credit);
+    left = roundCurrency(left - credit);
+  }
+
+  const priced = groups.map((group) => {
+    const wallet = credits.get(group.supplierId) ?? 0;
+    const taxable = roundCurrency(group.total - wallet);
+    const gst = gstForLines(group.lines, group.subtotal > 0 ? taxable / group.subtotal : 0);
+    return { ...group, wallet, gst, grandTotal: roundCurrency(taxable + gst) };
+  });
+  return {
+    groups: priced,
+    wallet: roundCurrency(priced.reduce((sum, g) => sum + g.wallet, 0)),
+    gst: roundCurrency(priced.reduce((sum, g) => sum + g.gst, 0)),
+    grandTotal: roundCurrency(priced.reduce((sum, g) => sum + g.grandTotal, 0)),
+  };
+}
+
 /** Price every line and roll up the shared-minimum gate. */
 export function summarizeCart(
   lines: CartLinePricing[],

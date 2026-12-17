@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { publicTransformedImageUrl } from "@/lib/storage";
+import { applyCheckoutWallet } from "@/lib/buyer/cart";
 import { amountLines } from "@/lib/orders/amount-lines";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { PlusSignIcon, Wallet01Icon } from "@hugeicons/core-free-icons";
@@ -66,12 +67,12 @@ export function CheckoutClient({
 
   const [useWallet, setUseWallet] = useState(false);
   // Preview only; the server re-reads the balance and applies it per order.
-  const walletUse = useWallet ? Math.min(Math.max(walletBalance, 0), preview.grandTotal) : 0;
+  const amounts = applyCheckoutWallet(preview.groups, useWallet ? walletBalance : 0);
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
       <div className="flex min-w-0 flex-1 flex-col gap-4">
-        {preview.groups.map((group) => (
+        {amounts.groups.map((group) => (
           <Card key={group.supplierId} className="rounded-lg p-4">
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-semibold">Items</p>
@@ -125,6 +126,12 @@ export function CheckoutClient({
                   <span className="font-bold text-success tabular-nums">
                     −{formatRupees(group.coupon.discount)}
                   </span>
+                </div>
+              ) : null}
+              {group.wallet > 0 ? (
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Direct2Hub wallet</span>
+                  <span className="font-bold text-success tabular-nums">-{formatRupees(group.wallet)}</span>
                 </div>
               ) : null}
               {group.couponError ? <p className="text-xs text-warning">{group.couponError}</p> : null}
@@ -233,7 +240,7 @@ export function CheckoutClient({
         <Card className="h-fit rounded-lg p-4 lg:sticky lg:top-32">
           <p className="text-sm font-semibold">Order summary</p>
           <div className="mt-3 flex flex-col gap-1.5 text-sm">
-            {amountLines({ products: preview.subtotal, coupon: preview.savings, wallet: walletUse, gst: preview.gst }).map(
+            {amountLines({ products: preview.subtotal, coupon: preview.savings, wallet: amounts.wallet, gst: amounts.gst }).map(
               (line) => (
                 <div key={line.label} className="flex items-center justify-between">
                   <span className="text-muted-foreground">{line.label}</span>
@@ -253,7 +260,7 @@ export function CheckoutClient({
           <div className="mt-2 flex items-center justify-between border-t border-border pt-2 text-sm">
             <span className="font-semibold">Total to pay</span>
             <span className="text-base font-bold tabular-nums">
-              {formatRupees(Math.max(0, preview.grandTotal - walletUse))}
+              {formatRupees(amounts.grandTotal)}
             </span>
           </div>
 
