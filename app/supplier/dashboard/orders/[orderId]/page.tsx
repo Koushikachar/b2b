@@ -500,7 +500,7 @@ export default async function SupplierOrderDetailPage({
           ) : (
             <>
               <div className="flex items-center justify-between border-t border-border pt-2">
-                <span className="font-medium">To collect</span>
+                <span className="font-medium">Total</span>
                 <span className="font-bold tabular-nums">
                   {formatRupees(amountDue)}
                 </span>

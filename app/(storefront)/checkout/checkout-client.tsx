@@ -251,7 +251,7 @@ export function CheckoutClient({
             </div>
           </div>
           <div className="mt-2 flex items-center justify-between border-t border-border pt-2 text-sm">
-            <span className="font-semibold">Total to pay</span>
+            <span className="font-semibold">Total</span>
             <span className="text-base font-bold tabular-nums">
               {formatRupees(Math.max(0, preview.grandTotal - walletUse))}
             </span>

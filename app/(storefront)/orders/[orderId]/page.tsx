@@ -386,7 +386,7 @@ export default async function BuyerOrderPage({
               />
             ))}
             <div className="flex items-center justify-between border-t border-border pt-2">
-              <span className="font-medium">Total to pay</span>
+              <span className="font-medium">Total</span>
               <span className="font-bold tabular-nums">{formatRupees(totalAmount)}</span>
             </div>
             {Number(orderRow.paid_amount) > 0 && !paid ? (

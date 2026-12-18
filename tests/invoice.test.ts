@@ -59,10 +59,10 @@ describe("buildInvoiceModel", () => {
     ]);
   });
 
-  it("shows subtotal, GST and the total the buyer owes", () => {
+  it("shows taxable amount, GST and the total the buyer owes", () => {
     const model = buildInvoiceModel(order, null);
     expect(model.summary).toEqual([
-      { label: "Subtotal", amount: 10856 },
+      { label: "Taxable amount", amount: 10856 },
       { label: "GST", amount: 1187.08 },
     ]);
     expect(model.total).toBe(12043.08);
@@ -73,18 +73,20 @@ describe("buildInvoiceModel", () => {
     expect(model.summary).toEqual([
       { label: "Subtotal", amount: 10856 },
       { label: "Coupon discount", amount: -1000 },
+      { label: "Taxable amount", amount: 9856 },
     ]);
     expect(model.total).toBe(9856);
   });
 
-  it("deducts the wallet after GST", () => {
-    const model = buildInvoiceModel({ ...order, walletAmount: 100 }, null);
+  it("separates the invoice total from the balance after wallet payment", () => {
+    const model = buildInvoiceModel({ ...order, subtotal: 1000, gstAmount: 180, walletAmount: 100 }, null);
     expect(model.summary).toEqual([
-      { label: "Subtotal", amount: 10856 },
-      { label: "GST", amount: 1187.08 },
+      { label: "Taxable amount", amount: 1000 },
+      { label: "GST", amount: 180 },
+      { label: "Invoice total", amount: 1180 },
       { label: "Direct2Hub wallet", amount: -100 },
     ]);
-    expect(model.total).toBe(11943.08);
+    expect(model.total).toBe(1080);
   });
 
   it("uses the accepted quotation's lines and totals when there is one", () => {
@@ -97,7 +99,7 @@ describe("buildInvoiceModel", () => {
     });
     expect(model.rows).toHaveLength(1);
     expect(model.summary).toEqual([
-      { label: "Subtotal", amount: 10000 },
+      { label: "Taxable amount", amount: 10000 },
       { label: "Delivery", amount: 500 },
       { label: "GST", amount: 1800 },
     ]);

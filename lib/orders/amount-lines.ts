@@ -1,6 +1,8 @@
+import { roundRupees } from "./quotation";
+
 export type AmountLine = { label: string; amount: number };
 
-/** Apply wallet payments once, after delivery and GST. The caller adds the total. */
+/** Display rows include intermediate totals. Callers calculate the final balance separately. */
 export function amountLines(input: {
   products: number;
   coupon?: number;
@@ -12,10 +14,18 @@ export function amountLines(input: {
   const wallet = Number(input.wallet ?? 0);
   const delivery = Number(input.delivery ?? 0);
   const gst = Number(input.gst);
-  const lines: AmountLine[] = [{ label: "Subtotal", amount: input.products }];
-  if (coupon > 0) lines.push({ label: "Coupon discount", amount: -coupon });
+  const taxable = roundRupees(input.products - coupon);
+  const lines: AmountLine[] = [];
+  if (coupon > 0) {
+    lines.push({ label: "Subtotal", amount: input.products });
+    lines.push({ label: "Coupon discount", amount: -coupon });
+  }
+  lines.push({ label: "Taxable amount", amount: taxable });
   if (delivery > 0) lines.push({ label: "Delivery", amount: delivery });
   if (gst > 0) lines.push({ label: "GST", amount: gst });
-  if (wallet > 0) lines.push({ label: "Direct2Hub wallet", amount: -wallet });
+  if (wallet > 0) {
+    lines.push({ label: "Invoice total", amount: roundRupees(taxable + delivery + gst) });
+    lines.push({ label: "Direct2Hub wallet", amount: -wallet });
+  }
   return lines;
 }
