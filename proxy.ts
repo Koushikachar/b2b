@@ -37,6 +37,14 @@ export const config = {
       ],
     },
     {
+      source: "/stores/:shop(d2h-core|d2h-select)",
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "next-router-segment-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
+    {
       source: "/select",
       missing: [
         { type: "header", key: "next-router-prefetch" },

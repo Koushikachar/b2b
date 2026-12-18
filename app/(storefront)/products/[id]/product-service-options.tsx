@@ -81,7 +81,7 @@ const SERVICES: Service[] = [
     ],
     note: {
       heading: "Important conditions",
-      text: `Record a clear, continuous parcel-opening video showing the package from all sides (360°), especially for shipments delivered outside Surat. Keep the original packaging and contact support promptly if damage is discovered. Claims are subject to eligibility, evidence requirements, verification and ${partner}'s applicable protection terms. Coverage is not guaranteed for every claim.`,
+      text: `Record a clear, continuous parcel-opening video showing the package from all sides (360°). Keep the original packaging and contact support promptly if damage is discovered. Claims are subject to eligibility, evidence requirements, verification and ${partner}'s applicable protection terms. Coverage is not guaranteed for every claim.`,
     },
   },
   {
@@ -192,9 +192,9 @@ function ServicePanel({ service }: { service: Service }) {
 
 /**
  * Service strip on the product page: three service tiles that each open a
- * detail panel, plus a WhatsApp chat with D2H Core.
+ * detail panel, plus a WhatsApp chat with the product's shop.
  */
-export function ProductServiceOptions({ whatsappHref }: { whatsappHref: string }) {
+export function ProductServiceOptions({ whatsappHref, shopName }: { whatsappHref: string; shopName: "Core" | "Select" }) {
   const [selected, setSelected] = useState<Service | null>(null)
 
   return (
@@ -248,7 +248,7 @@ export function ProductServiceOptions({ whatsappHref }: { whatsappHref: string }
         </span>
         <span className="min-w-0 flex-1">
           WhatsApp Now
-          <span className="block text-xs font-normal text-whatsapp-dark/80">Quick answers from Direct2Hub Core</span>
+          <span className="block text-xs font-normal text-whatsapp-dark/80">Quick answers from Direct2Hub {shopName}</span>
         </span>
         <HugeiconsIcon icon={ArrowUpRight01Icon} strokeWidth={2} className="size-4 shrink-0" />
       </a>

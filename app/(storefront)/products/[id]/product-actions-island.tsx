@@ -73,7 +73,7 @@ export async function ProductActionsIsland({
             <span className="block text-xs text-muted-foreground">Save it to find it fast, or ask us when it&apos;s back.</span>
           </span>
           <a
-            href={d2hWhatsappLink({ productTitle: title })}
+            href={d2hWhatsappLink({ productTitle: title, storeSlug: shop.slug })}
             target="_blank"
             rel="noopener noreferrer"
             className="press inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-whatsapp px-3 text-xs font-semibold text-white hover:bg-whatsapp-dark"

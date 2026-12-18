@@ -27,8 +27,8 @@ import { canSeeShop } from "@/lib/shop-store"
 import { getCachedHomeCategories, getCachedProducts, getCachedStoreId } from "@/lib/storefront-cache"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import { formatRupees } from "@/lib/format"
-import { ORDERS_WHATSAPP } from "@/lib/site"
-import { normalizeUserPhone } from "@/lib/user-phone"
+import { ORDERS_WHATSAPP, SELECT_WHATSAPP } from "@/lib/site"
+import { whatsappContactLink } from "@/lib/orders/whatsapp-link"
 import { Breadcrumbs } from "@/components/layout/breadcrumbs"
 import { ProductCard, type ProductCardData } from "@/components/storefront/product-card"
 import { ProductImage } from "@/components/storefront/product-image"
@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!store) return { robots: { index: false, follow: false } }
   return {
     // Owner, 2026-12-09: no "wholesale"; Direct2Hub is an ecommerce enablement platform.
-    title: { absolute: `Direct2Hub ${store.name} – Ready-to-Ship Products Online` },
+    title: { absolute: `Direct2Hub ${store.name} – ${store.slug === "d2h-select" ? "Trending Wholesale Products" : "Ready-to-Ship Products Online"}` },
     description: store.summary,
     alternates: { canonical: `/stores/${store.slug}` },
     openGraph: { title: store.name, description: store.summary, url: `/stores/${store.slug}`, images: [DEFAULT_OG_IMAGE] },
@@ -89,21 +89,22 @@ export default async function StoreProgrammePage({ params }: Props) {
   if (store.slug !== "d2h-core" && (!storeId || !(await canSeeShop(storeId)))) notFound()
 
   const catalogue = await getCachedProducts({ perPage: 1, sort: "newest", storeId })
-  // Store section: the orders number (owner, 2026-11-28).
-  const whatsapp = ORDERS_WHATSAPP
-    ? `https://wa.me/91${normalizeUserPhone(ORDERS_WHATSAPP)}?text=${encodeURIComponent(`Hi, I have a question about ${store.name}.`)}`
-    : null
+  const isSelect = store.slug === "d2h-select"
+  const whatsapp = whatsappContactLink(
+    isSelect ? SELECT_WHATSAPP : ORDERS_WHATSAPP,
+    `Hi, I have a question about ${store.name}.`,
+  )
 
   const stats: { icon: IconSvgElement; value: string; label: string }[] = [
     { icon: Package01Icon, value: catalogue.total > 0 ? catalogue.total.toLocaleString("en-IN") : "—", label: "Products" },
     { icon: ShoppingCart01Icon, value: formatRupees(store.minOrderValue), label: "Minimum Order Value" },
-    { icon: UserGroupIcon, value: store.audience.split(" ")[0], label: store.audience.split(" ").slice(1).join(" ") },
+    { icon: UserGroupIcon, ...store.audience },
     { icon: Settings02Icon, value: "Direct2Hub", label: store.managedLabel },
   ]
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-5">
-      <Breadcrumbs desktopOnly items={[{ label: "Home", href: "/" }, { label: "Stores", href: "/stores" }, { label: store.name }]} />
+      <Breadcrumbs desktopOnly items={[{ label: "Home", href: isSelect ? "/select" : "/" }, { label: "Stores", href: "/stores" }, { label: store.name }]} />
 
       {/* Hero */}
       <header className="overflow-hidden rounded-2xl border border-brand-100 bg-gradient-to-br from-brand-50 via-card to-brand-100">
@@ -147,9 +148,9 @@ export default async function StoreProgrammePage({ params }: Props) {
             <p className="relative mt-1 text-sm font-medium">{store.heroSubtitle}</p>
             <ul className="relative mt-4 grid grid-cols-3 gap-2">
               {[
-                { icon: Package01Icon, label: "Curated Products" },
-                { icon: FlashIcon, label: "Fast Fulfilment" },
-                { icon: ShieldCheckIcon, label: "Buyer Protection" },
+                { icon: Package01Icon, label: isSelect ? store.highlights[0] : "Curated Products" },
+                { icon: FlashIcon, label: isSelect ? store.highlights[1] : "Fast Fulfilment" },
+                { icon: ShieldCheckIcon, label: isSelect ? store.highlights[2] : "Buyer Protection" },
               ].map((f) => (
                 <li key={f.label} className="flex flex-col items-center gap-1.5">
                   <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -201,7 +202,7 @@ export default async function StoreProgrammePage({ params }: Props) {
             id="products"
             title="Product Catalogue"
             action={
-              <Link href="/products" className="inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap text-primary hover:underline">
+              <Link href={isSelect ? "/select" : "/products"} className="inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap text-primary hover:underline">
                 View All Products
                 <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} className="size-4" />
               </Link>

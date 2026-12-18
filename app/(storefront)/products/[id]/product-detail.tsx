@@ -156,8 +156,8 @@ export function ProductDetail({ product }: { product: Product }) {
     sortedVariants.length > 0 ||
     Boolean(product.packaging_details)
 
-  // Chat with D2H Core about this product (no order number before an order).
-  const whatsappHref = d2hWhatsappLink({ productTitle: product.title })
+  // Use the product's own shop even on a direct link.
+  const whatsappHref = d2hWhatsappLink({ productTitle: product.title, storeSlug: product.store_slug })
 
   // Personalized buy box streams in separately (own Suspense below) so the
   // cached body never waits for per-user lookups.
@@ -223,7 +223,7 @@ export function ProductDetail({ product }: { product: Product }) {
             <ProductStoreCard supplier={supplier} storeSlug={product.store_slug ?? null} />
           )}
 
-          <ProductServiceOptions whatsappHref={whatsappHref} />
+          <ProductServiceOptions whatsappHref={whatsappHref} shopName={product.store_slug === "d2h-select" ? "Select" : "Core"} />
 
           {/* Quantity pricing */}
           {slabs.length > 0 && (

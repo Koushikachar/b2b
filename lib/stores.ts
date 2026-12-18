@@ -18,7 +18,7 @@ export type StoreProgramme = {
   heroSubtitle: string
   about: string
   minOrderValue: number
-  audience: string
+  audience: { value: string; label: string }
   managedLabel: string
   highlights: string[]
   whyChoose: StoreFeature[]
@@ -47,7 +47,7 @@ export const D2H_CORE: StoreProgramme = {
   about:
     "Core is the official store of Direct2Hub, built to make sourcing simple, reliable, and hassle-free. We offer a curated range of quality products, managed and fulfilled directly by Direct2Hub from our warehouse in Surat, Gujarat.",
   minOrderValue: 3000,
-  audience: "Beginner Friendly",
+  audience: { value: "Beginner", label: "Friendly" },
   managedLabel: "Managed & Fulfilled",
   highlights: ["Direct2Hub-Managed Fulfilment", "Damage Protection"],
   whyChoose: [
@@ -90,21 +90,32 @@ export const D2H_SELECT: StoreProgramme = {
   slug: "d2h-select",
   name: "Select",
   logo: "/stores/store-select.webp",
-  summary: "Winning products, hot sellers and Under ₹9–₹99 deals, managed and fulfilled by Direct2Hub.",
+  location: "Rajkot, Gujarat",
+  warehouse: "Rajkot, Gujarat",
+  summary: "Trending, high-demand products at competitive wholesale prices for ecommerce sellers, resellers and shop owners.",
   heroTitle: "Select",
-  heroSubtitle: "Winning products, hot sellers and Under ₹9–₹99 deals",
+  heroSubtitle: "Direct2Hub's own store for trending wholesale products",
+  about: "Select offers trending, high-demand products at competitive wholesale prices. Direct2Hub manages and fulfils orders directly from our warehouse in Rajkot, Gujarat.",
   minOrderValue: 6000,
-  whyChoose: D2H_CORE.whyChoose.map((item) =>
-    item.title === "Low Minimum Order Value"
-      ? { title: "Curated deals", body: "Winning products, hot sellers and Under ₹9–₹99 picks in one place." }
-      : item,
+  audience: { value: "Wide Range", label: "Low Wholesale Prices" },
+  highlights: ["Trending Products", "Wholesale Pricing", "Direct Fulfilment"],
+  whyChoose: [
+    { title: "Extensive Product Range", body: "Explore products across multiple categories." },
+    { title: "Trending & High-Demand Products", body: "Discover trending products for your business." },
+    { title: "Competitive Wholesale Pricing", body: "Source products at competitive wholesale prices." },
+    { title: "Direct2Hub-Managed Fulfilment", body: "Direct2Hub packs and ships your orders from Rajkot." },
+  ],
+  orderProgress: D2H_CORE.orderProgress.map((step) =>
+    step.title === "Packed & quality checked"
+      ? { ...step, body: "Products are packed at the Rajkot warehouse after a quality check." }
+      : step,
   ),
   ordering: D2H_CORE.ordering.map((item) =>
     item.title === "Minimum order value"
       ? { title: "Minimum order value", body: "₹6,000 per order across any mix of Select products." }
       : item,
   ),
-  href: "/select",
+  href: "/stores/d2h-select",
 }
 
 export const STORE_PROGRAMMES: StoreProgramme[] = [D2H_CORE, D2H_SELECT]

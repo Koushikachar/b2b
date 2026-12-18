@@ -26,7 +26,7 @@ export function StoreCard({
   const stats = [
     { icon: Package01Icon, value: productCount > 0 ? `${productCount.toLocaleString("en-IN")}` : "—", label: "Products" },
     { icon: ShoppingCart01Icon, value: formatRupees(store.minOrderValue), label: "Min. Order Value" },
-    { icon: UserGroupIcon, value: store.audience.split(" ")[0], label: store.audience.split(" ").slice(1).join(" ") || "Friendly" },
+    { icon: UserGroupIcon, ...store.audience },
     { icon: ShieldCheckIcon, value: "Buyer", label: "Protection" },
   ]
 

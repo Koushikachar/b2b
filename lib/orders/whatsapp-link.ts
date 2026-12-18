@@ -1,4 +1,4 @@
-import { ORDERS_WHATSAPP, SUPPORT_WHATSAPP } from "@/lib/site";
+import { ORDERS_WHATSAPP, SELECT_WHATSAPP, SUPPORT_WHATSAPP } from "@/lib/site";
 
 // Buyer -> Direct2Hub WhatsApp contact link.
 //
@@ -40,23 +40,25 @@ export function whatsappContactLink(
 }
 
 /**
- * Chat with Direct2Hub on WhatsApp: orders and products go to Direct2Hub
- * Core's number, general questions to support. The order number
+ * Product questions go to their shop. General questions go to support. The order number
  * is included only once the buyer has actually placed that order.
  */
 export function d2hWhatsappLink({
   orderReference,
   productTitle,
+  storeSlug,
 }: {
   orderReference?: string;
   productTitle?: string;
+  storeSlug?: string | null;
 }): string {
+  const selectProduct = !orderReference && productTitle && storeSlug === "d2h-select";
   const message = orderReference
     ? `Hi Direct2Hub, I completed order ${orderReference}.`
     : productTitle
-      ? `Hi Direct2Hub Core, I'm interested in ${productTitle}.`
+      ? `Hi Direct2Hub ${selectProduct ? "Select" : "Core"}, I'm interested in ${productTitle}.`
       : "Hi Direct2Hub, I have a question.";
-  const number = orderReference || productTitle ? ORDERS_WHATSAPP : SUPPORT_WHATSAPP;
-  // Both numbers are fixed, valid mobiles, so this never returns null.
+  const number = selectProduct ? SELECT_WHATSAPP : orderReference || productTitle ? ORDERS_WHATSAPP : SUPPORT_WHATSAPP;
+  // These numbers are fixed, valid mobiles, so this never returns null.
   return whatsappContactLink(number, message) ?? `https://wa.me/91${number}`;
 }

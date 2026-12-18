@@ -8,7 +8,7 @@ export function isShopSlug(value: unknown): value is ShopSlug {
 
 /** The shop a path belongs to, when the path is a shop's own home. */
 export function shopForPath(pathname: string): ShopSlug | null {
-  if (pathname === "/") return "d2h-core";
-  if (pathname === "/select" || pathname.startsWith("/select/")) return "d2h-select";
+  if (pathname === "/" || pathname === "/stores/d2h-core") return "d2h-core";
+  if (pathname === "/stores/d2h-select" || pathname === "/select" || pathname.startsWith("/select/")) return "d2h-select";
   return null;
 }

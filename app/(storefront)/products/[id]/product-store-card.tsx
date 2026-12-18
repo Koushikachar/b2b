@@ -34,7 +34,6 @@ type CardModel = {
 function cardModel(supplier: StoreCardSupplier, storeSlug: string | null): CardModel {
   const programme = storeSlug ? getStoreProgramme(storeSlug) : null
   if (programme) {
-    const [lead, ...rest] = programme.audience.split(" ")
     return {
       name: `Direct2Hub ${programme.name}`,
       href: programme.href,
@@ -42,7 +41,7 @@ function cardModel(supplier: StoreCardSupplier, storeSlug: string | null): CardM
       badge: { icon: CubeIcon, label: programme.badge },
       stats: [
         { icon: ShoppingCart01Icon, value: formatRupees(programme.minOrderValue), label: "Min. Order" },
-        { icon: UserGroupIcon, value: lead, label: rest.join(" ") },
+        { icon: UserGroupIcon, ...programme.audience },
       ],
     }
   }

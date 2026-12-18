@@ -25,5 +25,6 @@ export const SITE_NAME = COMPANY.brand;
 export const SUPPORT_WHATSAPP = "9187166233";
 /** Direct2Hub Core: product pages, the store section and orders. */
 export const ORDERS_WHATSAPP = "9187166230";
+export const SELECT_WHATSAPP = "9187166234";
 export const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "";
 export const SUPPORT_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE ?? "";
