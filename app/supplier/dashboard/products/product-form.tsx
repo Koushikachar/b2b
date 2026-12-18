@@ -28,6 +28,8 @@ import {
   MAX_PRODUCT_IMAGES,
   MIN_PRODUCT_IMAGES,
   existingImageKey,
+  productImageDigest,
+  savedImageDigests,
   extractYoutubeId,
   stagedImageIndex,
   stagedImageKey,
@@ -166,6 +168,8 @@ export function ProductForm({
   const [newFiles, setNewFiles] = useState<File[]>([])
   // Latest staged files for the async (shrink-then-stage) handlers, so two
   // quick picks don't overwrite each other with a stale list.
+  const pendingImages = useRef(0)
+  const imageDigests = useRef(new WeakMap<File, string>())
   const newFilesRef = useRef<File[]>([])
   const [removedImagePaths, setRemovedImagePaths] = useState<string[]>([])
   const [previewUrls, setPreviewUrls] = useState<string[]>([])
@@ -247,10 +251,7 @@ export function ProductForm({
     [imageOrder, imageKeys]
   )
   const effectivePrimaryImageKey = orderedImageKeys[0] ?? null
-  const totalImages =
-    existingImages.length -
-    removedImagePaths.length +
-    Math.max(newFiles.length, fileInputRef.current?.files?.length || 0)
+  const totalImages = visibleExistingImages.length + newFiles.length
   const canAddMore = totalImages < MAX_PRODUCT_IMAGES
 
   const variantsJson = useMemo(() => {
@@ -483,20 +484,44 @@ export function ProductForm({
 
   async function addFiles(picked: File[]) {
     if (picked.length === 0) return
-    void warnIfLowRes(picked)
-    // Shrink before staging: Vercel rejects a save request over 4.5 MB (413).
-    const files = await Promise.all(picked.map(shrinkImageFile))
-    const current = newFilesRef.current
-    const seen = new Set(
-      current.map((f) => `${f.name}:${f.size}:${f.lastModified}`)
-    )
-    const merged = [
-      ...current,
-      ...files.filter(
-        (f) => !seen.has(`${f.name}:${f.size}:${f.lastModified}`)
-      ),
-    ].slice(0, MAX_PRODUCT_IMAGES)
-    commitStagedFiles(merged)
+    pendingImages.current++
+    try {
+      const files = await Promise.all(picked.map(shrinkImageFile))
+      const candidates = [...newFilesRef.current, ...files]
+      await Promise.all(candidates.map(async (file) => {
+        if (!imageDigests.current.has(file)) {
+          imageDigests.current.set(file, await productImageDigest(file))
+        }
+      }))
+      const seen = savedImageDigests(visibleExistingImages.map((image) => image.path))
+      const merged = [...newFilesRef.current]
+      for (const file of merged) seen.add(imageDigests.current.get(file)!)
+      const added: File[] = []
+      let duplicate = false
+      for (const file of files) {
+        const hash = imageDigests.current.get(file)!
+        if (seen.has(hash)) {
+          duplicate = true
+          continue
+        }
+        seen.add(hash)
+        if (visibleExistingImages.length + merged.length >= MAX_PRODUCT_IMAGES) {
+          toast.add({ type: "warning", title: "Only 8 images fit in the gallery." })
+          break
+        }
+        merged.push(file)
+        added.push(file)
+      }
+      if (duplicate) toast.add({ type: "warning", title: "Duplicate images skipped." })
+      if (added.length) {
+        commitStagedFiles(merged)
+        void warnIfLowRes(added)
+      }
+    } catch {
+      toast.add({ type: "error", title: "Could not prepare these images. Please try again." })
+    } finally {
+      pendingImages.current--
+    }
   }
 
   function makePrimary(key: string) {
@@ -670,6 +695,10 @@ export function ProductForm({
     // without passing explicit validation below.
     e.preventDefault()
     if (!form) return
+    if (pendingImages.current) {
+      toast.add({ type: "warning", title: "Wait for the images to finish loading before saving." })
+      return
+    }
     if (skuDuplicate === true) {
       setInvalidField({
         id: "seller_sku",

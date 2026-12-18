@@ -695,7 +695,7 @@ export default async function SupplierOrderDetailPage({
   );
 }
 
-/** Money rows from amountLines: Subtotal → coupon → wallet → After wallet → GST. */
+/** Wallet payments come after GST. */
 function AmountRows({ lines }: { lines: AmountLine[] }) {
   return lines.map((line) => (
     <div key={line.label} className="flex items-center justify-between">

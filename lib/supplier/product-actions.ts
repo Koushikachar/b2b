@@ -1,5 +1,6 @@
 "use server";
 
+import type { OptimizedImage } from "@/lib/image-optimize";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireUser, getVerifiedSupplierId } from "@/lib/auth/guard";
@@ -11,6 +12,9 @@ import {
   orderImagePaths,
   orderImagesByKeys,
   parseImageOrder,
+  productImageDigest,
+  savedImageDigest,
+  savedImageDigests,
   productSchema,
   productVariantSchema,
   resolvePrimaryImagePath,
@@ -23,6 +27,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshCatalogue } from "@/lib/supplier/catalogue-cache";
 import { getDashboardStore } from "@/lib/supplier/dashboard-store";
 import {
+  matchesLegacyImage,
   removeStoredPaths,
   uploadProductImage,
 } from "@/lib/supplier/product-image-upload";
@@ -51,11 +56,12 @@ async function uploadImages(
   userId: string,
   productId: string,
   files: File[],
+  prepared?: Map<File, OptimizedImage>,
 ): Promise<string[]> {
   // In parallel (order preserved): one-by-one made an 8-image save wait for 8
   // optimize+upload round trips back to back.
   const results = await Promise.allSettled(
-    files.map((file) => uploadProductImage(supabase, userId, productId, file)),
+    files.map((file) => uploadProductImage(supabase, userId, productId, file, null, prepared?.get(file))),
   );
   const uploaded = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
   const failed = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
@@ -191,6 +197,10 @@ async function collectImages(formData: FormData): Promise<File[] | { error: stri
   for (const f of files) {
     const err = await validateProductImageFile(f);
     if (err) return { error: `Image ${f.name}: ${err}` };
+  }
+  const hashes = await Promise.all(files.map(productImageDigest));
+  if (new Set(hashes).size !== hashes.length) {
+    return { error: "Remove duplicate product images before saving." };
   }
   return files;
 }
@@ -523,6 +533,12 @@ const removedPaths = parseRemovedPaths(String(formData.get("removed_image_paths"
   (p) => existingPaths.includes(p),
 );
   const keptPaths = existingPaths.filter((p) => !removedPaths.includes(p));
+  const saved = savedImageDigests(keptPaths);
+  for (const file of imagesOrErr) {
+    if (saved.has(await productImageDigest(file))) {
+      return { ok: false, message: "This image is already in the product gallery." };
+    }
+  }
   if (keptPaths.length + imagesOrErr.length > MAX_PRODUCT_IMAGES) {
     return {
       ok: false,
@@ -531,6 +547,12 @@ const removedPaths = parseRemovedPaths(String(formData.get("removed_image_paths"
   }
 
   const youtubeUrl = parsed.data.youtube_url?.trim() ? parsed.data.youtube_url.trim() : null;
+
+  const prepared = new Map<File, OptimizedImage>();
+  const legacy = keptPaths.filter((path) => !savedImageDigest(path));
+  if (await matchesLegacyImage(supabase, legacy, imagesOrErr, prepared)) {
+    return { ok: false, message: "This image is already in the product gallery." };
+  }
 
   // Resolve the SEO image to one value BEFORE the single save below so the
   // product row always reflects the final choice (new / cleared / unchanged).
@@ -607,7 +629,7 @@ const removedPaths = parseRemovedPaths(String(formData.get("removed_image_paths"
   // DB mutation so a failed upload leaves the product untouched.
   let newPaths: string[] = [];
   try {
-    newPaths = await uploadImages(supabase, user.id, productId, imagesOrErr);
+    newPaths = await uploadImages(supabase, user.id, productId, imagesOrErr, prepared);
   } catch (err) {
     console.error("updateProduct image upload failed:", err);
     return { ok: false, message: "Product saved but image upload failed. Edit to retry.", productId };

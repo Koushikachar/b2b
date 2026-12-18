@@ -77,13 +77,12 @@ describe("buildInvoiceModel", () => {
     expect(model.total).toBe(9856);
   });
 
-  it("takes the wallet off the subtotal (After wallet); GST and the total are unchanged", () => {
+  it("deducts the wallet after GST", () => {
     const model = buildInvoiceModel({ ...order, walletAmount: 100 }, null);
     expect(model.summary).toEqual([
       { label: "Subtotal", amount: 10856 },
-      { label: "Direct2Hub wallet", amount: -100 },
-      { label: "After wallet", amount: 10756 },
       { label: "GST", amount: 1187.08 },
+      { label: "Direct2Hub wallet", amount: -100 },
     ]);
     expect(model.total).toBe(11943.08);
   });

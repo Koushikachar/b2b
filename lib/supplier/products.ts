@@ -15,6 +15,25 @@ export const PRODUCT_STATUSES = ["draft", "pending", "approved", "rejected"] as 
 export const MAX_PRODUCT_IMAGES = 8;
 export const MIN_PRODUCT_IMAGES = 3;
 export const MAX_PRODUCT_IMAGE_BYTES = 2 * 1024 * 1024;
+/** Identify the staged bytes independently of name, size and modification time. */
+export async function productImageDigest(file: File): Promise<string> {
+  const hash = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export function savedImageDigest(path: string) {
+  return /_sha256-([a-f0-9]{64})\./.exec(path)?.[1];
+}
+
+export function savedImageDigests(paths: string[]): Set<string> {
+  const hashes = new Set<string>();
+  for (const path of paths) {
+    const digest = savedImageDigest(path);
+    if (digest) hashes.add(digest);
+  }
+  return hashes;
+}
+
 export const MAX_VARIANTS = 20;
 
 export const PRIMARY_IMAGE_EXISTING_PREFIX = "existing:";
