@@ -29,7 +29,7 @@ export function SectionHeader({
               {icon}
             </span>
           ) : null}
-          <h2 className="text-lg max-[360px]:text-base leading-tight font-bold tracking-tight text-balance text-foreground sm:text-xl">
+          <h2 className="text-lg leading-tight font-bold tracking-tight text-balance text-foreground sm:text-xl">
             {title}
           </h2>
         </div>
@@ -45,7 +45,7 @@ export function SectionHeader({
           size="sm"
           nativeButton={false}
           render={<Link href={actionHref} aria-label={`${actionLabel}: ${title}`} />}
-          className="min-h-11 shrink-0 px-0! sm:min-h-9 text-sm max-[360px]:text-xs font-semibold text-primary"
+          className="min-h-11 shrink-0 sm:min-h-9 text-sm font-semibold text-primary"
         >
           {actionLabel}
           <span aria-hidden>→</span>

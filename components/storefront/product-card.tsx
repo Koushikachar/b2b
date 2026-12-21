@@ -52,7 +52,7 @@ function PriceLine({ price, mrp }: { price: number; mrp: number | null }) {
         {formatPrice(price)}
       </span>
       {off > 0 && mrp != null ? (
-        <span className="inline-flex items-baseline gap-1.5 text-xs">
+        <span className="flex w-full items-baseline gap-1.5 text-xs">
           <span className="text-muted-foreground line-through">{formatPrice(mrp)}</span>
           <span className="font-semibold text-success">{off}% off</span>
         </span>
@@ -66,13 +66,10 @@ export function ProductCard({
   priority = false,
   sizes = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw",
   layout = "grid",
-  featured = false,
 }: {
   product: ProductCardData
   priority?: boolean
   sizes?: string
-  /** The parent shelf already identifies the collection. Show the order minimum instead. */
-  featured?: boolean
   /** "list": a full-width row (photo left, details right) for list view. */
   layout?: "grid" | "list"
 }) {
@@ -91,16 +88,12 @@ export function ProductCard({
               sizes={sizes}
             />
           </div>
-          {soldOut || (!featured && hasShowcaseBadge(product)) ? (
+          {soldOut || hasShowcaseBadge(product) ? (
             <span className="absolute top-2 left-2 flex flex-col items-start gap-1">
               {/* Phones: small icon squares so a narrow card's photo stays
                   visible; icon + word from sm up. */}
-              {!featured && (
-                <>
-                  <ShowcaseBadges product={product} iconOnly className="sm:hidden" />
-                  <ShowcaseBadges product={product} className="hidden sm:flex" />
-                </>
-              )}
+              <ShowcaseBadges product={product} iconOnly className="sm:hidden" />
+              <ShowcaseBadges product={product} className="hidden sm:flex" />
               {soldOut ? (
                 <span className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-card px-2 py-1 text-[11px] leading-none font-semibold text-foreground shadow-xs">
                   <span aria-hidden className="size-1.5 rounded-full bg-destructive" />
@@ -127,11 +120,6 @@ export function ProductCard({
       </Link>
 
       <div className="mt-auto px-2.5 pt-1.5 pb-2.5">
-        {featured && (
-          <p className="mb-2 text-xs text-muted-foreground">
-            MOQ {product.moq} {product.moq === 1 && product.unit === "pcs" ? "piece" : product.unit}
-          </p>
-        )}
         <CardAddButton
           productId={product.id}
           moq={product.moq}

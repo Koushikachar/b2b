@@ -110,7 +110,7 @@ export function PromoSlider({
         onPointerCancel={endDrag}
         onDragStart={(e) => e.preventDefault()}
         className={cn(
-          "no-scrollbar relative grid auto-cols-[calc(50%_-_0.3125rem)] grid-flow-col gap-2.5 overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:cursor-grab",
+          "no-scrollbar relative flex mx-2 scroll-px-1 gap-3 overflow-x-auto overscroll-x-contain px-1 py-3 md:mx-3 md:py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:cursor-grab",
           dragging ? "cursor-grabbing snap-none select-none" : "snap-x snap-mandatory"
         )}
       >
@@ -127,8 +127,8 @@ export function PromoSlider({
             aria-label={`${dir === "prev" ? "Previous" : "Next"} ${label}`}
             onClick={() => scrollBy(dir === "prev" ? -1 : 1)}
             className={cn(
-              "absolute top-[min(24vw,9.5rem)] z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg border border-border bg-card text-foreground shadow-md transition-opacity duration-(--motion-fast) hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:top-[min(12vw,9.5rem)]",
-              dir === "prev" ? "-left-2" : "-right-2",
+              "absolute top-[22vw] z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg border border-border bg-card text-foreground shadow-sm transition-opacity duration-(--motion-fast) hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:top-[17vw] md:top-[min(9.5vw,7.5rem)]",
+              dir === "prev" ? "left-1" : "right-1",
               hidden && "invisible pointer-events-none opacity-0"
             )}
           >
