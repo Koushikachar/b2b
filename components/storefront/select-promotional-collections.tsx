@@ -11,17 +11,13 @@ import {
   underPriceCollection,
 } from "@/lib/promotions"
 import type { ProductCardData } from "@/components/storefront/product-card"
-import { PromoSlider } from "@/components/storefront/promo-slider"
 import {
+  PriceShortcut,
   PromoCollectionCard,
   PromoEventCard,
 } from "@/components/storefront/promo-cards"
 
-/**
- * D2H Select deals row: Winning, Hot selling, a live festival event (when one
- * is running) and the Under ₹9 / ₹29 / ₹49 / ₹99 buckets, as one swipeable
- * slider. Data is one cached read + one cached event lookup.
- */
+/** Select promotions share one cached catalogue read. */
 export async function SelectPromotionalCollections() {
   const selectStoreId = await getCachedDealsStoreId()
 
@@ -32,27 +28,20 @@ export async function SelectPromotionalCollections() {
   const liveEvent = events.find((event) => isPromoEventLive(event)) ?? null
 
   return (
-    <section aria-label="Deals" className="mx-auto w-full max-w-7xl py-4">
-      <PromoSlider label="Deals and collections">
-        <PromoCollectionCard
-          config={WINNING_COLLECTION}
-          products={collections.winning as unknown as ProductCardData[]}
-          priority
-        />
-        <PromoCollectionCard
-          config={HOT_SELLING_COLLECTION}
-          products={collections.hotSelling as unknown as ProductCardData[]}
-          priority
-        />
-        {liveEvent ? <PromoEventCard event={liveEvent} /> : null}
+    <section aria-label="Deals" className="mx-auto w-full max-w-7xl space-y-4 px-4 py-5 md:space-y-6">
+      <nav aria-label="Shop by price" className="grid grid-cols-4 gap-2 md:gap-4">
         {PRICE_LIMITS.map((limit) => (
-          <PromoCollectionCard
-            key={limit}
-            config={underPriceCollection(limit)}
-            products={collections.under[limit] as unknown as ProductCardData[]}
-          />
+          <PriceShortcut key={limit} config={underPriceCollection(limit)}
+            products={collections.under[limit] as unknown as ProductCardData[]} />
         ))}
-      </PromoSlider>
+      </nav>
+      <div className="grid gap-4 md:grid-cols-2 md:gap-5">
+        <PromoCollectionCard config={WINNING_COLLECTION}
+          products={collections.winning as unknown as ProductCardData[]} priority />
+        <PromoCollectionCard config={HOT_SELLING_COLLECTION}
+          products={collections.hotSelling as unknown as ProductCardData[]} priority />
+      </div>
+      {liveEvent ? <PromoEventCard event={liveEvent} /> : null}
     </section>
   )
 }

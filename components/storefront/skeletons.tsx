@@ -1000,29 +1000,26 @@ export function TopCategoriesSkeleton() {
 
 export function PromotionalCollectionsSkeleton() {
   return (
-    <section aria-hidden className="mx-auto w-full max-w-7xl py-4">
-      <div className="no-scrollbar flex gap-4 overflow-hidden px-4 pt-1 pb-3">
+    <section aria-hidden className="mx-auto w-full max-w-7xl space-y-4 px-4 py-5 md:space-y-6">
+      <div className="grid grid-cols-4 gap-2 md:gap-4">
         {Array.from({ length: 4 }, (_, i) => (
-          <div
-            key={i}
-            className="flex w-[84vw] max-w-[340px] shrink-0 flex-col overflow-hidden rounded-xl border border-brand-100 bg-brand-50 sm:w-[320px]"
-          >
-            <Skeleton className="h-[92px] w-full rounded-none" />
-            <div className="mx-2.5 mb-2.5 rounded-lg bg-card px-3 pt-1 pb-3">
-              {Array.from({ length: 4 }, (_, j) => (
-                <div key={j} className="flex items-center gap-3 py-2.5">
-                  <Skeleton className="size-16 rounded-lg" />
-                  <div className="flex flex-1 flex-col gap-1.5">
-                    <Skeleton className="h-3.5 w-4/5" />
-                    <Skeleton className="h-3 w-1/2" />
-                  </div>
-                  <div className="flex flex-col items-end gap-1.5">
-                    <Skeleton className="h-4 w-10" />
-                    <Skeleton className="h-8 w-[4.5rem] rounded-lg" />
-                  </div>
+          <Skeleton key={i} className="mx-auto aspect-square w-full max-w-24 rounded-full md:aspect-auto md:h-24 md:max-w-none md:rounded-xl" />
+        ))}
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 md:gap-5">
+        {[0, 1].map((i) => (
+          <div key={i} className="overflow-hidden rounded-xl border">
+            <Skeleton className="h-16 rounded-none md:h-20" />
+            <div className="grid grid-cols-2 gap-4 p-4">
+              {[0, 1].map((slot) => (
+                <div key={slot} className="space-y-2">
+                  <Skeleton className="h-32 sm:h-44" />
+                  <Skeleton className="h-10" />
+                  <Skeleton className="h-6 w-2/3" />
+                  <Skeleton className="h-4 w-1/3" />
+                  <Skeleton className="h-9" />
                 </div>
               ))}
-              <Skeleton className="mt-3 h-11 w-full rounded-lg" />
             </div>
           </div>
         ))}
