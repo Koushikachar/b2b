@@ -60,6 +60,7 @@ async function UnderPriceCatalogue({ limit, sp }: { limit: PriceLimit; sp: Catal
 
   // D2H Select's own products only (cached id lookup).
   const selectStoreId = await getCachedDealsStoreId()
+  if (!selectStoreId) notFound()
 
   // Own price band first (Under ₹29 = above ₹9 up to ₹29); the whole "≤ ₹X"
   // range only when the band is empty. A buyer-set minPrice always wins.
@@ -76,7 +77,7 @@ async function UnderPriceCatalogue({ limit, sp }: { limit: PriceLimit; sp: Catal
       maxPrice: limit,
       perPage: 1,
       sort: "newest",
-      storeId: selectStoreId ?? undefined,
+      storeId: selectStoreId,
     })
     if (inBand.total > 0) minPrice = String(band.minPrice)
   }

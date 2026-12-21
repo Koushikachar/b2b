@@ -85,8 +85,9 @@ export default async function StoreProgrammePage({ params }: Props) {
 
   // Products are scoped per store (stores table); same lookup as the homepage.
   const storeId = (await getCachedStoreId(store.slug)) ?? undefined
+  if (!storeId) notFound()
   // Select while in testing: its preview accounts only.
-  if (store.slug !== "d2h-core" && (!storeId || !(await canSeeShop(storeId)))) notFound()
+  if (store.slug !== "d2h-core" && !(await canSeeShop(storeId))) notFound()
 
   const catalogue = await getCachedProducts({ perPage: 1, sort: "newest", storeId })
   const isSelect = store.slug === "d2h-select"

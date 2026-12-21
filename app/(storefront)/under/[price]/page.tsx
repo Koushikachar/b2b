@@ -56,8 +56,9 @@ async function UnderTileCatalogue({ limit, sp }: { limit: UnderTilePrice; sp: Ca
   const requested = Number(Array.isArray(sp.maxPrice) ? sp.maxPrice[0] : sp.maxPrice)
   const maxPrice = Number.isFinite(requested) && requested >= 0 ? Math.min(requested, limit) : limit
   const coreStoreId = await getCachedStoreId("d2h-core")
+  if (!coreStoreId) notFound()
   // First page of the list, for structured data (same cached query family as the grid).
-  const firstPage = await getCachedProducts({ maxPrice: limit, perPage: 24, sort: "newest", storeId: coreStoreId ?? undefined })
+  const firstPage = await getCachedProducts({ maxPrice: limit, perPage: 24, sort: "newest", storeId: coreStoreId })
 
   return (
     <>
