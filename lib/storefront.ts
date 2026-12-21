@@ -188,7 +188,7 @@ export async function getHomeProducts(supabase: SupabaseClient, storeId?: string
     .eq("is_hidden", false);
   if (storeId) qb = qb.eq("store_id", storeId);
   const { data } = await qb
-    .order("created_at", { ascending: false })
+    .order("listed_at", { ascending: false })
     .limit(12);
 
   const products = data ?? [];
@@ -238,7 +238,7 @@ export async function getFlaggedPage(
   if (storeId) qb = qb.eq("store_id", storeId);
   const { data, count, error } = await qb
     .order(SHOWCASE_RANK[flag], { ascending: true, nullsFirst: false })
-    .order("created_at", { ascending: false })
+    .order("listed_at", { ascending: false })
     .order("id") // a fixed order, so pages never repeat or skip a product
     .range(offset, offset + limit - 1);
   if (error?.code === "PGRST103" && offset > 0) return { products: [], total: 0 };
@@ -301,7 +301,7 @@ export async function getRecommendedProducts(
       .eq("is_hidden", false);
     if (storeId) query = query.eq("store_id", storeId);
     if (ids.length > 0) query = query.or(inEitherCategory(ids));
-    return query.order("created_at", { ascending: false }).limit(limit);
+    return query.order("listed_at", { ascending: false }).limit(limit);
   };
 
   let { data } = await run(categoryIds);
@@ -756,7 +756,7 @@ async function queryProducts(supabase: SupabaseClient, params: ProductListParams
   if (rankColumn) qb = qb.order(rankColumn, { ascending: true, nullsFirst: false });
   // Newest first (also the tiebreak for MOQ). Imports add many products in
   // the same instant, so `id` keeps the order stable across pages.
-  qb = qb.order("created_at", { ascending: false }).order("id", { ascending: false });
+  qb = qb.order("listed_at", { ascending: false }).order("id", { ascending: false });
 
   qb = qb.range(from, to);
 
@@ -1056,7 +1056,7 @@ export async function getRelatedProducts(
     .or(inEitherCategory([categoryId]))
     .neq("id", excludeProductId)
     .match(storeId ? { store_id: storeId } : {})
-    .order("created_at", { ascending: false })
+    .order("listed_at", { ascending: false })
     .limit(RELATED_LIMIT);
 
   let rows = data ?? [];
@@ -1070,7 +1070,7 @@ export async function getRelatedProducts(
       .eq("is_hidden", false)
       .not("id", "in", `(${seen.join(",")})`)
       .match(storeId ? { store_id: storeId } : {})
-      .order("created_at", { ascending: false })
+      .order("listed_at", { ascending: false })
       .limit(RELATED_LIMIT - rows.length);
     rows = rows.concat(more ?? []);
   }

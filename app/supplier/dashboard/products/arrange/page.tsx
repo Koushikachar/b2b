@@ -62,7 +62,7 @@ export default async function ArrangePage({ searchParams }: { searchParams: Prom
   const flagged = (flag: "is_winning" | "is_hot_selling", rank: "winning_rank" | "hot_rank") =>
     allRows((from, to) => live().eq(flag, true)
       .order(rank, { ascending: true, nullsFirst: false })
-      .order("created_at", { ascending: false })
+      .order("listed_at", { ascending: false })
       .order("id")
       .range(from, to))
 
@@ -77,7 +77,7 @@ export default async function ArrangePage({ searchParams }: { searchParams: Prom
   const categoryItems = selected ? await allRows((from, to) => live()
     .or(inEitherCategory([selected.id]))
     .order(categoryRankColumn(selected.id), { ascending: true, nullsFirst: false })
-    .order("created_at", { ascending: false })
+    .order("listed_at", { ascending: false })
     .order("id", { ascending: false })
     .range(from, to)).catch((error) => {
       console.error("Category order unavailable", error.code)

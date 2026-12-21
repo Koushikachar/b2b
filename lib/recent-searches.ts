@@ -15,11 +15,21 @@ export const RECENT_SEARCHES_LIMIT = 6
 const EMPTY_RECENT_SEARCHES: string[] = []
 const listeners = new Set<() => void>()
 let cached: string[] | null = null
+// Core and Select each keep their own history.
+let storageKey = RECENT_SEARCHES_STORAGE_KEY
+
+/** Which shop's history to show and record: its home path ("/" or "/select"). */
+export function setRecentSearchShop(shopHome: string): void {
+  const next = shopHome === "/select" ? `${RECENT_SEARCHES_STORAGE_KEY}:select` : RECENT_SEARCHES_STORAGE_KEY
+  if (next === storageKey) return
+  storageKey = next
+  notifyFromStorage()
+}
 
 function readStoredSearches(): string[] {
   if (typeof window === "undefined") return EMPTY_RECENT_SEARCHES
   try {
-    const raw = window.localStorage.getItem(RECENT_SEARCHES_STORAGE_KEY)
+    const raw = window.localStorage.getItem(storageKey)
     if (!raw) return EMPTY_RECENT_SEARCHES
     const parsed: unknown = JSON.parse(raw)
     if (!Array.isArray(parsed)) return EMPTY_RECENT_SEARCHES
@@ -44,7 +54,7 @@ function writeStoredSearches(searches: string[]): void {
   if (typeof window === "undefined") return
   try {
     window.localStorage.setItem(
-      RECENT_SEARCHES_STORAGE_KEY,
+      storageKey,
       JSON.stringify(searches)
     )
   } catch {
@@ -75,7 +85,7 @@ export function getRecentSearchesServerSnapshot(): string[] {
 export function subscribeRecentSearches(listener: () => void): () => void {
   listeners.add(listener)
   const onStorage = (event: StorageEvent) => {
-    if (event.key !== RECENT_SEARCHES_STORAGE_KEY && event.key !== null) return
+    if (event.key !== storageKey && event.key !== null) return
     notifyFromStorage()
   }
   window.addEventListener("storage", onStorage)

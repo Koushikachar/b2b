@@ -17,8 +17,8 @@ export const SORT_COLUMNS: Record<
   SortKey,
   { column: string; ascending: boolean }
 > = {
-  newest: { column: "created_at", ascending: false },
-  oldest: { column: "created_at", ascending: true },
+  newest: { column: "listed_at", ascending: false },
+  oldest: { column: "listed_at", ascending: true },
   name_asc: { column: "title", ascending: true },
   name_desc: { column: "title", ascending: false },
 };

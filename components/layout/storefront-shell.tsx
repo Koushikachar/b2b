@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react"
 import dynamic from "next/dynamic"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
+import { setRecentSearchShop } from "@/lib/recent-searches"
+import { shopForPath } from "@/lib/shop-slugs"
 import { DetailsPrompt } from "@/components/account/details-prompt"
 import { PhoneRequiredPrompt } from "@/components/account/phone-required-prompt"
 import { BusinessTypePrompt } from "@/components/storefront/business-type-prompt"
@@ -54,6 +56,15 @@ export function StorefrontShell({
   selectOpen?: boolean
   children: ReactNode
 }) {
+  // The header (cart count, logo, categories) comes from the shared layout,
+  // which a tab tap does not re-render: ask the server again when the page's
+  // shop differs from the header's, so Core and Select never mix.
+  const router = useRouter()
+  const pageShop = shopForPath(usePathname() ?? "/")
+  useEffect(() => {
+    if (pageShop && (pageShop === "d2h-select") !== (shopHome === "/select")) router.refresh()
+  }, [pageShop, shopHome, router])
+  useEffect(() => setRecentSearchShop(shopHome), [shopHome])
   const pathname = usePathname()
   const liveCartCount = useLiveCartCount(cartCount)
   // Product detail pages own a sticky buy bar, so the bottom nav (and its

@@ -108,3 +108,18 @@ describe("recent searches", () => {
     expect(getRecentSearchesSnapshot()).toEqual(["spices"])
   })
 })
+
+describe("recent searches per shop", () => {
+  it("never shows one shop's searches in the other", async () => {
+    installWindow()
+    const { addRecentSearch, getRecentSearchesSnapshot, setRecentSearchShop } = await loadStore()
+
+    addRecentSearch("bottle")
+    setRecentSearchShop("/select")
+    expect(getRecentSearchesSnapshot()).toEqual([])
+    addRecentSearch("holder")
+    expect(getRecentSearchesSnapshot()).toEqual(["holder"])
+    setRecentSearchShop("/")
+    expect(getRecentSearchesSnapshot()).toEqual(["bottle"])
+  })
+})
