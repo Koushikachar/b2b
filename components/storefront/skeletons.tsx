@@ -1000,26 +1000,19 @@ export function TopCategoriesSkeleton() {
 
 export function PromotionalCollectionsSkeleton() {
   return (
-    <section aria-hidden className="mx-auto w-full max-w-7xl space-y-4 px-4 py-5 md:space-y-6">
-      <div className="grid grid-cols-4 gap-2 md:gap-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="mx-auto aspect-square w-full max-w-24 rounded-full md:aspect-auto md:h-24 md:max-w-none md:rounded-xl" />
+    <section aria-hidden className="mx-auto w-full max-w-7xl space-y-3 px-4 pt-2 pb-3 sm:space-y-4 sm:py-4">
+      <div className="grid grid-cols-4 gap-2.5">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="mx-auto aspect-square w-full max-w-20 rounded-full md:aspect-auto md:h-20 md:max-w-none md:rounded-lg" />
         ))}
       </div>
-      <div className="grid gap-4 md:grid-cols-2 md:gap-5">
+      <div className="grid gap-5 md:grid-cols-2 md:gap-6">
         {[0, 1].map((i) => (
-          <div key={i} className="overflow-hidden rounded-xl border">
-            <Skeleton className="h-16 rounded-none md:h-20" />
-            <div className="grid grid-cols-2 gap-4 p-4">
-              {[0, 1].map((slot) => (
-                <div key={slot} className="space-y-2">
-                  <Skeleton className="h-32 sm:h-44" />
-                  <Skeleton className="h-10" />
-                  <Skeleton className="h-6 w-2/3" />
-                  <Skeleton className="h-4 w-1/3" />
-                  <Skeleton className="h-9" />
-                </div>
-              ))}
+          <div key={i}>
+            <Skeleton className="mb-2 h-11 w-44 sm:h-9" />
+            <div className="grid grid-cols-2 gap-2.5">
+              <ProductCardSkeleton />
+              <ProductCardSkeleton />
             </div>
           </div>
         ))}

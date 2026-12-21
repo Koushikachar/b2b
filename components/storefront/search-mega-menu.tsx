@@ -161,7 +161,7 @@ export function SearchMegaMenu({
                   aria-label="Search products"
                   value={value}
                   autoFocus={autoFocus}
-                  placeholder="Search products, suppliers..."
+                  placeholder="Search products"
                   autoComplete="off"
                   // A search box with a suggestions list is a combobox; that role
                   // is what allows aria-expanded / aria-controls on an input.
@@ -179,7 +179,7 @@ export function SearchMegaMenu({
                     if (e.key === "Escape") setOpen(false)
                   }}
                   // 16px on phones: iOS zooms the page into any field under 16px.
-                  className="h-full min-w-0 rounded-none border-0 bg-transparent pr-10 pl-9 text-base shadow-none focus-visible:ring-0 sm:pl-10 md:text-sm"
+                  className="h-full min-w-0 rounded-none border-0 bg-transparent pr-10 pl-9 placeholder-shown:pr-2 text-base shadow-none focus-visible:ring-0 sm:pl-10 md:text-sm"
                 />
                 {value ? (
                   <button

@@ -8,80 +8,49 @@ import {
   type PromoCollectionConfig,
   type PromoEvent,
 } from "@/lib/promotions"
-import { CardAddButton } from "@/components/storefront/card-add-button"
+import { SectionHeader } from "./section-header"
 import { ProductImage } from "@/components/storefront/product-image"
-import type { ProductCardData } from "@/components/storefront/product-card"
-import { discountPercent } from "@/lib/format"
+import { ProductCard, type ProductCardData } from "@/components/storefront/product-card"
 
 import { PromoSlider } from "./promo-slider"
 
-function formatPrice(price: number): string {
-  return `₹${price.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`
-}
-
-function thumbUrl(product: ProductCardData, size = 360): string | null {
+function thumbUrl(product: ProductCardData): string | null {
   const first = product.images?.length
     ? [...product.images].sort((a, b) => a.sort - b.sort)[0]
     : null
   return first
     ? publicTransformedImageUrl("product_images", first.path, {
-        width: size,
-        height: size,
+        width: 112,
+        height: 112,
         fit: "contain",
       })
     : null
 }
 
-/** Price, then MRP struck through and the discount (same wording as product cards). */
-function PriceTag({ product }: { product: ProductCardData }) {
-  if (!product.pricing) {
-    return <span className="text-xs font-medium text-muted-foreground">Price on request</span>
-  }
-  const price = product.pricing.customer_price
-  const mrp = product.mrp ?? null
-  const off = discountPercent(mrp, price)
-  return (
-    <span className="flex flex-wrap items-baseline gap-x-1.5 leading-tight tabular-nums">
-      <span className="text-lg font-extrabold tracking-tight text-foreground">{formatPrice(price)}</span>
-      {off > 0 && mrp != null ? (
-        <>
-          <span className="text-xs text-muted-foreground line-through">
-            <span className="sr-only">MRP </span>
-            {formatPrice(mrp)}
-          </span>
-          <span className="text-xs font-bold text-success">{off}% off</span>
-        </>
-      ) : null}
-    </span>
-  )
-}
-
-/** A single tap takes buyers straight to the matching price band. */
 export function PriceShortcut({ config, products }: {
   config: PromoCollectionConfig
   products: ProductCardData[]
 }) {
-  const photos = products.filter((product) => product.images?.length).slice(0, 2)
+  const sample = products.find((product) => product.images?.length)
   return (
-    <Link href={config.href} aria-label={config.title}
-      className="group relative mx-auto flex aspect-square w-full max-w-24 items-center justify-center rounded-full border-2 border-brand-200 bg-brand-50 text-brand-navy shadow-xs before:absolute before:inset-1 before:rounded-full before:border before:border-dashed before:border-brand-300 md:before:hidden outline-offset-2 transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-ring md:aspect-auto md:h-24 md:max-w-none md:justify-between md:overflow-hidden md:rounded-xl md:border md:px-4">
-      <span className="flex flex-col items-center gap-0.5 md:items-start">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-brand-800 md:text-xs">Under</span>
-        <span className="text-[clamp(1.25rem,6vw,1.65rem)] leading-none font-black tracking-tight md:text-3xl">
-          <span className="text-[0.72em]">{"\u20b9"}</span>{config.id.slice(6)}
+    <Link
+      href={config.href}
+      aria-label={config.title}
+      className="press group mx-auto flex aspect-square w-full max-w-20 items-center justify-center rounded-full border border-brand-200 bg-brand-50 transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-ring md:aspect-auto md:h-20 md:max-w-none md:justify-start md:gap-3 md:rounded-lg md:border-border md:bg-card md:px-3 md:hover:bg-brand-50"
+    >
+      {sample && (
+        <span className="relative hidden size-12 shrink-0 overflow-hidden rounded-md lg:block">
+          <ProductImage src={thumbUrl(sample)} alt="" sizes="48px" />
+        </span>
+      )}
+      <span className="flex flex-col items-center md:items-start lg:flex-row lg:items-baseline lg:gap-1.5">
+        <span className="text-xs leading-4 font-medium text-foreground md:text-sm">Under</span>
+        <span className="text-xl leading-6 font-bold tracking-tight text-brand-700 md:text-2xl">
+          {config.title.replace(/^Under /, "")}
         </span>
       </span>
-      <span aria-hidden className="hidden items-center md:flex">
-        <span className="mr-3 hidden h-16 items-center gap-1 border-l border-dashed border-brand-300 pl-5 lg:flex">
-          {photos.map((product, i) => (
-            <span key={product.id}
-              className={`relative size-12 overflow-hidden rounded-lg border-2 border-white bg-white shadow-sm motion-safe:transition-transform xl:size-14 ${i ? "-ml-5 rotate-6 group-hover:rotate-12" : "-rotate-6 group-hover:-rotate-12"}`}>
-              <ProductImage src={thumbUrl(product, 128)} alt="" sizes="56px" />
-            </span>
-          ))}
-        </span>
-        <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2.5} className="size-5" />
-      </span>
+      <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} aria-hidden
+        className="ml-auto hidden size-4 shrink-0 text-muted-foreground group-hover:text-primary md:block" />
     </Link>
   )
 }
@@ -91,43 +60,29 @@ export function PromoCollectionCard({ config, products, priority = false }: {
   products: ProductCardData[]
   priority?: boolean
 }) {
-  const winning = config.id === "winning"
-  const icon = winning ? CrownIcon : FireIcon
   return (
-    <section aria-labelledby={`promo-${config.id}`}
-      className={`min-w-0 overflow-hidden rounded-xl border bg-card shadow-sm ${winning ? "border-brand-navy/20" : "border-brand-200"}`}>
-      <Link href={config.href} aria-label={config.ctaLabel}
-        className={`group relative isolate flex min-h-16 items-center gap-2 overflow-hidden px-3 py-3 focus-visible:outline-2 focus-visible:-outline-offset-4 md:min-h-20 md:gap-3 md:px-5 ${winning ? "bg-brand-navy text-white" : "bg-brand-400 text-brand-navy"}`}>
-        <div aria-hidden className="absolute inset-y-0 right-8 -z-10 flex -skew-x-[26deg] gap-2 text-white/10">
-          <span className="w-2 bg-current" /><span className="w-5 bg-current" /><span className="w-24 bg-current" />
-        </div>
-        <HugeiconsIcon icon={icon} aria-hidden strokeWidth={1.8}
-          className={`size-8 shrink-0 -rotate-12 md:size-10 ${winning ? "text-brand-amber" : "text-brand-navy"}`} />
-        <h2 id={`promo-${config.id}`} className="text-base leading-tight font-extrabold tracking-tight min-[360px]:text-lg sm:text-2xl">
-          {config.title}
-        </h2>
-        <span className="ml-auto flex shrink-0 items-center gap-1 text-xs font-semibold group-hover:underline sm:text-sm">
-          View all <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2.5} className="size-4" />
-        </span>
-      </Link>
-      {!products.length ? (
-        <p className="px-4 py-8 text-sm text-muted-foreground">New deals are on the way.</p>
-      ) : (
+    <section aria-label={config.title} className="min-w-0">
+      <SectionHeader
+        title={config.title}
+        actionLabel="View all"
+        actionHref={config.href}
+        icon={<HugeiconsIcon icon={config.id === "winning" ? CrownIcon : FireIcon} strokeWidth={2} className="size-5" />}
+      />
+      {products.length ? (
         <PromoSlider label={config.title}>
           {products.slice(0, 4).map((product, index) => (
-            <article key={product.id} data-slide className="flex w-[calc(50%_-_0.5rem)] shrink-0 snap-start flex-col gap-2">
-              <Link href={`/products/${product.id}`} className="group flex flex-1 flex-col gap-2">
-                <span className="relative block h-32 overflow-hidden rounded-lg bg-white ring-1 ring-border sm:h-44">
-                  <ProductImage src={thumbUrl(product)} alt="" sizes="(min-width: 1024px) 280px, (min-width: 768px) 22vw, 44vw" priority={priority && index === 0} />
-                </span>
-                <span className="line-clamp-2 min-h-10 text-sm leading-5 font-semibold break-words group-hover:underline">{product.title}</span>
-                <PriceTag product={product} />
-              </Link>
-              <span className="text-xs text-muted-foreground">MOQ {product.moq} {product.moq === 1 && product.unit === "pcs" ? "piece" : product.unit}</span>
-              <CardAddButton productId={product.id} moq={product.moq} outOfStock={product.is_out_of_stock} />
-            </article>
+            <div key={product.id} data-slide className="min-w-0 snap-start">
+              <ProductCard
+                product={product}
+                featured
+                sizes="(min-width: 1280px) 300px, (min-width: 768px) 24vw, 46vw"
+                priority={priority && index === 0}
+              />
+            </div>
           ))}
         </PromoSlider>
+      ) : (
+        <p className="py-6 text-sm text-muted-foreground">New deals are on the way.</p>
       )}
     </section>
   )

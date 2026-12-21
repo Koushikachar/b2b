@@ -78,7 +78,7 @@ export function PromoSlider({
     const el = trackRef.current
     const card = el?.querySelector<HTMLElement>("[data-slide]")
     if (el && card) {
-      const step = card.offsetWidth + 16
+      const step = card.offsetWidth + parseFloat(getComputedStyle(el).columnGap)
       el.scrollTo({ left: Math.round(el.scrollLeft / step) * step, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })
     }
     const swallow = (event: MouseEvent) => {
@@ -93,7 +93,7 @@ export function PromoSlider({
     const el = trackRef.current
     if (!el) return
     const card = el.querySelector<HTMLElement>("[data-slide]")
-    const step = card ? card.offsetWidth + 16 : el.clientWidth * 0.8
+    const step = card ? card.offsetWidth + parseFloat(getComputedStyle(el).columnGap) : el.clientWidth * 0.8
     el.scrollBy({ left: direction * step, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })
   }
 
@@ -110,7 +110,7 @@ export function PromoSlider({
         onPointerCancel={endDrag}
         onDragStart={(e) => e.preventDefault()}
         className={cn(
-          "no-scrollbar relative flex scroll-px-4 gap-4 overflow-x-auto overscroll-x-contain px-4 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:cursor-grab",
+          "no-scrollbar relative grid auto-cols-[calc(50%_-_0.3125rem)] grid-flow-col gap-2.5 overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:cursor-grab",
           dragging ? "cursor-grabbing snap-none select-none" : "snap-x snap-mandatory"
         )}
       >
@@ -127,8 +127,8 @@ export function PromoSlider({
             aria-label={`${dir === "prev" ? "Previous" : "Next"} ${label}`}
             onClick={() => scrollBy(dir === "prev" ? -1 : 1)}
             className={cn(
-              "absolute top-20 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-lg border border-border bg-card text-foreground shadow-md transition-opacity duration-(--motion-fast) hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:top-24",
-              dir === "prev" ? "left-1" : "right-1",
+              "absolute top-[min(24vw,9.5rem)] z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg border border-border bg-card text-foreground shadow-md transition-opacity duration-(--motion-fast) hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:top-[min(12vw,9.5rem)]",
+              dir === "prev" ? "-left-2" : "-right-2",
               hidden && "invisible pointer-events-none opacity-0"
             )}
           >
