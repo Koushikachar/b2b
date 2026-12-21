@@ -37,11 +37,7 @@ const pairLink = (pair: AdminPair) => pair.desktop?.link_url || pair.mobile?.lin
  * desktop image from md up; one upload serves both (trimmed where its shape
  * differs from the box).
  *
- * Above the fold, so it loads eagerly, but is not preloaded: a preload would
- * fetch both the phone and the desktop image, while <picture> downloads only
- * the one that matches the screen (Next 16 image docs). Only the deal card (the
- * page's LCP image) is high priority; the tiles are explicitly low so Chrome
- * does not promote them and they don't compete with it (PageSpeed LCP).
+ * Only the first deal gets a preload matching the active viewport.
  */
 function AdminArt({
   pair,
@@ -70,6 +66,12 @@ function AdminArt({
   } = getImageProps({ ...common, src: publicImageUrl("banners", mobile.image_path) })
   return (
     <picture>
+      {high && (
+        <>
+          <link rel="preload" as="image" media="(width < 768px)" imageSrcSet={mobileSet} imageSizes={sizes} fetchPriority="high" />
+          <link rel="preload" as="image" media="(min-width: 768px)" imageSrcSet={desktopSet} imageSizes={sizes} fetchPriority="high" />
+        </>
+      )}
       <source media="(min-width: 768px)" srcSet={desktopSet} sizes={sizes} />
       <img
         {...img}

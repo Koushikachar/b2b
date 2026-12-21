@@ -130,3 +130,38 @@ export function AnalyticsConsent() {
     </>
   )
 }
+
+type Purchase = {
+  transaction_id: string
+  value: number
+  tax: number
+  items: { item_id: string; item_name: string; price: number; quantity: number }[]
+}
+
+/** A buyer may return to a paid order more than once. GA4 also deduplicates by transaction_id. */
+export function PaidOrderAnalytics({ purchase }: { purchase: Purchase }) {
+  const consent = useSyncExternalStore(subscribe, readConsent, () => "denied" as Consent)
+  useEffect(() => {
+    if (!GA_ID || consent !== "granted" || untracked() || !purchase.items.length) return
+    const key = "d2h:purchase:" + purchase.transaction_id
+    const send = () => {
+      const ga = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag
+      if (!ga) return false
+      try {
+        if (localStorage.getItem(key)) return true
+        ga("event", "purchase", { ...purchase, currency: "INR" })
+        localStorage.setItem(key, "1")
+      } catch {
+        // Storage can be disabled in private browsing.
+      }
+      return true
+    }
+    if (send()) return
+    let attempts = 0
+    const timer = window.setInterval(() => {
+      if (send() || ++attempts >= 20) window.clearInterval(timer)
+    }, 250)
+    return () => window.clearInterval(timer)
+  }, [consent, purchase])
+  return null
+}

@@ -214,11 +214,11 @@ export async function getCachedRecommendedProducts(
   )()
 }
 
-export const getCachedHomeBanners = unstable_cache(
+export const getCachedHomeBanners = cache(unstable_cache(
   async () => getHomeBanners(makePublicClient() as unknown as AnyClient),
   ["home-banners"],
   { revalidate: 300, tags: ["banners", "home"] },
-);
+));
 
 export const getCachedSourceRegions = unstable_cache(
   async () => getSourceRegions(makePublicClient() as unknown as AnyClient),

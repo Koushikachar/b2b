@@ -1,3 +1,4 @@
+import { PaidOrderAnalytics } from "@/components/layout/analytics-consent";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -220,6 +221,19 @@ export default async function BuyerOrderPage({
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-5">
+      {paid && status !== "cancelled" && process.env.NEXT_PUBLIC_GA_ID ? (
+        <PaidOrderAnalytics purchase={{
+          transaction_id: orderRow.id,
+          value: acceptedQuote ? Number(acceptedQuote.total) - gst : Number(orderRow.subtotal),
+          tax: gst,
+          items: orderItems.map((item) => ({
+            item_id: item.product_id ?? item.id,
+            item_name: item.title,
+            price: Number(item.unit_price),
+            quantity: Number(item.quantity),
+          })),
+        }} />
+      ) : null}
       {/* Header ----------------------------------------------------------------- */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
