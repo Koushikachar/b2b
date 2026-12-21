@@ -76,10 +76,9 @@ export default async function HomePage({
 }: {
   searchParams: Promise<CatalogueSearchParams>
 }) {
+  // Stream the hero and deals without waiting for the catalogue store lookup.
+  const store = getCachedStoreId("d2h-core")
   const sp = await searchParams
-
-  // The home page is the D2H Core storefront (cached lookup, no DB round trip).
-  const coreStoreId = await getCachedStoreId("d2h-core")
 
   return (
     <div className="min-h-full">
@@ -108,7 +107,7 @@ export default async function HomePage({
 
       {/* Winning / Hot selling / Trending: hidden while no product is flagged. */}
       <Suspense fallback={null}>
-        <HomeShowcaseSection storeId={coreStoreId} />
+        <CoreShowcase store={store} />
       </Suspense>
 
       <Suspense fallback={<RecentRailSkeleton />}>
@@ -127,7 +126,7 @@ export default async function HomePage({
       </Suspense>
 
       <Suspense fallback={<RecommendedProductsSkeleton />}>
-        <RecommendedProductsSection storeId={coreStoreId} />
+        <CoreRecommendations store={store} />
       </Suspense>
 
       <Suspense
@@ -139,8 +138,25 @@ export default async function HomePage({
           </section>
         }
       >
-        <AllProductsSection searchParams={sp} storeId={coreStoreId} />
+        <CoreCatalogue searchParams={sp} store={store} />
       </Suspense>
     </div>
   )
+}
+
+type CoreProps = { store: Promise<string | null> }
+
+async function CoreShowcase({ store }: CoreProps) {
+  const id = await store
+  return id ? <HomeShowcaseSection storeId={id} /> : null
+}
+
+async function CoreRecommendations({ store }: CoreProps) {
+  const id = await store
+  return id ? <RecommendedProductsSection storeId={id} /> : null
+}
+
+async function CoreCatalogue({ store, searchParams }: CoreProps & { searchParams: CatalogueSearchParams }) {
+  const id = await store
+  return id ? <AllProductsSection searchParams={searchParams} storeId={id} /> : null
 }

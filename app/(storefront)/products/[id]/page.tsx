@@ -1,3 +1,4 @@
+import { getStoreProgramme } from "@/lib/stores"
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
@@ -92,11 +93,13 @@ export default async function ProductPage({
     | { name: string; slug: string }
     | null
     | undefined
+  const programme = product.store_slug ? getStoreProgramme(product.store_slug) : null
   const jsonLd = productJsonLd(
     {
       id,
       title: product.title as string,
       description: (product.description as string | null) ?? null,
+      seller: programme ? `Direct2Hub ${programme.name}` : product.supplier?.business_name,
       brand: (product.brand as string | null) ?? null,
       sku: (product.seller_sku as string | null) ?? null,
       category: category ?? null,

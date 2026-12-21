@@ -32,6 +32,17 @@ export const UPCOMING_PREFIXES = ["/select"]
 const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    // Only public browsing paths. Keep payment, auth and API callbacks on their original hosts.
+    const paths = ["/", "/faq", "/about", "/products/:path*", "/categories", "/category/:slug",
+      "/collections/:kind", "/suppliers", "/store/:id", "/stores/:slug"]
+    return paths.map((source) => ({
+      source,
+      has: [{ type: "host" as const, value: "(?:www[.]direct2hub[.]in|(?:www[.])?direct2hub[.]com)" }],
+      destination: "https://direct2hub.in" + source,
+      permanent: true,
+    }))
+  },
   poweredByHeader: false,
   async headers() {
     return [

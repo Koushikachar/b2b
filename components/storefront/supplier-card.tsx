@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Location01Icon, ShieldCheckIcon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { Location01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import {
   publicImageUrl,
   publicTransformedImageUrl,
@@ -44,10 +44,6 @@ export function SupplierCard({ supplier }: { supplier: SupplierCardData }) {
             {supplier.city}, {supplier.state}
           </p>
         </div>
-        <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-sm bg-success/10 px-1.5 py-1 text-[11px] font-semibold text-success">
-          <HugeiconsIcon icon={ShieldCheckIcon} strokeWidth={2} className="size-3" />
-          Verified
-        </span>
       </div>
       {supplier.product_images.length > 0 && (
         <div className="flex gap-1 p-2">

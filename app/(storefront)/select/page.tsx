@@ -20,7 +20,7 @@ import {
 
 export const metadata: Metadata = {
   title: "Direct2Hub Select — Curated picks for online sellers",
-  description: "Curated winning products, hot selling items and price-based deals from verified suppliers.",
+  description: "Curated winning products, hot selling items and price-based deals from suppliers.",
   alternates: { canonical: "/select" },
   openGraph: { title: "Direct2Hub Select", url: "/select", images: [DEFAULT_OG_IMAGE] },
 }

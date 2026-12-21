@@ -1,38 +1,17 @@
-import type { Metadata } from "next"
-import { getHotSellingProducts } from "@/lib/storefront"
-import { createClient } from "@/lib/supabase/server"
-import { getCachedDealsStoreId } from "@/lib/storefront-cache"
-import { SectionHeader } from "@/components/storefront/section-header"
-import { ProductCard, type ProductCardData } from "@/components/storefront/product-card"
+import { listingPage, listingPath, listingTitle } from "@/lib/listing-page"
+import { ShowcasePage } from "@/components/storefront/showcase-page"
+import { SHOWCASES } from "@/lib/showcase"
 
-export const metadata: Metadata = {
-  title: "Hot selling — Direct2Hub Select",
-  alternates: { canonical: "/select/hot-selling" },
+type Props = { searchParams: Promise<{ page?: string }> }
+
+export async function generateMetadata({ searchParams }: Props) {
+  const page = listingPage((await searchParams).page)
+  return {
+    title: listingTitle(SHOWCASES["hot-selling"].title + " - Direct2Hub Select", page),
+    alternates: { canonical: listingPath("/select/hot-selling", page) },
+  }
 }
 
-export default async function HotSellingProductsPage() {
-  const supabase = await createClient()
-  // D2H Select's own products only.
-  const products = await getHotSellingProducts(supabase, 48, await getCachedDealsStoreId())
-
-  return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-5">
-      <SectionHeader title="Hot selling" />
-      {products.length === 0 ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">
-          No hot selling products available right now.
-        </p>
-      ) : (
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-          {products.map((product, index) => (
-            <ProductCard
-              key={product.id}
-              product={product as unknown as ProductCardData}
-              priority={index < 2}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  )
+export default async function SelectCollection({ searchParams }: Props) {
+  return <ShowcasePage select kind="hot-selling" page={listingPage((await searchParams).page)} />
 }

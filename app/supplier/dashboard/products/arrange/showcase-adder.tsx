@@ -66,7 +66,7 @@ export function ShowcaseAdder({
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Product name"
+          placeholder="Product name or SKU"
           autoComplete="off"
         />
         {searching ? <Spinner className="absolute top-1/2 right-3 size-4 -translate-y-1/2" /> : null}

@@ -106,6 +106,7 @@ export type ProductSeoInput = {
   id: string
   title: string
   description: string | null
+  seller?: string | null
   brand: string | null
   sku: string | null
   category: { name: string; slug: string } | null
@@ -128,7 +129,7 @@ export function productJsonLd(p: ProductSeoInput, siteUrl: string) {
     ...(description ? { description } : {}),
     ...(p.sku ? { sku: p.sku } : {}),
     ...(p.category ? { category: p.category.name } : {}),
-    brand: { "@type": "Brand", name: p.brand || COMPANY.brand },
+    ...(p.brand?.trim() ? { brand: { "@type": "Brand", name: p.brand.trim() } } : {}),
     ...(p.price != null
       ? {
           offers: {
@@ -144,7 +145,7 @@ export function productJsonLd(p: ProductSeoInput, siteUrl: string) {
             },
             availability: p.outOfStock ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
             itemCondition: "https://schema.org/NewCondition",
-            seller: { "@type": "Organization", name: COMPANY.brand, url: siteUrl },
+            ...(p.seller?.trim() ? { seller: { "@type": "Organization", name: p.seller.trim() } } : {}),
           },
         }
       : {}),
@@ -268,7 +269,7 @@ export function llmsTxt(siteUrl: string, categories: { name: string; slug: strin
   return [
     `# ${COMPANY.brand}`,
     "",
-    `> ${COMPANY.brand} is an all-in-one ecommerce enablement platform for Indian sellers (${COMPANY.legalName}, Kundapura, Karnataka). Ecommerce sellers, resellers and retailers source products from verified suppliers with live prices, a ${rupees(MIN_CART_VALUE)} minimum cart value, GST invoices, 5–7 day delivery via ${COMPANY.shippingPartner}, and free delivery damage protection on eligible shipments.`,
+    `> ${COMPANY.brand} is an all-in-one ecommerce enablement platform for Indian sellers (${COMPANY.legalName}, Kundapura, Karnataka). Ecommerce sellers, resellers and retailers source products from suppliers with live prices, a ${rupees(MIN_CART_VALUE)} minimum cart value, GST invoices, 5–7 day delivery via ${COMPANY.shippingPartner}, and free delivery damage protection on eligible shipments.`,
     "",
     "## Key pages",
     link("All products", "/products", "full catalogue with prices and MOQs"),

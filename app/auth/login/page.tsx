@@ -42,7 +42,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <AuthShell
-      heading={signup ? "Create your Direct2Hub account in seconds." : "Log in or sign up to trade with verified businesses."}
+      heading={signup ? "Create your Direct2Hub account in seconds." : "Log in or sign up to Direct2Hub."}
       steps={[
         "Enter your mobile number — we send a 6-digit code by SMS, no password needed.",
         "New here? Your account is created automatically, with ₹100 in your wallet.",

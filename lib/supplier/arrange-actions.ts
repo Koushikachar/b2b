@@ -7,12 +7,12 @@ import { getAuthUser } from "@/lib/auth/session";
 import { refreshCatalogue } from "@/lib/supplier/catalogue-cache";
 import { getSupplierContext } from "@/lib/auth/guard";
 import { publicTransformedImageUrl } from "@/lib/storage";
-import { escapeIlikePattern } from "@/lib/search-suggest";
+import { allRows, productLabel, productSearchFilter } from "@/lib/supplier/arrange-products";
 import { getDashboardStore } from "@/lib/supplier/dashboard-store";
 
 export type ArrangeResult = { ok: boolean; message: string };
 
-const idsSchema = z.array(z.string().uuid()).min(1).max(500);
+const idsSchema = z.array(z.string().uuid()).min(1);
 
 /**
  * Save the order of a supplier's Winning or Hot Selling products. The RPC runs
@@ -75,7 +75,7 @@ async function supplierCompany() {
 }
 
 /**
- * Arrange → "Add products": the supplier's live products whose title matches,
+ * Arrange → "Add products": the supplier's live products whose title or SKU matches,
  * to add to Winning or Hot Selling. Max 20 results.
  */
 export async function searchShowcaseCandidates(query: string): Promise<ShowcaseCandidate[]> {
@@ -85,24 +85,25 @@ export async function searchShowcaseCandidates(query: string): Promise<ShowcaseC
 
   let request = company.supabase
     .from("products")
-    .select("id, title, images:product_images(path, sort)")
+    .select("id, title, seller_sku, images:product_images(path, sort)")
     .eq("supplier_id", company.companyId)
     .eq("store_id", company.storeId)
     .eq("status", "approved")
     .eq("is_hidden", false)
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(20);
-  if (term) request = request.ilike("title", `%${escapeIlikePattern(term)}%`);
+  if (term) request = request.or(productSearchFilter(term));
   const { data, error } = await request;
   if (error) {
     console.error("searchShowcaseCandidates failed:", error.code);
     return [];
   }
-  return ((data ?? []) as { id: string; title: string; images: { path: string; sort: number }[] | null }[]).map((row) => {
+  return ((data ?? []) as { id: string; title: string; seller_sku: string | null; images: { path: string; sort: number }[] | null }[]).map((row) => {
     const cover = [...(row.images ?? [])].sort((a, b) => a.sort - b.sort)[0];
     return {
       id: row.id,
-      label: row.title,
+      label: productLabel(row),
       imageUrl: cover ? publicTransformedImageUrl("product_images", cover.path, { width: 80, height: 80 }) : null,
     };
   });
@@ -138,7 +139,7 @@ async function setShowcaseMembership(
     // A new product goes to the end: save the list's current order (as the
     // home page shows it) with this product appended. Unranked products would
     // otherwise sort newest-first and put it at the top.
-    const { data: listed } = await company.supabase
+    const listed = await allRows((from, to) => company.supabase
       .from("products")
       .select("id")
       .eq("supplier_id", company.companyId)
@@ -147,8 +148,9 @@ async function setShowcaseMembership(
       .neq("id", productId)
       .order(columns.rank, { ascending: true, nullsFirst: false })
       .order("created_at", { ascending: false })
-      .limit(499);
-    const ids = [...((listed ?? []) as { id: string }[]).map((row) => row.id), productId];
+      .order("id")
+      .range(from, to));
+    const ids = [...listed.map((row) => row.id), productId];
     const { error: rankError } = await company.supabase.rpc("set_showcase_order", { p_flag: list, p_ids: ids });
     if (rankError) console.error("set_showcase_order after add failed:", rankError.code);
   }
@@ -164,4 +166,17 @@ export async function addToShowcase(list: "winning" | "hot_selling", productId: 
 /** Arrange → Remove: take a product off the Winning / Hot Selling list. */
 export async function removeFromShowcase(list: "winning" | "hot_selling", productId: string): Promise<ArrangeResult> {
   return setShowcaseMembership(list, productId, false);
+}
+
+export async function saveCategoryProducts(categoryId: string, storeId: string, ids: string[]): Promise<ArrangeResult> {
+  const company = await supplierCompany();
+  if (!company || company.storeId !== storeId || !z.string().uuid().safeParse(categoryId).success || !idsSchema.safeParse(ids).success) {
+    return { ok: false, message: "Reload the category and try again." };
+  }
+  const { error } = await company.supabase.rpc("set_category_product_order", {
+    p_category_id: categoryId, p_supplier_id: company.companyId, p_store_id: storeId, p_ids: ids,
+  });
+  if (error) return { ok: false, message: "Could not save. Reload the category and try again." };
+  refreshCatalogue();
+  return { ok: true, message: "Category product order saved." };
 }

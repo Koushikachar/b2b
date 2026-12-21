@@ -4,7 +4,6 @@ import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import {
   ArrowRight01Icon,
   Building02Icon,
-  CheckmarkBadge01Icon,
   CubeIcon,
   Location01Icon,
   ShoppingCart01Icon,
@@ -52,7 +51,7 @@ function cardModel(supplier: StoreCardSupplier, storeSlug: string | null): CardM
     logo: supplier.logo_path
       ? { src: publicImageUrl("company_logos", supplier.logo_path), programme: false }
       : null,
-    badge: { icon: Location01Icon, label: location || "Verified supplier" },
+    badge: { icon: Location01Icon, label: location || "Supplier" },
     stats: [],
   }
 }
@@ -96,12 +95,6 @@ export function ProductStoreCard({
           <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
             <span className="flex min-w-0 items-center gap-1">
               <span className="truncate text-base leading-tight font-bold tracking-tight">{card.name}</span>
-              <HugeiconsIcon
-                icon={CheckmarkBadge01Icon}
-                strokeWidth={2}
-                className="size-4 shrink-0 text-primary"
-                aria-label="Verified"
-              />
             </span>
             <span className="inline-flex max-w-full items-center gap-1 rounded-md bg-brand-50 px-1.5 py-0.5 text-[11px] font-semibold text-foreground">
               <HugeiconsIcon icon={card.badge.icon} strokeWidth={2} className="size-3 shrink-0" />

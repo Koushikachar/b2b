@@ -1,3 +1,4 @@
+import { categoryRankColumn } from "@/lib/category-order";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CustomerPrices } from "@/lib/pricing";
 import {
@@ -217,27 +218,31 @@ export const SHOWCASE_RANK = { is_winning: "winning_rank", is_hot_selling: "hot_
  * Products a supplier flagged for a showcase row (winning, hot selling).
  * Supplier-arranged order first, then the newest. Real flag data only.
  */
-export async function getFlaggedProducts(
+export async function getFlaggedPage(
   supabase: SupabaseClient,
   flag: ShowcaseFlag,
   limit = 8,
   storeId?: string | null,
   offset = 0,
+  includeTotal = true,
 ) {
   let qb = supabase
     .from("products")
     .select(
       "id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, negotiable, created_at, supplier_id, category:category_id(name, slug), images:product_images(path, sort)",
+      includeTotal ? { count: "exact" } : {},
     )
     .eq("status", "approved")
     .eq("is_hidden", false)
     .eq(flag, true);
   if (storeId) qb = qb.eq("store_id", storeId);
-  const { data } = await qb
+  const { data, count, error } = await qb
     .order(SHOWCASE_RANK[flag], { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false })
     .order("id") // a fixed order, so pages never repeat or skip a product
     .range(offset, offset + limit - 1);
+  if (error?.code === "PGRST103" && offset > 0) return { products: [], total: 0 };
+  if (error) throw error;
 
   const products = data ?? [];
   const ids = products.map((p) => p.id as string);
@@ -249,24 +254,22 @@ export async function getFlaggedProducts(
     fetchCustomerPriceMap(supabase, ids),
   ]);
 
-  return products.map((p) => ({
+  const rows = products.map((p) => ({
     ...p,
     supplier: supplierMap.get(p.supplier_id as string) ?? null,
     pricing: priceMap.get(p.id as string) ?? null,
   }));
+  return { products: rows, total: count ?? rows.length };
 }
 
-/** How many products are live in a showcase (for its pages). */
-export async function countFlaggedProducts(supabase: SupabaseClient, flag: ShowcaseFlag, storeId?: string | null) {
-  let qb = supabase
-    .from("products")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "approved")
-    .eq("is_hidden", false)
-    .eq(flag, true);
-  if (storeId) qb = qb.eq("store_id", storeId);
-  const { count } = await qb;
-  return count ?? 0;
+export async function getFlaggedProducts(
+  supabase: SupabaseClient,
+  flag: ShowcaseFlag,
+  limit = 8,
+  storeId?: string | null,
+  offset = 0,
+) {
+  return (await getFlaggedPage(supabase, flag, limit, storeId, offset, false)).products;
 }
 
 export const getWinningProducts = (supabase: SupabaseClient, limit = 8, storeId?: string | null) =>
@@ -493,6 +496,18 @@ export type ProductListParams = {
 };
 
 export async function getProducts(supabase: SupabaseClient, params: ProductListParams) {
+  try {
+    return await queryProducts(supabase, params, true);
+  } catch (error) {
+    // Older databases can serve newest-first until the category ranks migration runs.
+    if (params.categorySlug && (error as { code?: string })?.code === "42703") {
+      return queryProducts(supabase, params, false);
+    }
+    throw error;
+  }
+}
+
+async function queryProducts(supabase: SupabaseClient, params: ProductListParams, useRanks: boolean) {
   const {
     query,
     categorySlug,
@@ -545,6 +560,7 @@ export async function getProducts(supabase: SupabaseClient, params: ProductListP
     qb = qb.textSearch("title", trimmedQuery, { type: "websearch" });
   }
 
+  let rankColumn: string | undefined;
   if (categorySlug) {
     const { data: cat } = await supabase
       .from("categories")
@@ -555,6 +571,7 @@ export async function getProducts(supabase: SupabaseClient, params: ProductListP
 
     if (cat) {
       qb = qb.or(inEitherCategory([cat.id as string]));
+      if (useRanks && sort === "relevance" && !trimmedQuery) rankColumn = categoryRankColumn(cat.id as string);
     }
   }
 
@@ -736,13 +753,15 @@ export async function getProducts(supabase: SupabaseClient, params: ProductListP
   if (sort === "moq_asc") {
     qb = qb.order("moq", { ascending: true });
   }
+  if (rankColumn) qb = qb.order(rankColumn, { ascending: true, nullsFirst: false });
   // Newest first (also the tiebreak for MOQ). Imports add many products in
   // the same instant, so `id` keeps the order stable across pages.
   qb = qb.order("created_at", { ascending: false }).order("id", { ascending: false });
 
   qb = qb.range(from, to);
 
-  const { data, count } = await qb;
+  const { data, count, error } = await qb;
+  if (error) throw error;
 
   const rows = data ?? [];
   const [supplierMap, priceMap] = await Promise.all([

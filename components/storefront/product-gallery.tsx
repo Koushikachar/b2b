@@ -74,7 +74,7 @@ export function ProductGallery({
                           height: 1200,
                           fit: "contain",
                         })}
-                        alt={img.alt ?? title}
+                        alt={img.alt?.trim() || (images.length > 1 ? `${title}, image ${i + 1}` : title)}
                         fill
                         priority={i === 0}
                         // The large product photo. AVIF q75 from a 2560px master: ~50 KB at 1080px, ~70 KB at
@@ -145,7 +145,7 @@ export function ProductGallery({
                 key={img.id}
                 type="button"
                 onClick={() => show(i)}
-                aria-label={`View image ${i + 1}`}
+                aria-label={`View image ${i + 1} of ${title}`}
                 aria-current={i === active}
                 className={`relative aspect-square w-[68px] shrink-0 overflow-hidden rounded-xl border-2 bg-white outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
                   i === active

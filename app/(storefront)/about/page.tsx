@@ -6,7 +6,7 @@ import { COMPANY } from "@/lib/company"
 export const metadata: Metadata = {
   title: { absolute: "About Direct2Hub — All-in-One Ecommerce Enablement Platform" },
   description:
-    "Direct2Hub is an Indian B2B ecommerce sourcing and enablement platform: source smarter, sell better and grow faster with verified suppliers.",
+    "Direct2Hub is an Indian B2B ecommerce sourcing and enablement platform: source smarter, sell better and grow faster with suppliers.",
   alternates: { canonical: "/about" },
 }
 

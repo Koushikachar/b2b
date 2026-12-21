@@ -3,8 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Building02Icon, ShieldCheckIcon } from "@hugeicons/core-free-icons";
-import { Badge } from "@/components/ui/badge";
+import { Building02Icon } from "@hugeicons/core-free-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import {
@@ -48,14 +47,14 @@ export async function generateMetadata({ params }: StorePageProps): Promise<Meta
   const store = await getStorefrontSupplier(companyId);
   if (!store) return {};
   const location = [store.city, store.state].filter(Boolean).join(", ");
-  const title = `${store.business_name} — Verified Supplier Store`;
+  const title = `${store.business_name} — Supplier Store`;
   return {
     title,
-    description: `Shop products from ${store.business_name}${location ? `, ${location}` : ""} — a verified supplier with live pricing and MOQs.`,
+    description: `Shop products from ${store.business_name}${location ? `, ${location}` : ""} — a supplier with live pricing and MOQs.`,
     alternates: { canonical: `/store/${companyId}` },
     openGraph: {
       title,
-      description: `Shop products from ${store.business_name}${location ? `, ${location}` : ""} — a verified supplier with live pricing and MOQs.`,
+      description: `Shop products from ${store.business_name}${location ? `, ${location}` : ""} — a supplier with live pricing and MOQs.`,
       url: `/store/${companyId}`,
       type: "website",
       images: [DEFAULT_OG_IMAGE],
@@ -116,11 +115,6 @@ export default async function SupplierStorePage({ params }: StorePageProps) {
             {store.business_name}
           </h1>
           <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <Badge variant="success">
-              <HugeiconsIcon icon={ShieldCheckIcon} strokeWidth={2} />
-              Verified supplier
-              <span className="sr-only">Verified supplier</span>
-            </Badge>
             {location ? <span className="truncate">{location}</span> : null}
           </p>
         </div>

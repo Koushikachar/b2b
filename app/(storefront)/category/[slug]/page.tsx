@@ -1,3 +1,4 @@
+import { listingPage, listingPath, listingTitle } from "@/lib/listing-page"
 import { Suspense } from "react"
 import Link from "next/link"
 import Image from "next/image"
@@ -35,22 +36,26 @@ import { categorySeoDescription, categorySeoTitle } from "@/lib/category-seo"
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ page?: string }>
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
   const category = await getCachedCategoryBySlug(slug)
   const name = (category?.name as string | undefined) ?? slug
-  const title = categorySeoTitle(slug, name)
+  const page = listingPage((await searchParams).page)
+  const title = listingTitle(categorySeoTitle(slug, name), page)
+  const url = listingPath(`/category/${slug}`, page)
   const description = categorySeoDescription(name)
   return {
     title,
     description,
-    alternates: { canonical: `/category/${slug}` },
+    alternates: { canonical: url },
     openGraph: {
       title,
       description,
-      url: `/category/${slug}`,
+      url,
       images: [DEFAULT_OG_IMAGE],
     },
   }
@@ -69,8 +74,10 @@ async function CategoryProductListings({
 }) {
   const { products, totalPages } = await listings
 
+  if (page > 1 && page > totalPages) notFound()
+
   function buildPageUrl(p: number) {
-    return `/category/${slug}?page=${p}`
+    return listingPath(`/category/${slug}`, p)
   }
 
   return (
@@ -98,7 +105,7 @@ async function CategoryProductListings({
           {/* The listed products + breadcrumbs, for search and AI engines. */}
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(listingJsonLd({
                 siteUrl: SITE_URL,
-                path: `/category/${slug}`,
+                path: buildPageUrl(page),
                 name: categorySeoTitle(slug, name),
                 crumbs: [
                   { name: "Home", path: "/" },
@@ -160,8 +167,7 @@ async function CategoryProductCount({ categoryId, storeId }: { categoryId: strin
 
   return (
     <p className="text-sm text-muted-foreground">
-      {productCount} product{productCount !== 1 ? "s" : ""} from verified
-      suppliers
+      {productCount} product{productCount !== 1 ? "s" : ""}
     </p>
   )
 }
@@ -175,7 +181,7 @@ export default async function CategoryPage({
 }) {
   const { slug } = await params
   const sp = await searchParams
-  const page = Math.max(1, parseInt(sp.page ?? "1", 10) || 1)
+  const page = listingPage(sp.page)
   const shop = await getShopStore()
 
   // Listings only need the slug, so start that query before the category row

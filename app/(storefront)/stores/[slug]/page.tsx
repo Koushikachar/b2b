@@ -6,7 +6,6 @@ import type { Metadata } from "next"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import {
   ArrowRight01Icon,
-  CheckmarkCircle02Icon,
   DeliveryBox01Icon,
   FlashIcon,
   Layers01Icon,
@@ -14,6 +13,7 @@ import {
   Package01Icon,
   Rocket01Icon,
   Settings02Icon,
+  CheckmarkCircle02Icon,
   ShieldCheckIcon,
   ShoppingCart01Icon,
   TruckDeliveryIcon,
@@ -115,7 +115,6 @@ export default async function StoreProgrammePage({ params }: Props) {
               <div className="min-w-0">
                 <h1 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
                   {store.name}
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} strokeWidth={2.2} className="size-6 text-primary" aria-label="Verified" />
                 </h1>
                 <p className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-brand-200 bg-card px-2 py-0.5 text-xs font-semibold text-brand-700">
                   <HugeiconsIcon icon={DeliveryBox01Icon} strokeWidth={2} className="size-3.5" />

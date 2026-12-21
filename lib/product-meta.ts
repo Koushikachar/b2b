@@ -5,6 +5,9 @@ import { stripHtml } from "@/lib/supplier/rich-text";
 export type ProductMetaSource = {
   title: string;
   description: string;
+  moq?: number | null;
+  unit?: string | null;
+  carton_units?: number | null;
   seo_title: string | null;
   seo_description: string | null;
 };
@@ -28,7 +31,19 @@ export function productPageTitle(title: string): string | { absolute: string } {
 export function resolveProductMetaDescription(product: ProductMetaSource): string {
   const seo = product.seo_description?.trim() ?? "";
   const body = stripHtml(product.description).trim();
-  const source = seo.length > 0 ? seo : body;
+  // Older browser-generated descriptions sometimes joined adjacent paragraphs.
+  const compact = (text: string) => text.replace(/\s+/g, "").replace(/\u2026$/, "");
+  const auto = seo.length > 0 && compact(body).startsWith(compact(seo)) && !body.startsWith(seo.replace(/\u2026$/, ""));
+  let source = seo && !auto ? seo : body;
+  if (/from our .+ range\. Practical, durable and great value/i.test(source) ||
+      (/from our .+ range\. Practical, durable and great value/i.test(body) && body.startsWith(source.replace(/\u2026$/, "")))) {
+    const unit = product.moq === 1 && product.unit?.toLowerCase() === "pcs" ? "piece" : product.unit;
+    source = [
+      product.title,
+      product.moq ? "Minimum order: " + product.moq + (unit ? " " + unit : "") : "",
+      product.carton_units ? "Units per carton: " + product.carton_units : "",
+    ].filter(Boolean).join(". ");
+  }
   if (source.length <= META_DESCRIPTION_MAX) return source;
   return `${source.slice(0, META_DESCRIPTION_MAX - 1).trimEnd()}…`;
 }

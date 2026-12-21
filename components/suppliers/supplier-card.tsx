@@ -3,7 +3,6 @@ import Link from "next/link"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   ArrowRight01Icon,
-  CheckmarkBadge01Icon,
   Location01Icon,
   Package01Icon,
 } from "@hugeicons/core-free-icons"
@@ -59,10 +58,6 @@ export function SupplierCard({
               {supplier.business_name}
             </Link>
           </h2>
-          <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-success/10 px-1.5 py-0.5 text-[11px] font-semibold text-success">
-            <HugeiconsIcon icon={CheckmarkBadge01Icon} strokeWidth={2} className="size-3.5" />
-            Verified supplier
-          </p>
         </div>
       </div>
 

@@ -27,7 +27,7 @@ const CATEGORY_IMAGE_SIZES =
   "(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
 
 const CATEGORIES_DESCRIPTION =
-  "Shop by category on Direct2Hub: car accessories, kitchen & dining, home essentials, beauty & personal care, toys, tools and more, from verified Indian suppliers."
+  "Shop by category on Direct2Hub: car accessories, kitchen & dining, home essentials, beauty & personal care, toys, tools and more, from Indian suppliers."
 
 export const metadata: Metadata = {
   title: "Product Categories for Online Sellers",
@@ -57,7 +57,7 @@ async function CategoriesSummary() {
     <p className="mt-1 text-sm text-muted-foreground">
       {categories.length} categor
       {categories.length === 1 ? "y" : "ies"} ·{" "}
-      {totalProducts.toLocaleString("en-IN")} products from verified suppliers
+      {totalProducts.toLocaleString("en-IN")} products from suppliers
     </p>
   )
 }

@@ -5,6 +5,7 @@ const product = {
   id: "p1",
   title: "Car Mug Cup",
   description: "<p>Spill-proof <strong>car</strong> mug.</p><ul><li><p>Fits cup holders</p></li></ul>",
+  seller: "Example Supplier",
   brand: null,
   sku: "CMC-01",
   category: { name: "Automotive Accessories", slug: "automotive-accessories" },
@@ -38,8 +39,14 @@ describe("productJsonLd (Product + breadcrumb structured data)", () => {
       priceCurrency: "INR",
       availability: "https://schema.org/InStock",
       itemCondition: "https://schema.org/NewCondition",
-      seller: { "@type": "Organization", name: "Direct2Hub" },
+      seller: { "@type": "Organization", name: "Example Supplier" },
     })
+  })
+
+  it("does not invent an unknown brand or seller", () => {
+    const graph = productJsonLd({ ...product, seller: null }, "https://direct2hub.in")["@graph"] as Record<string, unknown>[]
+    expect(graph[0]).not.toHaveProperty("brand")
+    expect(graph[0].offers).not.toHaveProperty("seller")
   })
 
   it("marks out-of-stock products as OutOfStock", () => {

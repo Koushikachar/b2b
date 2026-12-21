@@ -18,6 +18,7 @@ export function stripHtml(html: string): string {
   const source = html ?? "";
   if (typeof document !== "undefined") {
     const doc = new DOMParser().parseFromString(source, "text/html");
+    for (const block of doc.body.querySelectorAll("p,li,br,div,h1,h2,h3,h4,h5,h6,tr,td")) block.after(" ");
     return (doc.body.textContent ?? "").replace(/\s+/g, " ").trim();
   }
   return source

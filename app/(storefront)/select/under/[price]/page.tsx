@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!limit) return {}
   return {
     title: `Under ₹${limit} — Direct2Hub Select`,
-    description: `Products priced up to ₹${limit}, from verified suppliers.`,
+    description: `Products priced up to ₹${limit}, from suppliers.`,
     alternates: { canonical: `/select/under/${limit}` },
   }
 }

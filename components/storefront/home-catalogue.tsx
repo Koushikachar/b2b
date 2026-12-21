@@ -103,7 +103,7 @@ export function HomeCatalogue({
         description={
           photo
             ? "Showing products visually similar to your uploaded image."
-            : "Browse the full catalogue from verified suppliers, with live customer pricing and MOQs."
+            : "Browse the full catalogue from suppliers, with live customer pricing and MOQs."
         }
         showCategoryRail={!photo}
       />

@@ -10,12 +10,12 @@ import { getShopStore } from "@/lib/shop-store"
 export const metadata: Metadata = {
   title: "Browse All Products",
   description:
-    "Browse products with live pricing and MOQs from verified Indian suppliers. Filter by category, price, MOQ and availability.",
+    "Browse products with live pricing and MOQs from Indian suppliers. Filter by category, price, MOQ and availability.",
   alternates: { canonical: "/products" },
   openGraph: {
     title: "Browse All Products",
     description:
-      "Browse products with live pricing and MOQs from verified Indian suppliers. Filter by category, price, MOQ and availability.",
+      "Browse products with live pricing and MOQs from Indian suppliers. Filter by category, price, MOQ and availability.",
     url: "/products",
     images: [DEFAULT_OG_IMAGE],
   },
@@ -40,7 +40,7 @@ export default async function ProductsPage({
             searchParams={sp}
             basePath="/products"
             title="All products"
-            description="Live pricing and MOQs from verified suppliers."
+            description="Live pricing and MOQs from suppliers."
             headingLevel="h1"
             showCategoryRail
             storeId={shop.id}

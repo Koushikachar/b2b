@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ShieldCheckIcon, Store01Icon, Tag01Icon } from "@hugeicons/core-free-icons";
+import { Store01Icon, Tag01Icon } from "@hugeicons/core-free-icons";
 import { Logo } from "@/components/layout/logo";
 
 export function AuthShell({
@@ -43,10 +43,6 @@ export function AuthShell({
         </div>
 
         <div className="flex items-center gap-6 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <HugeiconsIcon icon={ShieldCheckIcon} strokeWidth={2} className="size-4 text-success" />
-            Verified suppliers
-          </span>
           <span className="inline-flex items-center gap-1.5">
             <HugeiconsIcon icon={Store01Icon} strokeWidth={2} className="size-4 text-primary" />
             Direct sourcing

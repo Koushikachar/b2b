@@ -8,7 +8,7 @@ import {
   getCategoryBySlug,
   getCategoryProductCount,
   getFeaturedSuppliers,
-  countFlaggedProducts,
+  getFlaggedPage,
   getFlaggedProducts,
   getHomeBanners,
   getHomeCategories,
@@ -160,15 +160,11 @@ export async function getCachedFlaggedProducts(flag: ShowcaseFlag, storeId: stri
   )();
 }
 
-export async function getCachedFlaggedCount(flag: ShowcaseFlag, storeId: string | null) {
-  const preview = await previewClient(storeId);
-  if (preview) return countFlaggedProducts(preview, flag, storeId);
-  const client = makePublicClient() as unknown as AnyClient;
-  return unstable_cache(
-    async () => countFlaggedProducts(client, flag, storeId),
-    ["flagged-count", flag, storeId ?? "all"],
-    { revalidate: 120, tags: ["products", "home"] },
-  )();
+// Pages need a fresh range and count from the same query. Independently
+// cached offsets can skip or repeat products after a supplier reorders them.
+export async function getShowcasePage(flag: ShowcaseFlag, storeId: string, limit: number, page: number) {
+  const client = (await previewClient(storeId)) ?? (makePublicClient() as unknown as AnyClient);
+  return getFlaggedPage(client, flag, limit, storeId, (page - 1) * limit);
 }
 
 export async function getCachedWinningProducts(storeId?: string | null) {

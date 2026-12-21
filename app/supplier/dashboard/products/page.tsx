@@ -1,3 +1,4 @@
+import { productSearchFilter } from "@/lib/supplier/arrange-products";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -151,7 +152,7 @@ export default async function SupplierProductsPage({
   if (storeFilter) countQuery = countQuery.or(storeFilter);
   if (active === "no_gst") countQuery = countQuery.is("gst_rate", null);
   else if (active !== "all") countQuery = countQuery.eq("status", active as StatusKey);
-  if (q) countQuery = countQuery.ilike("title", `%${q}%`);
+  if (q) countQuery = countQuery.or(productSearchFilter(q));
 
   // Badges, filtered total and the requested page are independent reads. The
   // page query uses `requestedPage`; out-of-range pages redirect below before
@@ -166,7 +167,7 @@ export default async function SupplierProductsPage({
   if (storeFilter) dataQuery = dataQuery.or(storeFilter);
   if (active === "no_gst") dataQuery = dataQuery.is("gst_rate", null);
   else if (active !== "all") dataQuery = dataQuery.eq("status", active as StatusKey);
-  if (q) dataQuery = dataQuery.ilike("title", `%${q}%`);
+  if (q) dataQuery = dataQuery.or(productSearchFilter(q));
 
   const [statusCounts, { count: noGstCount }, { count: total }, { data: products }] = await Promise.all([
     Promise.all(
@@ -190,6 +191,8 @@ export default async function SupplierProductsPage({
     countQuery,
     dataQuery
       .order(sort.column, { ascending: sort.ascending })
+      // Imports can share a timestamp. Keep tied rows stable across pages.
+      .order("id", { ascending: sort.ascending })
       .range((requestedPage - 1) * PER_PAGE, requestedPage * PER_PAGE - 1),
   ]);
   STATUS_KEYS.forEach((status, index) => {
@@ -310,7 +313,7 @@ export default async function SupplierProductsPage({
                   <Button
                     key={t.key}
                     render={
-                      <Link href={hrefFor(t.key, activeSort, page, q)} />
+                      <Link href={hrefFor(t.key, activeSort, 1, q)} />
                     }
                     nativeButton={false}
                     variant={activeTab ? "default" : "outline"}

@@ -66,7 +66,7 @@ export function StorefrontFooter({ user }: { user: FooterUser }) {
           </div>
           <p className="mt-3 max-w-xs text-sm text-white/60">
             The all-in-one ecommerce enablement platform. Source products,
-            ship orders and grow your online store with verified suppliers
+            ship orders and grow your online store with suppliers
             across India.
           </p>
         </div>

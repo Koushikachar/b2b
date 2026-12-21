@@ -30,7 +30,7 @@ export function ProductToolbar({
     >
       <SearchInput
         name="q"
-        placeholder="Search products…"
+        placeholder="Search by product name or SKU"
         defaultValue={q}
         className="w-full sm:w-72"
       />

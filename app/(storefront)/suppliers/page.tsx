@@ -10,9 +10,9 @@ import { SupplierCard } from "@/components/suppliers/supplier-card"
 
 export const metadata: Metadata = {
   // Absolute: the "%s | Direct2Hub" template would repeat the brand.
-  title: { absolute: "Verified Suppliers & Manufacturers in India | Direct2Hub" },
+  title: { absolute: "Suppliers & Manufacturers in India | Direct2Hub" },
   description:
-    "Browse verified Indian manufacturers and suppliers. Filter by state and see how many products each one lists.",
+    "Browse Indian manufacturers and suppliers. Filter by state and see how many products each one lists.",
   alternates: { canonical: "/suppliers" },
 }
 
@@ -89,9 +89,9 @@ export default async function SuppliersPage({
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Suppliers" }]} />
 
         <header className="mb-4">
-          <h1 className="text-2xl font-bold tracking-tight">Verified suppliers</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Suppliers</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {all.length.toLocaleString("en-IN")} verified{" "}
+            {all.length.toLocaleString("en-IN")}{" "}
             {all.length === 1 ? "supplier" : "suppliers"} across{" "}
             {states.length.toLocaleString("en-IN")} {states.length === 1 ? "state" : "states"}.
           </p>
@@ -160,10 +160,10 @@ export default async function SuppliersPage({
           <div className="flex flex-col items-center rounded-xl border border-dashed border-border bg-card px-6 py-8 text-center">
             <HugeiconsIcon icon={Store01Icon} strokeWidth={1.6} className="size-10 text-muted-foreground" />
             <p className="mt-3 font-semibold">
-              {filtering ? "No suppliers match your search" : "No verified suppliers yet"}
+              {filtering ? "No suppliers match your search" : "No suppliers yet"}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              {filtering ? "Try another name, city or state." : "Check back soon as new suppliers are verified."}
+              {filtering ? "Try another name, city or state." : "Check back soon as new suppliers join."}
             </p>
           </div>
         ) : (

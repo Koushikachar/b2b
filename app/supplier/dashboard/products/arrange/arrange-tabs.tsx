@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils"
  * Winning / Hot selling / Categories as tabs: only the chosen list shows.
  * Hidden lists stay mounted, so unsaved reordering survives a tab switch.
  */
-export function ArrangeTabs({ tabs }: { tabs: { id: string; label: string; content: ReactNode }[] }) {
-  const [active, setActive] = useState(tabs[0]?.id)
+export function ArrangeTabs({ tabs, initialId }: { initialId?: string; tabs: { id: string; label: string; content: ReactNode }[] }) {
+  const [active, setActive] = useState(initialId ?? tabs[0]?.id)
   return (
     <>
       <div role="tablist" aria-label="Home page sections" className="flex gap-1.5 overflow-x-auto">

@@ -74,7 +74,7 @@ export async function RecommendedProductsSection({
           subtitle ??
           (categoryIds.length > 0
             ? "Based on the categories you have viewed and saved"
-            : "Fresh listings from verified suppliers")
+            : "Fresh listings from suppliers")
         }
         icon={
           <HugeiconsIcon
