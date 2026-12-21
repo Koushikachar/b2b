@@ -12,6 +12,7 @@ import { CardAddButton } from "@/components/storefront/card-add-button"
 import { ProductImage } from "@/components/storefront/product-image"
 import type { ProductCardData } from "@/components/storefront/product-card"
 import { discountPercent } from "@/lib/format"
+import { SHOWCASES } from "@/lib/showcase"
 
 import { PromoSlider } from "./promo-slider"
 
@@ -95,14 +96,14 @@ export function PromoCollectionCard({ config, products, priority = false }: {
   const icon = winning ? CrownIcon : FireIcon
   return (
     <section aria-labelledby={`promo-${config.id}`}
-      className={`min-w-0 overflow-hidden rounded-xl border bg-card shadow-sm ${winning ? "border-brand-navy/20" : "border-brand-200"}`}>
+      className={`min-w-0 overflow-hidden rounded-xl border border-brand-200 bg-card shadow-sm`}>
       <Link href={config.href} aria-label={config.ctaLabel}
-        className={`group relative isolate flex min-h-14 items-center gap-2 overflow-hidden px-3 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-4 md:min-h-16 md:gap-2.5 md:px-4 ${winning ? "bg-brand-navy text-white" : "bg-brand-400 text-brand-navy"}`}>
+        className={`group relative isolate flex min-h-14 items-center gap-2 overflow-hidden px-3 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-4 md:min-h-16 md:gap-2.5 md:px-4 bg-linear-to-br text-white ${SHOWCASES[winning ? "winning" : "hot-selling"].tile}`}>
         <div aria-hidden className="absolute inset-y-0 right-8 -z-10 flex -skew-x-[26deg] gap-2 text-white/10">
           <span className="w-2 bg-current" /><span className="w-5 bg-current" /><span className="w-24 bg-current" />
         </div>
         <HugeiconsIcon icon={icon} aria-hidden strokeWidth={1.8}
-          className={`size-7 shrink-0 -rotate-12 md:size-8 ${winning ? "text-brand-amber" : "text-brand-navy"}`} />
+          className="size-7 shrink-0 -rotate-12 md:size-8" />
         <h2 id={`promo-${config.id}`} className="text-[15px] leading-tight font-extrabold tracking-tight min-[360px]:text-lg sm:text-xl">
           {config.title}
         </h2>

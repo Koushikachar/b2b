@@ -90,7 +90,7 @@ export async function searchShowcaseCandidates(query: string): Promise<ShowcaseC
     .eq("store_id", company.storeId)
     .eq("status", "approved")
     .eq("is_hidden", false)
-    .order("created_at", { ascending: false })
+    .order("listed_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(20);
   if (term) request = request.or(productSearchFilter(term));
@@ -147,7 +147,7 @@ async function setShowcaseMembership(
       .eq(columns.flag, true)
       .neq("id", productId)
       .order(columns.rank, { ascending: true, nullsFirst: false })
-      .order("created_at", { ascending: false })
+      .order("listed_at", { ascending: false })
       .order("id")
       .range(from, to));
     const ids = [...listed.map((row) => row.id), productId];
