@@ -11,7 +11,7 @@ import type { ShopSlug } from "@/lib/shop-slugs"
 export async function AllProductsSection({
   searchParams,
   storeId,
-  basePath = "/",
+  basePath = "/core",
   shopSlug = "d2h-core",
 }: {
   searchParams: CatalogueSearchParams

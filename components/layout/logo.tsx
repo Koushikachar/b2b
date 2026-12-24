@@ -10,8 +10,10 @@ import { scrollHomeToTop } from "@/lib/scroll-home-to-top"
  * transparent mark (no white square), so it sits cleanly on any header colour.
  * Already on home: glides back up to the hero instead of a no-op navigation.
  */
-export function Logo({ className, href = "/" }: { className?: string; href?: string }) {
+export function Logo({ className, href: target }: { className?: string; href?: string }) {
   const pathname = usePathname()
+  // On a shop's home the logo is that home; elsewhere "/" opens the first shop.
+  const href = target ?? (pathname === "/core" || pathname === "/select" ? pathname : "/")
   return (
     <Link
       href={href}

@@ -1,6 +1,7 @@
 import { D2H_CORE, D2H_SELECT } from "../lib/stores";
 import { describe, expect, it } from "vitest";
 import { isShopSlug, shopForPath } from "../lib/shop-slugs";
+import nextConfig from "../next.config";
 
 describe("shopForPath", () => {
   it("selects the matching catalogue when visiting a store profile", () => {
@@ -9,8 +10,16 @@ describe("shopForPath", () => {
     expect(shopForPath("/stores")).toBeNull();
   });
 
-  it("puts the home page in D2H Core", () => {
-    expect(shopForPath("/")).toBe("d2h-core");
+  it("gives D2H Core its own home, apart from the site's first page", () => {
+    expect(shopForPath("/core")).toBe("d2h-core");
+    expect(shopForPath("/")).toBeNull();
+  });
+
+  it("opens the site on D2H Select, after the other hosts are sent to the main one", async () => {
+    const redirects = await nextConfig.redirects!();
+    const root = redirects.filter((r) => r.source === "/");
+    expect(root.at(-1)).toEqual({ source: "/", destination: "/select", permanent: false });
+    expect(root.slice(0, -1).every((r) => r.has?.[0].type === "host")).toBe(true);
   });
 
   it("puts /select and its pages in D2H Select", () => {

@@ -37,8 +37,8 @@ export const metadata: Metadata = {
   // absolute: the brand already leads, so skip the "| Direct2Hub" suffix.
   title: { absolute: HOME_TITLE },
   description: HOME_DESCRIPTION,
-  alternates: { canonical: "/" },
-  openGraph: { title: HOME_TITLE, description: HOME_DESCRIPTION, url: "/", images: [DEFAULT_OG_IMAGE] },
+  alternates: { canonical: "/core" },
+  openGraph: { title: HOME_TITLE, description: HOME_DESCRIPTION, url: "/core", images: [DEFAULT_OG_IMAGE] },
 }
 
 type BannerRow = { slot: string; title: string | null; link_url: string | null; image_path: string }
@@ -158,5 +158,5 @@ async function CoreRecommendations({ store }: CoreProps) {
 
 async function CoreCatalogue({ store, searchParams }: CoreProps & { searchParams: CatalogueSearchParams }) {
   const id = await store
-  return id ? <AllProductsSection searchParams={searchParams} storeId={id} /> : null
+  return id ? <AllProductsSection searchParams={searchParams} storeId={id} basePath="/core" /> : null
 }

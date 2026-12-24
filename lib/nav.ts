@@ -39,8 +39,8 @@ export function isStorefrontTabActive(
 ): boolean {
   switch (tab) {
     case "home":
-      // D2H Select is a store's home page like D2H Core ("/"), not the stores list.
-      return pathname === "/" || pathname === "/select" || pathname.startsWith("/select/")
+      // D2H Select is a store's home page like D2H Core ("/core"), not the stores list.
+      return pathname === "/core" || pathname === "/select" || pathname.startsWith("/select/")
     case "categories":
       return pathname === "/categories" || pathname.startsWith("/category/")
     case "products":

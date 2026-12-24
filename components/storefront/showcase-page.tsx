@@ -33,12 +33,12 @@ export async function ShowcasePage({ kind, page, select = false }: {
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-5">
-      <Breadcrumbs items={[{ label: select ? "Select" : "Home", href: select ? "/select" : "/" }, { label: config.title }]} />
+      <Breadcrumbs items={[{ label: select ? "Select" : "Home", href: select ? "/select" : "/core" }, { label: config.title }]} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(listingJsonLd({
             siteUrl: SITE_URL,
             path: pageHref(page),
             name: config.title,
-            crumbs: [{ name: select ? "Select" : "Home", path: select ? "/select" : "/" }, { name: config.title, path: pageHref(page) }],
+            crumbs: [{ name: select ? "Select" : "Home", path: select ? "/select" : "/core" }, { name: config.title, path: pageHref(page) }],
             products: products.map((p) => ({ id: p.id as string, title: p.title as string })),
           })) }}
       />

@@ -43,7 +43,7 @@ export default async function UnderTilePage({ params, searchParams }: Props) {
 
   return (
     <div className="mx-auto w-full max-w-[1440px] px-4 py-5">
-      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: `Under ₹${limit}` }]} />
+      <Breadcrumbs items={[{ label: "Home", href: "/core" }, { label: `Under ₹${limit}` }]} />
       <Suspense fallback={<CatalogueSkeleton />}>
         <UnderTileCatalogue limit={limit} sp={sp} />
       </Suspense>
@@ -70,7 +70,7 @@ async function UnderTileCatalogue({ limit, sp }: { limit: UnderTilePrice; sp: Ca
             siteUrl: SITE_URL,
             path: `/under/${limit}`,
             name: `Products Under ₹${limit}`,
-            crumbs: [{ name: "Home", path: "/" }, { name: `Under ₹${limit}`, path: `/under/${limit}` }],
+            crumbs: [{ name: "Home", path: "/core" }, { name: `Under ₹${limit}`, path: `/under/${limit}` }],
             products: firstPage.products.map((p) => ({ id: p.id as string, title: p.title as string })),
           }),
         ),

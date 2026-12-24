@@ -4,7 +4,7 @@ import { STORE_COOKIE_NAME } from "@/lib/store-context-types";
 import { shopForPath } from "@/lib/shop-slugs";
 
 export async function proxy(request: NextRequest) {
-  // Opening a shop's home (`/` = Core, `/select` = Select) makes it the shop
+  // Opening a shop's home (`/core` = Core, `/select` = Select) makes it the shop
   // the rest of the site follows. Set on the request too, so this same page
   // already reads it. No session refresh here: these are public pages.
   const shop = shopForPath(request.nextUrl.pathname);
@@ -29,7 +29,7 @@ export const config = {
     // Shop homes, but never a link prefetch: Next prefetches the store tabs in
     // the background, and that must not switch the visitor's shop.
     {
-      source: "/",
+      source: "/core",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "next-router-segment-prefetch" },

@@ -32,7 +32,7 @@ const cached = new Map<ShopSlug, { data: CatalogueData; at: number }>()
 export function HomeCatalogue({
   filters,
   initial,
-  basePath = "/",
+  basePath = "/core",
   shopSlug = "d2h-core",
   storeId,
 }: {

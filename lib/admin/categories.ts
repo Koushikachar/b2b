@@ -109,7 +109,7 @@ export async function createCategory(
   revalidateTag("categories", "max");
   revalidateTag("nav", "max");
   revalidateTag("home", "max");
-  revalidatePath("/");
+  revalidatePath("/core");
   revalidatePath("/admin/dashboard/categories");
   redirect("/admin/dashboard/categories");
 }
@@ -149,7 +149,7 @@ export async function toggleCategory(
   revalidateTag("categories", "max");
   revalidateTag("nav", "max");
   revalidateTag("home", "max");
-  revalidatePath("/");
+  revalidatePath("/core");
   revalidatePath("/admin/dashboard/categories");
   redirect("/admin/dashboard/categories");
 }
@@ -185,7 +185,7 @@ export async function deleteCategory(
   revalidateTag("categories", "max");
   revalidateTag("nav", "max");
   revalidateTag("home", "max");
-  revalidatePath("/");
+  revalidatePath("/core");
   revalidatePath("/admin/dashboard/categories");
   redirect("/admin/dashboard/categories");
 }
@@ -254,7 +254,7 @@ export async function updateCategory(
   revalidateTag("categories", "max");
   revalidateTag("nav", "max");
   revalidateTag("home", "max");
-  revalidatePath("/");
+  revalidatePath("/core");
   revalidatePath("/admin/dashboard/categories");
   redirect("/admin/dashboard/categories");
 }
@@ -314,7 +314,7 @@ export async function setCategoryImage(
   revalidateTag("nav", "max");
   revalidateTag("home", "max");
   revalidateTag("catalogue", "max");
-  revalidatePath("/");
+  revalidatePath("/core");
   revalidatePath("/admin/dashboard/categories");
   return { ok: true, message: "Photo updated." };
 }

@@ -19,14 +19,14 @@ type StoreTab = {
 
 /** The store brands inside Direct2Hub. Core and Select are live; the rest are "Soon". */
 const STORE_TABS: StoreTab[] = [
-  { id: "core", name: "Core", fullName: "Direct2Hub Core", icon: { src: "/stores/store-core-64.webp", width: 59 }, href: "/" },
+  { id: "core", name: "Core", fullName: "Direct2Hub Core", icon: { src: "/stores/store-core-64.webp", width: 59 }, href: "/core" },
   { id: "select", name: "Select", fullName: "Direct2Hub Select", icon: { src: "/stores/store-select-64.webp", width: 90 }, href: "/select" },
   { id: "package", name: "Package", fullName: "Ecom Package", icon: { src: "/stores/store-package-64.webp", width: 62 }, href: null },
   { id: "dropship", name: "Dropship", fullName: "Dropship", icon: { src: "/stores/store-dropship-64.webp", width: 95 }, href: null },
 ]
 
 function isActiveTab(tab: StoreTab, pathname: string): boolean {
-  return (tab.id === "core" && pathname === "/") || (tab.id === "select" && pathname.startsWith("/select"))
+  return (tab.id === "core" && pathname === "/core") || (tab.id === "select" && pathname.startsWith("/select"))
 }
 
 // Frosted card, brand icon over the name. Motion and the active gradient border

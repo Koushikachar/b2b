@@ -33,8 +33,9 @@ export default async function CheckoutPage() {
     redirect("/auth/login?next=/checkout&reason=purchase");
   }
 
+  const shop = await getShopStore();
   const [preview, addresses, profile, wallet] = await Promise.all([
-    getCheckoutPreview(supabase, user.id, await getShopStore()),
+    getCheckoutPreview(supabase, user.id, shop),
     getBuyerAddresses(supabase, user.id),
     getBuyerProfile(supabase, user.id, user.email),
     getWallet(supabase, user.id, 0),
@@ -49,7 +50,7 @@ export default async function CheckoutPage() {
     <div className="mx-auto w-full max-w-7xl px-4 py-5">
       <Breadcrumbs
         items={[
-          { label: "Home", href: "/" },
+          { label: "Home", href: shop.homeHref },
           { label: "My Cart", href: "/cart" },
           { label: "Checkout" },
         ]}

@@ -23,7 +23,7 @@ export function StorefrontHeader({
   categories = [],
   megaCategories = [],
   cartCount = 0,
-  shopHome = "/",
+  shopHome = "/core",
 }: {
   user: User
   categories?: NavCategory[]
@@ -45,7 +45,7 @@ export function StorefrontHeader({
     searchParams.get("q")?.trim() || (pathname.startsWith("/products/") ? searched : "")
   if (query !== searched) setSearched(query)
   const heroSearch = useHeroSearchVisible()
-  const onShopHome = pathname === "/" || pathname === "/select"
+  const onShopHome = pathname === "/core" || pathname === "/select"
   const showSearch = !onShopHome || heroSearch === false
 
   return (
@@ -56,7 +56,7 @@ export function StorefrontHeader({
       <div>
         <div className="mx-auto flex h-(--storefront-header-height) max-w-7xl items-center gap-2 px-4">
           {/* Mobile menu */}
-          <MobileNav user={user} categories={categories} />
+          <MobileNav user={user} categories={categories} shopHome={shopHome} />
 
           {/* Logo */}
           <Logo className="size-8" href={shopHome} />

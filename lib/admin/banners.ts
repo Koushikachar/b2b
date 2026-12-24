@@ -117,7 +117,7 @@ async function uploadImage(
 
 function revalidateBanners() {
   revalidatePath("/admin/dashboard/banners");
-  revalidatePath("/");
+  revalidatePath("/core");
   // Immediate, so the admin sees the new banner on the next page load.
   updateTag("banners");
 }

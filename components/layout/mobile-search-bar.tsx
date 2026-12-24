@@ -22,10 +22,10 @@ const BROWSE_PAGES = /^\/(products|categories|category\/[^/]+|select(\/.*)?)$/
  * - everything else, including product pages (their own top row has search):
  *   nothing.
  */
-export function MobileSearchBar({ categories }: { categories: MegaMenuCategory[] }) {
+export function MobileSearchBar({ categories, shopHome }: { categories: MegaMenuCategory[]; shopHome: string }) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const isHome = pathname === "/" || pathname === "/select"
+  const isHome = pathname === "/core" || pathname === "/select"
   const heroSearch = useHeroSearchVisible()
   const key = `${pathname}?${searchParams.toString()}`
 
@@ -37,7 +37,7 @@ export function MobileSearchBar({ categories }: { categories: MegaMenuCategory[]
         className={cn("sticky top-0 z-40 px-4 pt-[calc(var(--safe-area-top)+0.5rem)] pb-2 lg:hidden", glassBarClass)}
       >
         <div className="flex items-center gap-2.5">
-          <Logo className="size-10 shrink-0 rounded-md object-contain" />
+          <Logo className="size-10 shrink-0 rounded-md object-contain" href={shopHome} />
           <div className="relative min-w-0 flex-1">
             <StorefrontSearchOverlay key={key} categories={categories} variant="field" query={query} />
           </div>
@@ -73,7 +73,7 @@ export function MobileSearchBar({ categories }: { categories: MegaMenuCategory[]
     >
       {/* Logo on the left: tapping it glides back up to the hero. */}
       <div className="flex items-center gap-2.5">
-        <Logo className="size-10 shrink-0 rounded-md object-contain" />
+        <Logo className="size-10 shrink-0 rounded-md object-contain" href={shopHome} />
         <div className="min-w-0 flex-1">
           <StorefrontSearchOverlay key={key} categories={categories} variant="field" />
         </div>
