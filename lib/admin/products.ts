@@ -40,6 +40,6 @@ export async function unpublishProduct(
   for (const tag of CATALOGUE_TAGS) updateTag(tag);
   revalidatePath("/products");
   revalidatePath(`/products/${parsed.data.id}`);
-  revalidatePath("/");
+  revalidatePath("/core");
   return { ok: true, message: "Product taken down. The supplier can edit it and resubmit to relist." };
 }

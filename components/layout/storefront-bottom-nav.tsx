@@ -50,11 +50,11 @@ function ItemContent({
 export function StorefrontBottomNav({
   user,
   cartCount = 0,
-  shopHome = "/",
+  shopHome = "/core",
 }: {
   user: User
   cartCount?: number
-  /** Home of the shop being browsed (Core "/" or Select "/select"). */
+  /** Home of the shop being browsed (Core "/core" or Select "/select"). */
   shopHome?: string
 }) {
   const pathname = usePathname()

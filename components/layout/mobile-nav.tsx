@@ -97,9 +97,11 @@ function DrawerSection({
 export function MobileNav({
   user,
   categories = [],
+  shopHome = "/core",
 }: {
   user: User
   categories?: NavCategory[]
+  shopHome?: string
 }) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
@@ -135,7 +137,7 @@ export function MobileNav({
         className="max-w-sm border-r border-border bg-popover p-0"
       >
         <SheetTitle className="flex items-center gap-3 border-b border-border px-4 py-4 pr-14 text-base font-bold tracking-tight">
-          <Logo className="size-9" />
+          <Logo className="size-9" href={shopHome} />
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-[11px] font-medium tracking-wide text-muted-foreground">
               Ecommerce enablement
@@ -149,7 +151,7 @@ export function MobileNav({
         >
           <DrawerSection title="Marketplace">
             <DrawerLink
-              href="/"
+              href={shopHome}
               label="Home"
               icon={Home01Icon}
               active={isStorefrontTabActive("home", pathname)}

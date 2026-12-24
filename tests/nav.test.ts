@@ -9,8 +9,8 @@ describe("bottom nav active tab", () => {
     }
   });
 
-  it("keeps Home on / and Store on the stores pages", () => {
-    expect(isStorefrontTabActive("home", "/")).toBe(true);
+  it("keeps Home on /core and Store on the stores pages", () => {
+    expect(isStorefrontTabActive("home", "/core")).toBe(true);
     for (const path of ["/stores", "/stores/d2h-core", "/store/abc", "/events/diwali-2026"]) {
       expect(isStorefrontTabActive("store", path), path).toBe(true);
       expect(isStorefrontTabActive("home", path), path).toBe(false);

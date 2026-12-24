@@ -19,7 +19,7 @@ export type ShopStore = {
   /** Cart minimum, the same number checkout enforces (stores.min_order_value). */
   minOrderValue: number;
   /** Where "Home" goes in this shop. */
-  homeHref: "/" | "/select";
+  homeHref: "/core" | "/select";
   /** Open to everyone; a closed shop is seen only by its preview accounts. */
   open: boolean;
 };
@@ -42,12 +42,12 @@ const getShopStores = unstable_cache(
         slug: row.slug,
         name: row.name,
         minOrderValue: Number(row.min_order_value),
-        homeHref: row.slug === "d2h-select" ? "/select" : "/",
+        homeHref: row.slug === "d2h-select" ? "/select" : "/core",
         open: row.storefront_open === true,
       }),
     );
   },
-  ["shop-stores-v2"],
+  ["shop-stores-v3"],
   { revalidate: 600, tags: ["stores"] },
 );
 
@@ -106,7 +106,7 @@ export async function getClosedShopIds(): Promise<string[]> {
 }
 
 /**
- * The shop this request is in. Opening `/` or `/select` sets it (proxy.ts);
+ * The shop this request is in. Opening `/core` or `/select` sets it (proxy.ts);
  * every other page, the cart and checkout follow it. Never trusted beyond
  * choosing between the two open shops.
  */

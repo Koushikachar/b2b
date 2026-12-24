@@ -105,7 +105,7 @@ export default async function StoreProgrammePage({ params }: Props) {
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-5">
-      <Breadcrumbs desktopOnly items={[{ label: "Home", href: isSelect ? "/select" : "/" }, { label: "Stores", href: "/stores" }, { label: store.name }]} />
+      <Breadcrumbs desktopOnly items={[{ label: "Home", href: isSelect ? "/select" : "/core" }, { label: "Stores", href: "/stores" }, { label: store.name }]} />
 
       {/* Hero */}
       <header className="overflow-hidden rounded-2xl border border-brand-100 bg-gradient-to-br from-brand-50 via-card to-brand-100">

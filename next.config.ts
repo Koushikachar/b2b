@@ -34,12 +34,14 @@ const nextConfig: NextConfig = {
     // Only public browsing paths. Keep payment, auth and API callbacks on their original hosts.
     const paths = ["/", "/faq", "/about", "/products/:path*", "/categories", "/category/:slug",
       "/collections/:kind", "/suppliers", "/store/:id", "/stores/:slug"]
-    return paths.map((source) => ({
+    const toMainHost = paths.map((source) => ({
       source,
       has: [{ type: "host" as const, value: "(?:www[.]direct2hub[.]in|(?:www[.])?direct2hub[.]com)" }],
       destination: "https://direct2hub.in" + source,
       permanent: true,
     }))
+    // The site opens on D2H Select; Core's home is /core. Temporary, so it can change back.
+    return [...toMainHost, { source: "/", destination: "/select", permanent: false }]
   },
   poweredByHeader: false,
   async headers() {

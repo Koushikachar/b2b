@@ -40,7 +40,7 @@ export function StorefrontShell({
   categories,
   megaCategories,
   cartCount = 0,
-  shopHome = "/",
+  shopHome = "/core",
   selectOpen = true,
   children,
 }: {
@@ -100,7 +100,7 @@ export function StorefrontShell({
       {askPhone && bonusSettled ? <PhoneRequiredPrompt phone={user?.phone ?? null} /> : null}
       {askDetails ? <DetailsPrompt suggestedName={user?.metaName ?? ""} askEmail={!user?.email} /> : null}
       {askBusinessType ? <BusinessTypePrompt /> : null}
-      {pathname === "/" || pathname === "/select" || pathname?.startsWith("/select/") ? (
+      {pathname === "/core" || pathname === "/select" || pathname?.startsWith("/select/") ? (
         <StoreTabs selectOpen={selectOpen} />
       ) : null}
       <StorefrontHeader
@@ -110,7 +110,7 @@ export function StorefrontShell({
         cartCount={liveCartCount}
         shopHome={shopHome}
       />
-      <MobileSearchBar categories={megaCategories ?? []} />
+      <MobileSearchBar categories={megaCategories ?? []} shopHome={shopHome} />
       {/* Light brand tint on the side margins (all screen sizes), fading to the
           page background toward the centre so content stays clean. */}
       {/* pb-8: breathing room between the last product row and the footer. */}

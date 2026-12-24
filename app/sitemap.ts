@@ -24,11 +24,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
 
   return [
-    { url: absolute("/"), lastModified: now, changeFrequency: "daily", priority: 1 },
+    { url: absolute("/select"), lastModified: now, changeFrequency: "daily", priority: 1 },
     { url: absolute("/products"), lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: absolute("/categories"), lastModified: now, changeFrequency: "weekly", priority: 0.7 },
     { url: absolute("/faq"), changeFrequency: "monthly" as const, priority: 0.6 },
-    ...["/select", "/stores", "/stores/d2h-core", "/stores/d2h-select", "/suppliers", "/services"].map((path) => ({
+    ...["/core", "/stores", "/stores/d2h-core", "/stores/d2h-select", "/suppliers", "/services"].map((path) => ({
       url: absolute(path),
       lastModified: now,
       changeFrequency: "weekly" as const,

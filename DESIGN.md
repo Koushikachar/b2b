@@ -167,7 +167,8 @@ returns from `sm` up, where the desktop/tablet panel also lives. Live suggestion
 and the camera popover must not be clipped by the field, so it relies on rounded
 children rather than `overflow-hidden`.
 
-The homepage (`app/(storefront)/page.tsx`) passes `showCategoryChips={false}` and
+The site opens on D2H Select (`/` redirects to `/select`); Core's home is `/core`.
+Core's homepage (`app/(storefront)/core/page.tsx`) passes `showCategoryChips={false}` and
 `showCategoryList={false}` so the hero stays a search entry point only — the
 canonical category entry point is the Top categories section below, and the
 mobile chip row would duplicate it. The desktop category browse list is also
