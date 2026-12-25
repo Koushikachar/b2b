@@ -31,7 +31,7 @@ export function AddToCartForm({
   signedIn,
   minOrderValue,
 }: {
-  /** The minimum order of this product's shop (Core ₹3,000, Select ₹6,000). */
+  /** The minimum order of this product's shop (Core ₹3,000, Select ₹4,000). */
   minOrderValue: number;
   productId: string;
   moq: number;

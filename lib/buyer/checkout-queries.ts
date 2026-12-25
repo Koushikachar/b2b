@@ -48,7 +48,7 @@ export type CheckoutPreview = {
   meetsMinimum: boolean;
   shortfall: number;
   unavailableCount: number;
-  /** The shop's minimum order (Core ₹3,000, Select ₹6,000). */
+  /** The shop's minimum order (Core ₹3,000, Select ₹4,000). */
   minOrderValue: number;
 };
 
