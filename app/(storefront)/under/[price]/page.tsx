@@ -84,7 +84,7 @@ async function UnderTileCatalogue({ limit, sp }: { limit: UnderTilePrice; sp: Ca
       headingLevel="h1"
       storeId={coreStoreId}
       // The tiles live on the home page: removing the price (× or Clear all) goes back there.
-      priceExitPath="/"
+      priceExitPath="/core"
     />
     </>
   )

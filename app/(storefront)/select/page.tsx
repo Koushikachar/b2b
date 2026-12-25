@@ -19,8 +19,9 @@ import {
 } from "@/components/storefront/skeletons"
 
 export const metadata: Metadata = {
-  title: "Direct2Hub Select — Curated picks for online sellers",
-  description: "Curated winning products, hot selling items and price-based deals from suppliers.",
+  title: { absolute: "Direct2Hub Select – Curated Picks for Online Sellers" },
+  description:
+    "Shop winning and hot selling products for your online store on Direct2Hub Select. Deals under ₹9, ₹29, ₹49 and ₹99, with GST invoices and delivery across India.",
   alternates: { canonical: "/select" },
   openGraph: { title: "Direct2Hub Select", url: "/select", images: [DEFAULT_OG_IMAGE] },
 }

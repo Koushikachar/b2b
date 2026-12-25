@@ -1,10 +1,12 @@
 "use server";
-import { getShopStore } from "@/lib/shop-store";
+import { getShopStore, getShopStoreById } from "@/lib/shop-store";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { after } from "next/server";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { STORE_COOKIE_NAME } from "@/lib/store-context-types";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { fetchCustomerPriceMap } from "@/lib/storefront";
@@ -47,12 +49,12 @@ const addToCartSchema = z.object({
 async function approvedProduct(supabase: SupabaseClient, productId: string) {
   const { data } = await supabase
     .from("products")
-    .select("id, moq, unit, supplier_id")
+    .select("id, moq, unit, supplier_id, store_id")
     .eq("id", productId)
     .eq("status", "approved")
     .eq("is_hidden", false)
     .maybeSingle();
-  return data as { id: string; moq: number; unit: string; supplier_id: string } | null;
+  return data as { id: string; moq: number; unit: string; supplier_id: string; store_id: string } | null;
 }
 
 async function variantRow(
@@ -164,6 +166,20 @@ export async function addToCart(
     }
   }
 
+  // The cart page shows one shop's cart. Someone who opened this product from a
+  // search or a link may still be in the other shop: follow the product's shop.
+  const shop = await getShopStoreById(product.store_id);
+  const jar = await cookies();
+  if (jar.get(STORE_COOKIE_NAME)?.value !== shop.slug) {
+    jar.set(STORE_COOKIE_NAME, shop.slug, {
+      path: "/",
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      httpOnly: true,
+      maxAge: 60 * 60 * 24 * 30,
+    });
+  }
+
   revalidatePath("/cart");
   // Analytics must never delay the purchase response; it runs after the
   // response is sent and never throws (best-effort inside).
@@ -177,7 +193,7 @@ export async function addToCart(
   );
   return {
     ...okState,
-    cartCount: await getCartCount(supabase, user.id, (await getShopStore()).id),
+    cartCount: await getCartCount(supabase, user.id, shop.id),
     line: variantId ? undefined : line,
   };
 }
