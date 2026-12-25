@@ -117,6 +117,7 @@ type OrderRow = {
   payment_claim_reference: string | null;
   payment_claimed_at: string | null;
   created_at: string;
+  store: { slug: string } | null;
 };
 
 type ItemRow = {
@@ -186,7 +187,7 @@ export default async function SupplierOrderDetailPage({
     supabase
       .from("orders")
       .select(
-        "id, buyer_id, reference, status, payment_status, subtotal, discount, gst_amount, wallet_amount, paid_amount, refund_due, item_count, delivery, buyer_note, supplier_note, rejection_reason, rejected_at, carrier, tracking_ref, shipment_notes, shipped_at, delivered_at, cancelled_at, payment_confirmed_by, payment_confirmed_at, payment_claim_reference, payment_claimed_at, created_at",
+        "id, buyer_id, reference, status, payment_status, subtotal, discount, gst_amount, wallet_amount, paid_amount, refund_due, item_count, delivery, buyer_note, supplier_note, rejection_reason, rejected_at, carrier, tracking_ref, shipment_notes, shipped_at, delivered_at, cancelled_at, payment_confirmed_by, payment_confirmed_at, payment_claim_reference, payment_claimed_at, created_at, store:store_id(slug)",
       )
       .eq("id", orderId)
       .eq("supplier_id", ctx.companyId)
@@ -330,6 +331,39 @@ export default async function SupplierOrderDetailPage({
             <HugeiconsIcon icon={Download01Icon} strokeWidth={2} />
             Download
           </Button>
+          {/* Select only: names, SKUs and quantities to hand to the product's supplier. */}
+          {orderRow.store?.slug === "d2h-select" ? (
+            <>
+              <Button
+                render={
+                  <a
+                    href={`/supplier/dashboard/orders/${orderRow.id}/supplier-bill`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  />
+                }
+                nativeButton={false}
+                variant="outline"
+                size="sm"
+              >
+                <HugeiconsIcon icon={ViewIcon} strokeWidth={2} />
+                See supplier bill
+              </Button>
+              <Button
+                render={
+                  <a
+                    href={`/supplier/dashboard/orders/${orderRow.id}/supplier-bill?download=1`}
+                    download
+                  />
+                }
+                nativeButton={false}
+                size="sm"
+              >
+                <HugeiconsIcon icon={Download01Icon} strokeWidth={2} />
+                Download supplier bill
+              </Button>
+            </>
+          ) : null}
         </div>
       </div>
 

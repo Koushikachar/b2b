@@ -152,7 +152,7 @@ export function invoiceFileName(reference: string): string {
  * Helvetica only encodes WinAnsi. Anything else (Devanagari names, emoji)
  * is dropped rather than crashing the download.
  */
-function pdfSafe(text: string): string {
+export function pdfSafe(text: string): string {
   const cleaned = text
     .replace(/₹/g, "Rs.")
     .replace(/[—–]/g, "-")
@@ -162,14 +162,14 @@ function pdfSafe(text: string): string {
   return cleaned || "-";
 }
 
-function fit(text: string, font: PDFFont, size: number, width: number): string {
+export function fit(text: string, font: PDFFont, size: number, width: number): string {
   let out = pdfSafe(text);
   if (font.widthOfTextAtSize(out, size) <= width) return out;
   while (out.length > 1 && font.widthOfTextAtSize(`${out}...`, size) > width) out = out.slice(0, -1);
   return `${out}...`;
 }
 
-function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
+export function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
   const lines: string[] = [];
   let line = "";
   for (const word of pdfSafe(text).split(" ")) {
@@ -185,12 +185,12 @@ function wrap(text: string, font: PDFFont, size: number, width: number): string[
   return lines.map((l) => fit(l, font, size, width));
 }
 
-const PAGE: [number, number] = [595.28, 841.89]; // A4
-const M = 40;
-const INK = rgb(0.1, 0.1, 0.1);
-const MUTED = rgb(0.42, 0.42, 0.42);
-const LINE = rgb(0.86, 0.86, 0.86);
-const BRAND = rgb(0.96, 0.4, 0.05);
+export const PAGE: [number, number] = [595.28, 841.89]; // A4
+export const M = 40;
+export const INK = rgb(0.1, 0.1, 0.1);
+export const MUTED = rgb(0.42, 0.42, 0.42);
+export const LINE = rgb(0.86, 0.86, 0.86);
+export const BRAND = rgb(0.96, 0.4, 0.05);
 
 export async function renderInvoicePdf(
   model: InvoiceModel,
