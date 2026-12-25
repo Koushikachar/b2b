@@ -1,12 +1,13 @@
 "use server";
-import { getShopStore, getShopStoreById } from "@/lib/shop-store";
+import { canSeeShop, getShopStore, getShopStoreById } from "@/shops/shared/current-shop";
+import { SHOP_COOKIE_OPTIONS } from "@/shops/shared/slugs";
+import { STORE_COOKIE_NAME } from "@/lib/store-context-types";
+import { cookies } from "next/headers";
 
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
 import { after } from "next/server";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { STORE_COOKIE_NAME } from "@/lib/store-context-types";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { fetchCustomerPriceMap } from "@/lib/storefront";
@@ -54,22 +55,22 @@ async function approvedProduct(supabase: SupabaseClient, productId: string) {
     .eq("status", "approved")
     .eq("is_hidden", false)
     .maybeSingle();
-  return data as { id: string; moq: number; unit: string; supplier_id: string; store_id: string } | null;
+  return data as { id: string; moq: number; unit: string; supplier_id: string; store_id: string | null } | null;
 }
 
 async function variantRow(
   supabase: SupabaseClient,
   productId: string,
   variantId: string,
-): Promise<{ moq: number | null } | null> {
+): Promise<{ moq: number | null; stock_qty: number } | null> {
   const { data } = await supabase
     .from("product_variants")
-    .select("id, moq")
+    .select("id, moq, stock_qty")
     .eq("id", variantId)
     .eq("product_id", productId)
     .maybeSingle();
   if (!data) return null;
-  return { moq: (data.moq as number | null) ?? null };
+  return { moq: (data.moq as number | null) ?? null, stock_qty: Number(data.stock_qty ?? 0) };
 }
 
 export async function addToCart(
@@ -107,13 +108,30 @@ export async function addToCart(
     return errState("This product is currently out of stock.");
   }
 
+  const shop = await getShopStoreById(product.store_id);
+  // Staff can open a closed shop's products, but its cart and checkout would refuse them.
+  if (!(await canSeeShop(shop.id))) return errState("This shop is not open yet.");
+  const isPackage = shop.slug === "ecom-package";
   let effectiveMoq = product.moq;
   if (variantId) {
     const variant = await variantRow(supabase, productId, variantId);
     if (!variant) {
       return errState("This variant is no longer available.");
     }
+    // Only Package keeps stock per option; elsewhere 0 often means "not counted".
+    if (isPackage && variant.stock_qty <= 0) {
+      return errState("This size or pack is sold out. Choose another one.");
+    }
     effectiveMoq = variant.moq ?? product.moq;
+  } else if (isPackage) {
+    // A Package product is sold by size and pack: an order without one can't be packed.
+    const { count, error } = await supabase
+      .from("product_variants")
+      .select("id", { count: "exact", head: true })
+      .eq("product_id", productId);
+    if (error || count) {
+      return errState("Open the product and choose a size or pack first.");
+    }
   }
 
   const violation = moqViolation(quantity, effectiveMoq, product.unit);
@@ -167,19 +185,11 @@ export async function addToCart(
   }
 
   // The cart page shows one shop's cart. Someone who opened this product from a
-  // search or a link may still be in the other shop: follow the product's shop.
-  const shop = await getShopStoreById(product.store_id);
+  // search or a link may still be in another shop: follow the product's shop.
   const jar = await cookies();
   if (jar.get(STORE_COOKIE_NAME)?.value !== shop.slug) {
-    jar.set(STORE_COOKIE_NAME, shop.slug, {
-      path: "/",
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      httpOnly: true,
-      maxAge: 60 * 60 * 24 * 30,
-    });
+    jar.set(STORE_COOKIE_NAME, shop.slug, SHOP_COOKIE_OPTIONS);
   }
-
   revalidatePath("/cart");
   // Analytics must never delay the purchase response; it runs after the
   // response is sent and never throws (best-effort inside).

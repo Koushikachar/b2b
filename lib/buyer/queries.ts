@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CustomerPrices } from "@/lib/pricing";
-import { fetchCustomerPriceMap } from "@/lib/storefront";
+import { attachListingExtras, fetchCustomerPriceMap } from "@/lib/storefront";
 
 // ---------------------------------------------------------------------------
 // Saved products
@@ -78,7 +78,8 @@ export async function getBuyerSavedProducts(
   }).filter((p): p is NonNullable<typeof p> => p != null);
 
   return {
-    products,
+    // Package cards show prices with GST.
+    products: await attachListingExtras(supabase, products),
     total: count ?? 0,
     page,
     perPage,
@@ -209,7 +210,8 @@ export async function getBuyerRecentlyViewed(
   }).filter((p): p is NonNullable<typeof p> => p != null);
 
   return {
-    products,
+    // Package cards show prices with GST.
+    products: await attachListingExtras(supabase, products),
     total: count ?? 0,
     page,
     perPage,

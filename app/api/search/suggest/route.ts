@@ -6,7 +6,7 @@ import {
   SUGGEST_MIN_CHARS,
 } from "@/lib/search-suggest";
 import { getCachedSuggestions } from "@/lib/search-suggestions-server";
-import { getShopStore } from "@/lib/shop-store";
+import { getShopStore } from "@/shops/shared/current-shop";
 
 /**
  * Live suggestions for the storefront search bars (`StorefrontSearchForm` and

@@ -1,3 +1,4 @@
+import { SHOPS, isShopSlug } from "@/shops/shared/slugs";
 import { ORDERS_WHATSAPP, SELECT_WHATSAPP, SUPPORT_WHATSAPP } from "@/lib/site";
 
 // Buyer -> Direct2Hub WhatsApp contact link.
@@ -56,7 +57,7 @@ export function d2hWhatsappLink({
   const message = orderReference
     ? `Hi Direct2Hub, I completed order ${orderReference}.`
     : productTitle
-      ? `Hi Direct2Hub ${selectProduct ? "Select" : "Core"}, I'm interested in ${productTitle}.`
+      ? `Hi Direct2Hub ${SHOPS[isShopSlug(storeSlug) ? storeSlug : "d2h-core"].label}, I'm interested in ${productTitle}.`
       : "Hi Direct2Hub, I have a question.";
   const number = selectProduct ? SELECT_WHATSAPP : orderReference || productTitle ? ORDERS_WHATSAPP : SUPPORT_WHATSAPP;
   // These numbers are fixed, valid mobiles, so this never returns null.

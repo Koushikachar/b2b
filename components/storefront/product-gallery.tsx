@@ -25,12 +25,18 @@ export function ProductGallery({
   title,
   negotiable,
   youtubeId = null,
+  showIndex = 0,
+  finished = false,
 }: {
   images: GalleryImage[];
   title: string;
   negotiable: boolean;
   /** Supplier's YouTube walkthrough, shown as the last slide. */
   youtubeId?: string | null;
+  /** Photo of the chosen option; the gallery moves to it when it changes. */
+  showIndex?: number;
+  /** Photos already sized and compressed for the web: shown without compressing them again. */
+  finished?: boolean;
 }) {
   const [active, setActive] = useState(0);
   const slideCount = images.length + (youtubeId ? 1 : 0);
@@ -47,6 +53,10 @@ export function ProductGallery({
       api.off("select", onSelect);
     };
   }, [api]);
+
+  useEffect(() => {
+    api?.scrollTo(showIndex);
+  }, [api, showIndex]);
 
   function show(index: number) {
     setActive(index);
@@ -77,6 +87,7 @@ export function ProductGallery({
                         alt={img.alt?.trim() || (images.length > 1 ? `${title}, image ${i + 1}` : title)}
                         fill
                         priority={i === 0}
+                        unoptimized={finished}
                         // The large product photo. AVIF q75 from a 2560px master: ~50 KB at 1080px, ~70 KB at
                         // 1440px, visually the same as q90 (~80/115 KB).
                         quality={75}

@@ -265,72 +265,75 @@ function FilterPanel({
       </div>
 
       <div className="flex flex-col gap-3 p-3">
-        <div>
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-              Categories
-            </p>
-            <SoftLink
-              href={buildCatalogueUrl(basePath, filters, {
-                categorySlug: "",
-              })}
-              onClick={onNavigate}
-              className="text-[11px] font-medium text-primary hover:underline"
-            >
-              All
-            </SoftLink>
-          </div>
-          <div className="mt-2 flex max-h-56 scrollbar-thin scrollbar-gutter-stable flex-col gap-0.5 overflow-y-auto">
-            {categories.map((category) => {
-              const active = filters.categorySlug === category.slug
-              return (
+        {categories.length > 0 ? (
+          <>
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                  Categories
+                </p>
                 <SoftLink
-                  key={category.id}
                   href={buildCatalogueUrl(basePath, filters, {
-                    categorySlug: category.slug,
+                    categorySlug: "",
                   })}
                   onClick={onNavigate}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm transition-colors",
-                    active
-                      ? "bg-primary/10 font-semibold text-primary"
-                      : "font-medium text-foreground/80 hover:bg-muted hover:text-foreground",
-                  )}
+                  className="text-[11px] font-medium text-primary hover:underline"
                 >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="relative size-7 shrink-0 overflow-hidden rounded-sm border border-border bg-brand-50">
-                      {category.imagePath ? (
-                        <Image
-                          src={publicTransformedImageUrl("category_images", category.imagePath, { width: 64, height: 64 })}
-                          alt=""
-                          fill
-                          sizes="28px"
-                          className="object-cover"
-                        />
-                      ) : (
-                        <span aria-hidden className="flex h-full w-full items-center justify-center text-[11px] font-bold text-brand-700">
-                          {category.name.charAt(0).toUpperCase()}
-                        </span>
-                      )}
-                    </span>
-                    <span className="truncate">{category.name}</span>
-                  </span>
-                  <span
-                    className={cn(
-                      "shrink-0 text-[11px] font-normal tabular-nums",
-                      active ? "text-primary/70" : "text-muted-foreground",
-                    )}
-                  >
-                    {category.productCount}
-                  </span>
+                  All
                 </SoftLink>
-              )
-            })}
-          </div>
-        </div>
-
-        <Separator />
+              </div>
+              <div className="mt-2 flex max-h-56 scrollbar-thin scrollbar-gutter-stable flex-col gap-0.5 overflow-y-auto">
+                {categories.map((category) => {
+                  const active = filters.categorySlug === category.slug
+                  return (
+                    <SoftLink
+                      key={category.id}
+                      href={buildCatalogueUrl(basePath, filters, {
+                        categorySlug: category.slug,
+                      })}
+                      onClick={onNavigate}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm transition-colors",
+                        active
+                          ? "bg-primary/10 font-semibold text-primary"
+                          : "font-medium text-foreground/80 hover:bg-muted hover:text-foreground",
+                      )}
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="relative size-7 shrink-0 overflow-hidden rounded-sm border border-border bg-brand-50">
+                          {category.imagePath ? (
+                            <Image
+                              src={publicTransformedImageUrl("category_images", category.imagePath, { width: 64, height: 64 })}
+                              alt=""
+                              fill
+                              sizes="28px"
+                              className="object-cover"
+                            />
+                          ) : (
+                            <span aria-hidden className="flex h-full w-full items-center justify-center text-[11px] font-bold text-brand-700">
+                              {category.name.charAt(0).toUpperCase()}
+                            </span>
+                          )}
+                        </span>
+                        <span className="truncate">{category.name}</span>
+                      </span>
+                      <span
+                        className={cn(
+                          "shrink-0 text-[11px] font-normal tabular-nums",
+                          active ? "text-primary/70" : "text-muted-foreground",
+                        )}
+                      >
+                        {category.productCount}
+                      </span>
+                    </SoftLink>
+                  )
+                })}
+              </div>
+            </div>
+            <Separator />
+          </>
+        ) : null}
 
         <div>
           <div className="flex items-baseline justify-between gap-2">

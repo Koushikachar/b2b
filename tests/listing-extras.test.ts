@@ -19,8 +19,8 @@ describe("attachListingExtras", () => {
       [{ id: "a" }, { id: "b" }],
     )
     expect(out).toEqual([
-      { id: "a", mrp: 199, is_out_of_stock: false, is_winning: true, is_hot_selling: false },
-      { id: "b", mrp: null, is_out_of_stock: true, is_winning: true, is_hot_selling: true },
+      { id: "a", mrp: 199, is_out_of_stock: false, is_winning: true, is_hot_selling: false, pack_price: null },
+      { id: "b", mrp: null, is_out_of_stock: true, is_winning: true, is_hot_selling: true, pack_price: null },
     ])
   })
 
@@ -37,6 +37,6 @@ describe("attachListingExtras", () => {
 
   it("still returns the rows, without badges, when the read fails", async () => {
     const out = await attachListingExtras(fakeClient([], { code: "42501" }), [{ id: "a" }])
-    expect(out).toEqual([{ id: "a", mrp: null, is_out_of_stock: false, is_winning: false, is_hot_selling: false }])
+    expect(out).toEqual([{ id: "a", mrp: null, is_out_of_stock: false, is_winning: false, is_hot_selling: false, pack_price: null }])
   })
 })

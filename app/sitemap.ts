@@ -4,6 +4,8 @@ import { SITE_URL } from "@/lib/site";
 import { SHOWCASES, type ShowcaseKind } from "@/lib/showcase";
 import { UNDER_TILE_PRICES } from "@/lib/admin/banner-slots";
 import { PRICE_LIMITS } from "@/lib/promotions";
+import { getPackageTiles } from "@/shops/package/home";
+import { getShopStoreBySlug } from "@/shops/shared/current-shop";
 
 const absolute = (path: string) => `${SITE_URL}${path}`;
 
@@ -30,12 +32,22 @@ async function allProducts(supabase: Awaited<ReturnType<typeof createClient>>): 
   }
 }
 
+/** Package's pages, once that shop is open to everyone. */
+async function packagePaths(): Promise<string[]> {
+  const shop = await getShopStoreBySlug("ecom-package");
+  if (shop.slug !== "ecom-package" || !shop.open) return [];
+  const { categories, industries } = await getPackageTiles();
+  const tiles = [...categories, ...industries].flatMap((tile) => tile.link_url?.startsWith("/package?q=") ? [tile.link_url] : []);
+  return ["/package", "/package/find-my-size", "/package/customise-your-box", ...new Set(tiles)];
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = await createClient();
   const now = new Date();
 
-  const [products, { data: categories }, { data: suppliers }] = await Promise.all([
+  const [products, packagePages, { data: categories }, { data: suppliers }] = await Promise.all([
     allProducts(supabase),
+    packagePaths(),
     supabase.from("categories").select("slug").eq("is_active", true).limit(500),
     supabase.from("storefront_suppliers").select("id").limit(1000),
   ]);
@@ -51,12 +63,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.7,
     })),
-    // Winning / Hot Selling and the Under ₹ price pages, of both shops.
+    // Winning / Hot Selling, the Under ₹ price pages, and Package when it is open.
     ...[
       ...(Object.keys(SHOWCASES) as ShowcaseKind[]).map((kind) => `/collections/${kind}`),
       ...UNDER_TILE_PRICES.map((price) => `/under/${price}`),
       ...(Object.keys(SHOWCASES) as ShowcaseKind[]).map((kind) => `/select/${kind}`),
       ...PRICE_LIMITS.map((price) => `/select/under/${price}`),
+      ...packagePages,
     ].map((path) => ({
       url: absolute(path),
       lastModified: now,

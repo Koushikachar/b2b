@@ -17,18 +17,22 @@ import {
 } from "@/components/ui/table"
 import { ProductCard, type ProductCardData } from "@/components/storefront/product-card"
 import { ProductBackButton } from "@/components/storefront/product-back-button"
-import { ProductGallery, type GalleryImage } from "@/components/storefront/product-gallery"
+import type { GalleryImage } from "@/components/storefront/product-gallery"
 import { ShowcaseBadges } from "@/components/storefront/showcase-badges"
 import { ProductDetailTabs } from "@/components/storefront/product-content-tabs"
 import { ExpandableRichText } from "@/components/storefront/expandable-rich-text"
 import { SectionHeader } from "@/components/storefront/section-header"
 import { Skeleton } from "@/components/ui/skeleton"
+import { previewProducts } from "@/shops/package/local-preview"
+import { PackageDetail } from "@/shops/package/product-page"
+import { closestProducts } from "@/shops/package/sizes-and-prices"
 import { ProductActionsIsland, ProductWishlistIcon } from "./product-actions-island"
 import { ProductHighlights } from "./product-highlights"
 import { ProductServiceOptions } from "./product-service-options"
 import { ProductStoreCard } from "./product-store-card"
 import {
   ProductPricePanel,
+  VariantGallery,
   VariantSelectionProvider,
   type SelectableVariant,
 } from "./variant-selection"
@@ -135,7 +139,12 @@ export function ProductDetail({ product }: { product: Product }) {
     attrs: (v.attrs ?? {}) as Record<string, string>,
     customer_price: v.customer_price,
     moq: v.moq,
+    soldOut: product.store_slug === "ecom-package" && v.stock_qty <= 0,
   }))
+
+  if (product.store_slug === "ecom-package") {
+    return <PackageDetail product={product} images={images} basePrice={pricing?.customer_price ?? null} variants={selectableVariants} />
+  }
 
   const coverImage = images[0]
     ? publicTransformedImageUrl("product_images", images[0].path, {
@@ -173,10 +182,13 @@ export function ProductDetail({ product }: { product: Product }) {
         }
       />
 
+      {/* The chosen variant drives the photo, the price panel and the add-to-cart form. */}
+      <VariantSelectionProvider variants={selectableVariants}>
       <div className="mt-3 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_minmax(340px,420px)] md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(360px,440px)] lg:gap-8">
         {/* Product imagery */}
         <div className="min-w-0">
-          <ProductGallery
+          <VariantGallery
+            variants={selectableVariants}
             images={images}
             title={product.title}
             negotiable={product.negotiable}
@@ -184,9 +196,7 @@ export function ProductDetail({ product }: { product: Product }) {
           />
         </div>
 
-        {/* Product information and actions. The provider shares the chosen
-            variant between the price panel and the add-to-cart form. */}
-        <VariantSelectionProvider variants={selectableVariants}>
+        {/* Product information and actions. */}
         <div className="flex min-w-0 flex-col gap-5">
           <div>
             {/* Winning / Hot Selling: beside the title, not over the photos. */}
@@ -284,8 +294,8 @@ export function ProductDetail({ product }: { product: Product }) {
             />
           </Suspense>
         </div>
-        </VariantSelectionProvider>
       </div>
+      </VariantSelectionProvider>
 
       {/* Description / highlights */}
       <div className="mt-5">
@@ -393,23 +403,31 @@ export async function RelatedProductsSection({
   categoryId,
   storeId = null,
   excludeId,
+  packageTitle = null,
 }: {
   categoryId: string | null
   excludeId: string
   storeId?: string | null
+  /** Set for Package products: the closest kind and size come first. */
+  packageTitle?: string | null
 }) {
   if (!categoryId) return null
 
-  const related = await getCachedRelatedProducts(categoryId, excludeId, storeId)
+  let related = (await getCachedRelatedProducts(categoryId, excludeId, storeId, packageTitle)) as ProductCardData[]
+  // Localhost while Package is closed; an empty list everywhere else.
+  if (related.length === 0 && packageTitle && storeId) {
+    const others = (await previewProducts(storeId)).filter((p) => p.id !== excludeId)
+    related = closestProducts(packageTitle, others).slice(0, 20)
+  }
 
   if (related.length === 0) return null
 
   return (
     <div className="mx-auto mt-6 w-full max-w-7xl px-4">
-      <SectionHeader title="You may also like" subtitle="From this category first, then more picks" />
+      <SectionHeader title="You may also like" subtitle={packageTitle ? "Same kind first, closest size on top" : "From this category first, then more picks"} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
         {related.map((product) => (
-          <ProductCard key={product.id} product={product as ProductCardData} />
+          <ProductCard key={product.id} product={product} />
         ))}
       </div>
     </div>

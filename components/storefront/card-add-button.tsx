@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useTransition } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -7,6 +8,7 @@ import {
   Delete02Icon,
   ShoppingCart01Icon,
 } from "@hugeicons/core-free-icons";
+import { useSearchShop } from "@/components/layout/storefront-data";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
@@ -22,10 +24,18 @@ import { cn } from "@/lib/utils";
 
 const initialState: BuyerActionState = { ok: false, message: "" };
 
+/** "From" before a Package card's price: the cheapest pack; the rest are on the product page. */
+export function FromPrice() {
+  return useSearchShop() === "ecom-package" ? (
+    <span className="text-xs font-medium text-muted-foreground">From</span>
+  ) : null;
+}
+
 /**
  * Listing-card cart control. Not in the cart: one-tap "Add to cart" (base
  * product at its MOQ). In the cart: a − qty + stepper; at the minimum the −
  * becomes a bin that removes it. Full variant control lives on the product page.
+ * Package cards open the product page instead: a pack has to be chosen first.
  */
 export function CardAddButton({
   productId,
@@ -41,6 +51,7 @@ export function CardAddButton({
 }) {
   const [state, action, pending] = useActionState(addToCart, initialState);
   const line = useCartLine(productId);
+  const choosePack = useSearchShop() === "ecom-package";
 
   useEffect(() => {
     if (state.ok) {
@@ -71,6 +82,19 @@ export function CardAddButton({
         <HugeiconsIcon icon={Clock01Icon} strokeWidth={2} className="size-4" />
         Out of stock
       </span>
+    );
+  }
+
+  if (choosePack) {
+    return (
+      <Button
+        variant="outline"
+        nativeButton={false}
+        render={<Link href={`/products/${productId}`} />}
+        className="h-9 w-full justify-center border-primary/40 bg-primary/5 text-xs font-semibold text-brand-700 hover:border-primary hover:bg-primary/10 hover:text-brand-700"
+      >
+        Choose pack
+      </Button>
     );
   }
 

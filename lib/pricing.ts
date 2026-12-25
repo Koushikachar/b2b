@@ -35,6 +35,11 @@ function clampMargin(marginPct: number): number {
   return Math.min(marginPct, MAX_MARGIN_PCT);
 }
 
+/** The margin a shop adds: Package sells at the supplier's own price (view storefront_prices). */
+export function shopMargin<T extends number | string | null>(marginPct: T, storeSlug: string | null | undefined): T | 0 {
+  return storeSlug === "ecom-package" ? 0 : marginPct;
+}
+
 /**
  * Base price plus the supplier's margin, rounded to paise. The rounding matters:
  * 100 * 1.1 is 110.00000000000001 in binary floating point.

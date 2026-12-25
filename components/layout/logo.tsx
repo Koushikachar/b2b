@@ -3,6 +3,7 @@
 import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
+import { isShopHome } from "@/shops/shared/slugs"
 import { scrollHomeToTop } from "@/lib/scroll-home-to-top"
 
 /**
@@ -13,7 +14,7 @@ import { scrollHomeToTop } from "@/lib/scroll-home-to-top"
 export function Logo({ className, href: target }: { className?: string; href?: string }) {
   const pathname = usePathname()
   // On a shop's home the logo is that home; elsewhere "/" opens the first shop.
-  const href = target ?? (pathname === "/core" || pathname === "/select" ? pathname : "/")
+  const href = target ?? (isShopHome(pathname) ? pathname : "/")
   return (
     <Link
       href={href}

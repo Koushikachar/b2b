@@ -194,7 +194,7 @@ function ServicePanel({ service }: { service: Service }) {
  * Service strip on the product page: three service tiles that each open a
  * detail panel, plus a WhatsApp chat with the product's shop.
  */
-export function ProductServiceOptions({ whatsappHref, shopName }: { whatsappHref: string; shopName: "Core" | "Select" }) {
+export function ProductServiceOptions({ whatsappHref, shopName }: { whatsappHref: string; shopName: "Core" | "Select" | "Package" }) {
   const [selected, setSelected] = useState<Service | null>(null)
 
   return (

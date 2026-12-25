@@ -1,5 +1,7 @@
 import type { ShowcaseFlag } from "@/lib/storefront"
 
+export const SHOWCASE_BATCH = 12
+
 /**
  * Home-page showcase tabs. A supplier switches a product into one from the
  * product form (Promotions); a tab with no products is hidden. `tile` is the

@@ -1,3 +1,4 @@
+import { getDashboardStore } from "@/lib/supplier/dashboard-store";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -30,12 +31,13 @@ export default async function EditSupplierProductPage({
   const { data: product } = await supabase
     .from("products")
     .select(
-      "id, title, category_id, seller_sku, hsn_code, gst_rate, carton_units, carton_dimensions, carton_weight_kg, description, unit, negotiable, is_winning, is_hot_selling, secondary_category_id, packaging_details, warranty_return, youtube_url, seo_title, seo_description, seo_image_path, status, is_hidden, updated_at",
+      "id, store_id, title, category_id, seller_sku, hsn_code, gst_rate, carton_units, carton_dimensions, carton_weight_kg, description, unit, negotiable, is_winning, is_hot_selling, secondary_category_id, packaging_details, warranty_return, youtube_url, seo_title, seo_description, seo_image_path, status, is_hidden, updated_at",
     )
     .eq("id", id)
     .eq("supplier_id", companyId)
     .maybeSingle();
-  if (!product) notFound();
+  const { store } = await getDashboardStore();
+  if (!product || !store || (product.store_id ? product.store_id !== store.id : store.slug !== "d2h-core")) notFound();
 
   if (product.status === "pending") {
     return (
@@ -142,8 +144,10 @@ export default async function EditSupplierProductPage({
 
   return (
     <ProductForm
+      packageStore={store?.slug === "ecom-package"}
+      storeId={store.id}
       // Remount from the saved data after each save (the form stays open).
-      key={String(product.updated_at ?? "")}
+      key={id + ":" + String(product.updated_at ?? "")}
       mode="edit"
       product={existing}
       categories={categories.map(({ id, name }) => ({ id, name }))}

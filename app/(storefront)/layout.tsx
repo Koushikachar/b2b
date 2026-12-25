@@ -1,7 +1,8 @@
+import { localPackagePreview } from "@/shops/package/local-preview"
 import { createClient } from "@/lib/supabase/server"
 import { getAuthUser, getSessionUser } from "@/lib/auth/session"
 import { getCartCount } from "@/lib/buyer/cart-actions"
-import { canSeeShopSlug, getShopStore } from "@/lib/shop-store"
+import { canSeeShopSlug, getShopStore } from "@/shops/shared/current-shop"
 import {
   getCachedMegaMenuCategories,
   getCachedNavigationCategories,
@@ -15,10 +16,12 @@ export default async function StorefrontLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const supabase = await createClient()
-  const [authUser, shop, selectOpen] = await Promise.all([
+  const [authUser, shop, selectOpen, packageOpen, localPreview] = await Promise.all([
     getAuthUser(supabase),
     getShopStore(),
     canSeeShopSlug("d2h-select"),
+    canSeeShopSlug("ecom-package"),
+    localPackagePreview(),
   ])
   const [
     sessionUser,
@@ -28,7 +31,8 @@ export default async function StorefrontLayout({
   ] = await Promise.all([
     getSessionUser(supabase),
     getCachedNavigationCategories(),
-    getCachedMegaMenuCategories(shop.id),
+    // Package has no site categories of its own to list in the search panel.
+    shop.slug === "ecom-package" ? [] : getCachedMegaMenuCategories(shop.id),
     authUser ? getCartCount(supabase, authUser.id, shop.id) : Promise.resolve(0),
   ])
 
@@ -42,6 +46,8 @@ export default async function StorefrontLayout({
         cartCount={cartCount}
         shopHome={shop.homeHref}
         selectOpen={selectOpen}
+        packageOpen={packageOpen || localPreview}
+        packagePreview={localPreview && !packageOpen}
       >
         {children}
       </StorefrontShell>

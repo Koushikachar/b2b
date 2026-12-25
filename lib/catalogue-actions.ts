@@ -9,7 +9,7 @@ import {
   getCachedCataloguePage,
   getCachedStoreId,
 } from "@/lib/storefront-cache"
-import { isShopSlug } from "@/lib/shop-slugs"
+import { isShopSlug } from "@/shops/shared/slugs"
 
 const filtersSchema = z.object({
   query: z.string().max(200).default(""),

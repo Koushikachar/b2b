@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchShop } from "@/components/layout/storefront-data"
 import { useEffect, useState } from "react";
 import {
   EMPTY_SUGGESTIONS,
@@ -18,10 +19,12 @@ import {
  * suggestions are never shown for fresh input.
  */
 export function useSearchSuggestions(query: string, delay = 200) {
+  const shop = useSearchShop();
   const q = normalizeSuggestQuery(query);
+  const key = `${shop}:${q}`;
   const active = q.length >= SUGGEST_MIN_CHARS;
-  const [state, setState] = useState<{ q: string; data: SearchSuggestResponse }>({
-    q: "",
+  const [state, setState] = useState<{ key: string; data: SearchSuggestResponse }>({
+    key: "",
     data: EMPTY_SUGGESTIONS,
   });
   const [pending, setPending] = useState(false);
@@ -34,14 +37,14 @@ export function useSearchSuggestions(query: string, delay = 200) {
       void (async () => {
         try {
           const res = await fetch(
-            `/api/search/suggest?q=${encodeURIComponent(q)}`,
+            `/api/search/suggest?shop=${shop}&q=${encodeURIComponent(q)}`,
             { signal: controller.signal },
           );
           if (!res.ok) throw new Error(`suggest ${res.status}`);
           const data = (await res.json()) as SearchSuggestResponse;
-          if (!controller.signal.aborted) setState({ q, data });
+          if (!controller.signal.aborted) setState({ key, data });
         } catch {
-          if (!controller.signal.aborted) setState({ q, data: EMPTY_SUGGESTIONS });
+          if (!controller.signal.aborted) setState({ key, data: EMPTY_SUGGESTIONS });
         } finally {
           if (!controller.signal.aborted) setPending(false);
         }
@@ -52,9 +55,9 @@ export function useSearchSuggestions(query: string, delay = 200) {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [active, q, delay]);
+  }, [active, q, delay, key, shop]);
 
-  const settled = state.q === q;
+  const settled = state.key === key;
   const visible = active && settled ? state.data : EMPTY_SUGGESTIONS;
 
   return {

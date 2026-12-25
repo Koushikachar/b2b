@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation"
-import { canSeeShopSlug } from "@/lib/shop-store"
+import { canSeeShopSlug } from "@/shops/shared/current-shop"
 
 /**
  * D2H Select while it is being tested: only its preview accounts get in;

@@ -1,4 +1,4 @@
-import { getStoreProgramme } from "@/lib/stores"
+import { getStoreProgramme } from "@/shops/shared/profiles"
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
@@ -9,6 +9,7 @@ import {
   resolveProductMetaDescription,
   resolveProductMetaTitle,
 } from "@/lib/product-meta"
+import { priceWithGst } from "@/shops/package/sizes-and-prices"
 import { SITE_NAME, SITE_URL } from "@/lib/site"
 import { serializeJsonLd } from "@/lib/json-ld"
 import { productJsonLd } from "@/lib/seo"
@@ -82,6 +83,7 @@ export default async function ProductPage({
   const catId = getRootCategoryId(product)
 
   const pricing = product.pricing as { customer_price?: number } | null
+  const isPackage = product.store_slug === "ecom-package"
   const imagePaths = [
     product.seo_image_path as string | null,
     ...((product.images as { path: string }[] | null) ?? []).map(
@@ -104,7 +106,10 @@ export default async function ProductPage({
       sku: (product.seller_sku as string | null) ?? null,
       category: category ?? null,
       imageUrls: [...new Set(imagePaths)].map((path) => publicImageUrl("product_images", path)),
-      price: pricing?.customer_price ?? null,
+      // The price the page shows: Package prices include GST.
+      price: isPackage && pricing?.customer_price != null
+        ? priceWithGst(pricing.customer_price, product.gst_rate as number | null)
+        : pricing?.customer_price ?? null,
       // Same flag the storefront shows buyers ("Out of stock" badge).
       outOfStock: Boolean(product.is_out_of_stock),
     },
@@ -126,12 +131,14 @@ export default async function ProductPage({
       >
         <ProductDetail product={product as never} />
       </Suspense>
+      {isPackage ? null : (
       <Suspense fallback={null}>
         <DeliveryVideosSection
           className="mx-auto mt-6 w-full max-w-7xl px-4"
           supplierId={(product as { supplier_id?: string | null }).supplier_id ?? null}
         />
       </Suspense>
+      )}
       {catId && (
         <Suspense
           fallback={
@@ -147,6 +154,7 @@ export default async function ProductPage({
             categoryId={catId}
             excludeId={id}
             storeId={(product as { store_id?: string | null }).store_id ?? null}
+            packageTitle={isPackage ? (product.title as string) : null}
           />
         </Suspense>
       )}

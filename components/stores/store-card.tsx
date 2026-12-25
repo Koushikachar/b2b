@@ -11,7 +11,7 @@ import {
   UserGroupIcon,
 } from "@hugeicons/core-free-icons"
 import { formatRupees } from "@/lib/format"
-import type { StoreProgramme } from "@/lib/stores"
+import type { StoreCardInfo } from "@/shops/shared/profiles"
 
 /** Compact store card (Store tab list), mirroring the D2H Core card mockup. */
 export function StoreCard({
@@ -19,13 +19,13 @@ export function StoreCard({
   productCount,
   priority = false,
 }: {
-  store: StoreProgramme
+  store: StoreCardInfo
   productCount: number
   priority?: boolean
 }) {
   const stats = [
     { icon: Package01Icon, value: productCount > 0 ? `${productCount.toLocaleString("en-IN")}` : "—", label: "Products" },
-    { icon: ShoppingCart01Icon, value: formatRupees(store.minOrderValue), label: "Min. Order Value" },
+    { icon: ShoppingCart01Icon, value: store.minOrderValue > 0 ? formatRupees(store.minOrderValue) : "None", label: "Min. Order Value" },
     { icon: UserGroupIcon, ...store.audience },
     { icon: ShieldCheckIcon, value: "Buyer", label: "Protection" },
   ]

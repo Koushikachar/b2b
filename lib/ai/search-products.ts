@@ -50,7 +50,7 @@ export class ImageSearchUnavailableError extends Error {
 export async function findSimilarProducts(
   supabase: SupabaseClient,
   embedding: readonly number[],
-  options: { threshold?: number; matchCount?: number } = {},
+  options: { storeId?: string; threshold?: number; matchCount?: number } = {},
 ): Promise<ProductImageSearchResult> {
   const startedAt = Date.now();
 
@@ -65,7 +65,21 @@ export async function findSimilarProducts(
     throw new ImageSearchUnavailableError(error.message);
   }
 
-  const rows = (data ?? []) as RpcMatchRow[];
+  let rows = (data ?? []) as RpcMatchRow[];
+  // The similarity RPC ranks images across shops. Filter before applying the
+  // product limit so other shops cannot occupy the buyer's result slots.
+  if (options.storeId && rows.length) {
+    const { data: products, error: lookupError } = await supabase
+      .from("products")
+      .select("id")
+      .eq("store_id", options.storeId)
+      .eq("status", "approved")
+      .eq("is_hidden", false)
+      .in("id", [...new Set(rows.map((row) => row.product_id))]);
+    if (lookupError) throw new ImageSearchUnavailableError(lookupError.message);
+    const allowed = new Set((products ?? []).map((product) => product.id));
+    rows = rows.filter((row) => allowed.has(row.product_id));
+  }
 
   return {
     results: dedupeImageMatches(

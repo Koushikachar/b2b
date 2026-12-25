@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
-import { STORE_PROGRAMMES } from "@/lib/stores"
+import { localPackagePreview } from "@/shops/package/local-preview"
+import { PACKAGE_CARD, STORE_PROGRAMMES } from "@/shops/shared/profiles"
 import { getCachedProducts, getCachedStoreId } from "@/lib/storefront-cache"
-import { canSeeShop } from "@/lib/shop-store"
+import { canSeeShop } from "@/shops/shared/current-shop"
 import { Breadcrumbs } from "@/components/layout/breadcrumbs"
 import { StoreCard } from "@/components/stores/store-card"
 
@@ -17,9 +18,10 @@ export default async function StoresPage() {
   // testing), each with one cached count query (perPage 1) for its size.
   const shown = (
     await Promise.all(
-      STORE_PROGRAMMES.map(async (store) => {
+      [...STORE_PROGRAMMES, PACKAGE_CARD].map(async (store) => {
         const storeId = await getCachedStoreId(store.slug)
-        if (!storeId || !(await canSeeShop(storeId))) return null
+        const visible = storeId && ((await canSeeShop(storeId)) || (store === PACKAGE_CARD && (await localPackagePreview())))
+        if (!visible) return null
         return { store, total: (await getCachedProducts({ perPage: 1, sort: "newest", storeId })).total }
       }),
     )

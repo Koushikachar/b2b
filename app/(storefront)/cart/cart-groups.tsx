@@ -29,6 +29,7 @@ export function CartGroups({
   shortfall,
   unavailableCount,
   minOrderValue,
+  packs = false,
 }: {
   groups: CartSupplierGroup[]
   /** Persisted coupon codes by supplier, hydrated into each box on load. */
@@ -39,6 +40,8 @@ export function CartGroups({
   unavailableCount: number
   /** This shop's minimum order. */
   minOrderValue: number
+  /** Package: every line is a pack, with no minimum quantity. */
+  packs?: boolean
 }) {
   const [applied, setApplied] = useState<Record<string, AppliedCoupon>>({})
 
@@ -67,7 +70,7 @@ export function CartGroups({
     (sum, group) => sum + (applied[group.supplierId]?.discount ?? 0),
     0
   )
-  const progress = Math.min(100, Math.round((subtotal / minOrderValue) * 100))
+  const progress = minOrderValue > 0 ? Math.min(100, Math.round((subtotal / minOrderValue) * 100)) : 100
 
   return (
     <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -117,8 +120,7 @@ export function CartGroups({
                         {line.title}
                       </Link>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {formatRupees(line.unitPrice)} / {line.unit} · MOQ:{" "}
-                        {line.moq}
+                        {formatRupees(line.unitPrice)} / {packs ? "pack, before GST" : `${line.unit} · MOQ: ${line.moq}`}
                       </p>
                       {line.stockQty > 0 && line.quantity > line.stockQty && (
                         <p className="mt-0.5 text-xs text-muted-foreground">
@@ -192,6 +194,8 @@ export function CartGroups({
               </div>
             </>
           )}
+          {/* Package has no minimum. */}
+          {minOrderValue > 0 ? (
           <div className="mt-3">
             <div
               role="progressbar"
@@ -217,6 +221,7 @@ export function CartGroups({
               </p>
             )}
           </div>
+          ) : null}
           {meetsMinimum ? (
             <Link href="/checkout" className="mt-4 block">
               <Button size="lg" className="w-full">
@@ -229,7 +234,7 @@ export function CartGroups({
             </Button>
           )}
           <p className="mt-2 text-center text-[11px] text-muted-foreground">
-            Prices include applicable slabs and are confirmed at checkout.
+            {packs ? "GST is added at checkout, so the total matches the product page." : "Prices include applicable slabs and are confirmed at checkout."}
           </p>
         </Card>
       </section>

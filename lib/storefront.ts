@@ -1,6 +1,7 @@
 import { categoryRankColumn } from "@/lib/category-order";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CustomerPrices } from "@/lib/pricing";
+import { closestProducts, lowestPiecePrice, priceWithGst, type PackPrice } from "@/shops/package/sizes-and-prices";
 import {
   CATALOGUE_PAGE_SIZE,
   encodeCatalogueCursor,
@@ -110,25 +111,50 @@ type ListingExtras = {
   is_out_of_stock: boolean;
   is_winning: boolean;
   is_hot_selling: boolean;
+  /** Package only, GST included: the lowest pack and price per box. */
+  pack_price: PackPrice | null;
 };
+
+async function fetchPackPrices(supabase: SupabaseClient, products: { id: string; title: string; gst_rate: number | null }[]) {
+  const map = new Map<string, PackPrice>();
+  if (products.length === 0) return map;
+  const ids = products.map((p) => p.id);
+  const [prices, { data, error }] = await Promise.all([
+    fetchCustomerPriceMap(supabase, ids),
+    supabase.from("products").select("id, variants:product_variants(id, label)").in("id", ids),
+  ]);
+  if (error) console.error("fetchPackPrices failed:", error.code);
+  const options = new Map((data ?? []).map((row) => [row.id as string, row.variants as { id: string; label: string }[]]));
+  for (const product of products) {
+    const pricing = prices.get(product.id);
+    if (pricing?.customer_price == null) continue;
+    const from = priceWithGst(pricing.customer_price, product.gst_rate);
+    const byId = new Map(pricing.customer_variant_prices.map((v) => [v.id, priceWithGst(Number(v.customer_price), product.gst_rate)]));
+    const piece = lowestPiecePrice(product.title, from,
+      (options.get(product.id) ?? []).map((v) => ({ label: v.label, price: byId.get(v.id) })));
+    map.set(product.id, { from, piece });
+  }
+  return map;
+}
 
 export async function attachListingExtras<T extends { id: string }>(
   supabase: SupabaseClient,
   products: T[],
 ): Promise<(T & ListingExtras)[]> {
   const ids = [...new Set(products.map((p) => p.id))];
-  type Row = { id: string; mrp: number | null; is_out_of_stock: boolean | null; is_winning: boolean | null; is_hot_selling: boolean | null };
+  type Row = { id: string; title: string; gst_rate: number | null; store: { slug: string } | null; mrp: number | null; is_out_of_stock: boolean | null; is_winning: boolean | null; is_hot_selling: boolean | null };
   const extras = new Map<string, Row>();
   if (ids.length > 0) {
     const { data, error } = await supabase
       .from("products")
-      .select("id, mrp, is_out_of_stock, is_winning, is_hot_selling")
+      .select("id, title, gst_rate, store:store_id(slug), mrp, is_out_of_stock, is_winning, is_hot_selling")
       .in("id", ids);
     if (error) console.error("attachListingExtras failed:", error.code);
-    for (const row of (data ?? []) as Row[]) {
+    for (const row of (data ?? []) as unknown as Row[]) {
       extras.set(row.id, row);
     }
   }
+  const packPrices = await fetchPackPrices(supabase, [...extras.values()].filter((row) => row.store?.slug === "ecom-package"));
   return products.map((p) => {
     const extra = extras.get(p.id);
     return {
@@ -137,6 +163,7 @@ export async function attachListingExtras<T extends { id: string }>(
       is_out_of_stock: extra?.is_out_of_stock === true,
       is_winning: extra?.is_winning === true,
       is_hot_selling: extra?.is_hot_selling === true,
+      pack_price: packPrices.get(p.id) ?? null,
     };
   });
 }
@@ -792,11 +819,7 @@ async function queryProducts(supabase: SupabaseClient, params: ProductListParams
 // Single product detail
 // ---------------------------------------------------------------------------
 
-export async function getProduct(supabase: SupabaseClient, productId: string) {
-  const { data } = await supabase
-    .from("products")
-    .select(
-      `
+export const PRODUCT_DETAIL_COLUMNS = `
         id, title, description, brand, seller_sku, hsn_code, unit,
         moq, stock_qty, negotiable, is_winning, is_hot_selling,
         sample_available, lead_time_days, gst_rate,
@@ -807,8 +830,12 @@ export async function getProduct(supabase: SupabaseClient, productId: string) {
         category:category_id(id, name, slug),
         images:product_images(id, path, sort, alt),
         variants:product_variants(id, label, attrs, seller_sku, moq, stock_qty, sort)
-      `,
-    )
+      `;
+
+export async function getProduct(supabase: SupabaseClient, productId: string) {
+  const { data } = await supabase
+    .from("products")
+    .select(PRODUCT_DETAIL_COLUMNS)
     .eq("id", productId)
     .eq("status", "approved")
     .eq("is_hidden", false)
@@ -1045,9 +1072,33 @@ export async function getRelatedProducts(
   excludeProductId: string,
   /** The product's own shop: related products never cross Core and Select. */
   storeId?: string | null,
+  /** Package only: all its products share one category, so kind and size decide. */
+  packageTitle?: string | null,
 ) {
   const select =
     "id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, supplier_id, images:product_images(path, sort)";
+  if (packageTitle && storeId) {
+    // shortcut: the API returns at most 1,000 rows; page this when the store has more products.
+    const { data: titles } = await supabase
+      .from("products")
+      .select("id, title")
+      .eq("status", "approved")
+      .eq("is_hidden", false)
+      .eq("store_id", storeId)
+      .neq("id", excludeProductId)
+      .order("listed_at", { ascending: false });
+    const ids = closestProducts(packageTitle, (titles ?? []) as { id: string; title: string }[])
+      .slice(0, RELATED_LIMIT)
+      .map((p) => p.id);
+    const [{ data: rows }, prices] = await Promise.all([
+      supabase.from("products").select(select).in("id", ids),
+      fetchCustomerPriceMap(supabase, ids),
+    ]);
+    const cards = (rows ?? [])
+      .map((p) => ({ ...p, id: p.id as string, supplier: null, pricing: prices.get(p.id as string) ?? null }))
+      .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+    return attachListingExtras(supabase, cards);
+  }
   const { data } = await supabase
     .from("products")
     .select(select)

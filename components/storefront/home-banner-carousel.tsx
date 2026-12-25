@@ -22,7 +22,8 @@ export type HomeBanner = {
 
 const AUTOPLAY_MS = 5000;
 
-export function HomeBannerCarousel({ banners }: { banners: HomeBanner[] }) {
+/** `wide`: edge to edge at 3:1, with the dots on the picture (Package). */
+export function HomeBannerCarousel({ banners, wide = false }: { banners: HomeBanner[]; wide?: boolean }) {
   const [api, setApi] = React.useState<CarouselApi | null>(null);
   const [current, setCurrent] = React.useState(0);
 
@@ -44,18 +45,18 @@ export function HomeBannerCarousel({ banners }: { banners: HomeBanner[] }) {
   }, [api, banners.length]);
 
   return (
-    <div>
+    <div className="relative">
       <Carousel setApi={setApi} opts={{ loop: true, align: "start" }} aria-label="Offers">
         <CarouselContent className="-ml-0">
           {banners.map((banner, i) => {
             const slide = (
-              <div className="relative aspect-[12/5] w-full overflow-hidden rounded-lg border border-border bg-muted">
+              <div className={cn("relative w-full overflow-hidden bg-muted", wide ? "aspect-[3/1]" : "aspect-[12/5] rounded-lg border border-border")}>
                 <Image
                   src={publicImageUrl("banners", banner.image_path)}
                   alt={banner.title ?? "Banner"}
                   fill
                   priority={i === 0}
-                  sizes="(min-width: 1280px) 1216px, 100vw"
+                  sizes={wide ? "100vw" : "(min-width: 1280px) 1216px, 100vw"}
                   className="object-cover"
                 />
                 {banner.title || banner.subtitle ? (
@@ -85,7 +86,7 @@ export function HomeBannerCarousel({ banners }: { banners: HomeBanner[] }) {
         </CarouselContent>
       </Carousel>
       {banners.length > 1 ? (
-        <div className="mt-0.5 flex justify-center">
+        <div className={cn("flex justify-center", wide ? "absolute inset-x-0 bottom-0 sm:bottom-2" : "mt-0.5")}>
           {banners.map((banner, i) => (
             // 24px tap target (WCAG 2.5.8); the visible pill stays 6px tall.
             <button
@@ -100,7 +101,7 @@ export function HomeBannerCarousel({ banners }: { banners: HomeBanner[] }) {
                 aria-hidden
                 className={cn(
                   "h-1.5 rounded-full transition-all",
-                  i === current ? "w-5 bg-primary" : "w-1.5 bg-muted-foreground/30",
+                  i === current ? "w-5 bg-primary" : wide ? "w-1.5 bg-card ring-1 ring-foreground/40" : "w-1.5 bg-muted-foreground/30",
                 )}
               />
             </button>

@@ -4,7 +4,9 @@ import type { Metadata } from "next"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
 import { getCachedMegaMenuCategories } from "@/lib/storefront-cache"
-import { getShopStore } from "@/lib/shop-store"
+import { getPackageTiles, PackageTiles } from "@/shops/package/home"
+import { previewingPackage } from "@/shops/package/local-preview"
+import { getShopStore } from "@/shops/shared/current-shop"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import { Button } from "@/components/ui/button"
 import {
@@ -127,7 +129,10 @@ async function CategoryGrid() {
   )
 }
 
-export default function CategoriesPage() {
+export default async function CategoriesPage() {
+  const { slug } = await getShopStore()
+  if (slug === "ecom-package" || (await previewingPackage(slug))) return <PackageCategories />
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-5">
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Categories" }]} />
@@ -166,6 +171,21 @@ export default function CategoriesPage() {
       <Suspense fallback={<CategoryPageGridSkeleton />}>
         <CategoryGrid />
       </Suspense>
+    </div>
+  )
+}
+
+/** Package sells one kind of thing: its categories are the box, bag and tape tiles of its home page. */
+async function PackageCategories() {
+  const { categories, industries } = await getPackageTiles()
+  return (
+    <div className="mx-auto w-full max-w-7xl pt-5">
+      <div className="px-4">
+        <Breadcrumbs items={[{ label: "Home", href: "/package" }, { label: "Categories" }]} />
+        <h1 className="mt-1 text-2xl font-bold tracking-tight">Packaging categories</h1>
+      </div>
+      <PackageTiles title="Shop by category" tiles={categories} />
+      <PackageTiles title="Shop by industry" tiles={industries} />
     </div>
   )
 }

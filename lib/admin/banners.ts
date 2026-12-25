@@ -7,7 +7,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/guard";
 import { isSupportedImageType, sniffImageType } from "@/lib/storage";
 import { BANNER_MAX_HEIGHT, BANNER_OUTPUT_WIDTH } from "./banner-images";
-import { BANNER_SLOTS, type BannerSlot } from "./banner-slots";
+import { BANNER_SLOTS, isPackageTile, type BannerSlot } from "./banner-slots";
 
 export type BannerActionState = {
   ok: boolean;
@@ -49,6 +49,12 @@ const baseSchema = z.object({
     .optional(),
   link_url: linkUrlSchema,
 });
+
+/** A Package tile without a name or a link would be a photo that says and does nothing. */
+function tileProblem(data: z.infer<typeof baseSchema>): string | null {
+  if (!isPackageTile(data.slot) || (data.title && data.link_url)) return null;
+  return "A Package tile needs a title and a link.";
+}
 
 function normalizeInput(formData: FormData) {
   return {
@@ -118,6 +124,7 @@ async function uploadImage(
 function revalidateBanners() {
   revalidatePath("/admin/dashboard/banners");
   revalidatePath("/core");
+  revalidatePath("/package");
   // Immediate, so the admin sees the new banner on the next page load.
   updateTag("banners");
 }
@@ -134,6 +141,9 @@ export async function createBanner(
       message: parsed.error.issues[0]?.message ?? "Check the form and try again.",
     };
   }
+
+  const problem = tileProblem(parsed.data);
+  if (problem) return { ok: false, message: problem };
 
   const value = formData.get("image");
   const file = value instanceof File && value.size > 0 ? value : null;
@@ -298,6 +308,9 @@ export async function updateBanner(
       message: parsed.error.issues[0]?.message ?? "Check the form and try again.",
     };
   }
+
+  const problem = tileProblem(parsed.data);
+  if (problem) return { ok: false, message: problem };
 
   const value = formData.get("image");
   const file = value instanceof File && value.size > 0 ? value : null;

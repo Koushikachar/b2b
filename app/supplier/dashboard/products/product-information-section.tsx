@@ -70,6 +70,7 @@ function PricePreview({ mrp, price }: { mrp: string; price: string }) {
 }
 
 export function ProductInformationSection({
+  packageStore = false,
   categories,
   invalidFor,
   errorFor,
@@ -77,6 +78,7 @@ export function ProductInformationSection({
   onValueChange,
   skuDuplicate,
 }: {
+  packageStore?: boolean;
   categories: CategoryOption[];
   invalidFor: FieldErrorHelpers["invalidFor"];
   errorFor: FieldErrorHelpers["errorFor"];
@@ -242,12 +244,12 @@ export function ProductInformationSection({
             {errorFor("mrp")}
           </Field>
           <Field>
-            <FieldLabel htmlFor="price_per_unit">Selling price</FieldLabel>
+            <FieldLabel htmlFor="price_per_unit">{packageStore ? "Price per pack" : "Selling price"}</FieldLabel>
             <Input id="price_per_unit" name="price_per_unit" required type="number" min={0.01} step="0.01" inputMode="decimal" aria-invalid={invalidFor("price_per_unit")} value={v("price_per_unit")} onChange={(e) => onValueChange("price_per_unit", e.target.value)} placeholder="50" />
-            <FieldDescription>Price per unit, before GST.</FieldDescription>
+            <FieldDescription>{packageStore ? "Enter the price for the whole pack. A separate GST rate adds tax on top." : "Price per unit, before GST."}</FieldDescription>
             {priceError ? <FieldError>{priceError}</FieldError> : errorFor("price_per_unit")}
           </Field>
-          <PricePreview mrp={v("mrp")} price={v("price_per_unit")} />
+          {!packageStore && <PricePreview mrp={v("mrp")} price={v("price_per_unit")} />}
           <Field>
             <FieldLabel htmlFor="unit">Selling unit (optional)</FieldLabel>
             <NativeSelect id="unit" name="unit" aria-invalid={invalidFor("unit")} value={v("unit")} onChange={(e) => onValueChange("unit", e.target.value)}>

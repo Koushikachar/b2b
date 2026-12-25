@@ -6,7 +6,7 @@ import {
 } from "@/lib/catalogue"
 import { getCachedCatalogueCategories, getCachedCataloguePage } from "@/lib/storefront-cache"
 import { HomeCatalogue } from "@/components/storefront/home-catalogue"
-import type { ShopSlug } from "@/lib/shop-slugs"
+import type { ShopSlug } from "@/shops/shared/slugs"
 
 export async function AllProductsSection({
   searchParams,

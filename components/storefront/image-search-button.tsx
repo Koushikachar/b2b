@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchShop } from "@/components/layout/storefront-data"
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -37,6 +38,7 @@ export function ImageSearchButton({
   label?: string;
   className?: string;
 }) {
+  const shop = useSearchShop();
   const router = useRouter();
   const searchParams = useSearchParams();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -76,7 +78,7 @@ export function ImageSearchButton({
         // Phone photos can exceed Vercel's 4.5 MB request cap (413).
         body.append(IMAGE_SEARCH_UPLOAD_FIELD, await shrinkImageFile(file));
 
-        const response = await fetch("/api/search/image", { method: "POST", body });
+        const response = await fetch(`/api/search/image?shop=${shop}`, { method: "POST", body });
         const payload = (await response.json().catch(() => null)) as
           | (ImageSearchResponse & { error?: string })
           | null;
@@ -97,6 +99,7 @@ export function ImageSearchButton({
         // the candidates. `q` is dropped: image search is its own mode, and the
         // result page describes itself as visually similar to the photo.
         const next = new URLSearchParams(searchParams.toString());
+        next.set("shop", shop);
         next.set("img", encodeImageResultToken(results.map((r) => r.productId)));
         next.delete("q");
         next.delete("page");
@@ -109,7 +112,7 @@ export function ImageSearchButton({
         setMessage(ERROR_MESSAGE);
       }
     },
-    [clearPreview, router, searchParams],
+    [clearPreview, router, searchParams, shop],
   );
 
   const onSelect = useCallback(

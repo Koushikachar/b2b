@@ -4,7 +4,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
-import { getShopStore } from "@/lib/shop-store"
+import { getShopStore } from "@/shops/shared/current-shop"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import {
   getCachedCategoryBySlug,

@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { createClient as createAnonClient } from "@supabase/supabase-js";
-import { previewClientFor } from "@/lib/shop-store";
+import { previewClientFor } from "@/shops/shared/current-shop";
 import {
   escapeIlikePattern,
   SUGGEST_CATEGORY_LIMIT,

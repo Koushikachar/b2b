@@ -1,6 +1,6 @@
-import { D2H_CORE, D2H_SELECT } from "../lib/stores";
+import { D2H_CORE, D2H_SELECT } from "@/shops/shared/profiles";
 import { describe, expect, it } from "vitest";
-import { isShopSlug, shopForPath } from "../lib/shop-slugs";
+import { isShopSlug, shopForOrder, shopForPath } from "@/shops/shared/slugs";
 import nextConfig from "../next.config";
 
 describe("shopForPath", () => {
@@ -35,9 +35,22 @@ describe("shopForPath", () => {
   });
 });
 
+describe("shopForOrder", () => {
+  it("reads the shop from the order number", () => {
+    expect(shopForOrder("DPACKAGE-100001")).toBe("ecom-package");
+    expect(shopForOrder("DSELECT-100002")).toBe("d2h-select");
+    expect(shopForOrder("DCORE-100195")).toBe("d2h-core");
+    expect(shopForOrder("D2H-000042")).toBe("d2h-core");
+  });
+});
+
 describe("isShopSlug", () => {
-  it("accepts only the two shops", () => {
+  it("accepts only configured shops", () => {
     expect(isShopSlug("d2h-core")).toBe(true);
+    expect(shopForPath("/package")).toBe("ecom-package");
+    expect(shopForPath("/package/find-my-size")).toBe("ecom-package");
+    expect(shopForPath("/packages")).toBeNull();
+    expect(isShopSlug("ecom-package")).toBe(true);
     expect(isShopSlug("d2h-select")).toBe(true);
     expect(isShopSlug("d2h-other")).toBe(false);
     expect(isShopSlug(undefined)).toBe(false);

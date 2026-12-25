@@ -1,3 +1,4 @@
+import { shopMargin } from "@/lib/pricing"
 import { requireDashboardArea } from "@/lib/auth/guard";
 import { getDashboardStore } from "@/lib/supplier/dashboard-store"
 import Link from "next/link"
@@ -268,7 +269,7 @@ export default async function SupplierOverviewPage({
       supabase,
       (recent ?? []).map((p) => ({
         id: p.id as string,
-        margin_pct: company.margin_pct,
+        margin_pct: shopMargin(company.margin_pct, activeStore?.slug),
       }))
     ),
   ])

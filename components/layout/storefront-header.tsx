@@ -13,6 +13,7 @@ import type { MegaMenuCategory } from "@/components/storefront/search-mega-menu"
 import { Button } from "@/components/ui/button"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { DashboardSquare01Icon, UserIcon } from "@hugeicons/core-free-icons"
+import { isShopHome } from "@/shops/shared/slugs"
 import { cn } from "@/lib/utils"
 
 type User = { email: string; user_type: string; isStaff?: boolean } | null
@@ -45,7 +46,7 @@ export function StorefrontHeader({
     searchParams.get("q")?.trim() || (pathname.startsWith("/products/") ? searched : "")
   if (query !== searched) setSearched(query)
   const heroSearch = useHeroSearchVisible()
-  const onShopHome = pathname === "/core" || pathname === "/select"
+  const onShopHome = isShopHome(pathname) && !(pathname === "/package" && searchParams.get("q")?.trim())
   const showSearch = !onShopHome || heroSearch === false
 
   return (

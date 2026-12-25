@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import type { Metadata } from "next"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import {
@@ -22,8 +22,8 @@ import {
   WhatsappIcon,
   CustomerSupportIcon,
 } from "@hugeicons/core-free-icons"
-import { STORE_PROGRAMMES, getStoreProgramme } from "@/lib/stores"
-import { canSeeShop } from "@/lib/shop-store"
+import { PACKAGE_CARD, STORE_PROGRAMMES, getStoreProgramme } from "@/shops/shared/profiles"
+import { canSeeShop } from "@/shops/shared/current-shop"
 import { getCachedHomeCategories, getCachedProducts, getCachedStoreId } from "@/lib/storefront-cache"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import { formatRupees } from "@/lib/format"
@@ -80,7 +80,9 @@ function Panel({ id, title, children, action }: { id?: string; title: string; ch
 }
 
 export default async function StoreProgrammePage({ params }: Props) {
-  const store = getStoreProgramme((await params).slug)
+  const { slug } = await params
+  if (slug === PACKAGE_CARD.slug) redirect(PACKAGE_CARD.href)
+  const store = getStoreProgramme(slug)
   if (!store) notFound()
 
   // Products are scoped per store (stores table); same lookup as the homepage.

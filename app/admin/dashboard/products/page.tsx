@@ -1,3 +1,4 @@
+import { shopMargin } from "@/lib/pricing";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
@@ -63,7 +64,7 @@ export default async function AdminProductsPage({
   // Counts and the active tab's rows are independent reads; run them together.
   let query = supabase
     .from("products")
-    .select("id, title, unit, moq, status, submitted_at, supplier:supplier_id(business_name, margin_pct)")
+    .select("id, title, unit, moq, status, submitted_at, supplier:supplier_id(business_name, margin_pct), store:store_id(slug)")
     .eq("status", activeTabValue)
     .order("submitted_at", { ascending: true, nullsFirst: true });
   if (q) query = query.ilike("title", `%${q}%`);
@@ -89,7 +90,7 @@ export default async function AdminProductsPage({
       supabase,
       (products ?? []).map((p) => ({
         id: p.id as string,
-        margin_pct: supplierMarginPct(p.supplier),
+        margin_pct: shopMargin(supplierMarginPct(p.supplier), (p.store as unknown as { slug: string } | null)?.slug),
       })),
     ),
     ids.length > 0

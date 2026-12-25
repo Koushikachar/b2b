@@ -1,3 +1,4 @@
+import { shopMargin } from "@/lib/pricing";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { stripHtml } from "@/lib/supplier/rich-text";
@@ -76,7 +77,7 @@ export default async function AdminProductReviewPage({
     supabase
       .from("products")
       .select(
-        "id, title, description, brand, seller_sku, hsn_code, unit, moq, stock_qty, negotiable, sample_available, lead_time_days, gst_rate, attributes, certifications, packaging_details, warranty_return, youtube_url, youtube_id, status, is_hidden, rejection_note, supplier:supplier_id(business_name, city, state, margin_pct)",
+        "id, title, description, brand, seller_sku, hsn_code, unit, moq, stock_qty, negotiable, sample_available, lead_time_days, gst_rate, attributes, certifications, packaging_details, warranty_return, youtube_url, youtube_id, status, is_hidden, rejection_note, supplier:supplier_id(business_name, city, state, margin_pct), store:store_id(slug)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -105,7 +106,7 @@ export default async function AdminProductReviewPage({
   // through the supplier_prices view (admins pass its is_admin branch).
   const pricing = (
     await fetchCustomerPricing(supabase, [
-      { id: product.id as string, margin_pct: supplier?.margin_pct ?? null },
+      { id: product.id as string, margin_pct: shopMargin(supplier?.margin_pct ?? null, (product.store as unknown as { slug: string } | null)?.slug) },
     ])
   ).get(product.id as string);
 

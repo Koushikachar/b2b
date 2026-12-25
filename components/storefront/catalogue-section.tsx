@@ -16,6 +16,7 @@ export async function CatalogueSection({
   headingLevel = "h2",
   storeId,
   showCategoryRail = false,
+  showCategories = true,
   priceExitPath,
 }: {
   searchParams: CatalogueSearchParams
@@ -26,12 +27,14 @@ export async function CatalogueSection({
   storeId?: string | null
   /** "Top categories" tiles (with item counts) under the filter row. */
   showCategoryRail?: boolean
+  /** Package has its own category row: all its products are in one site category. */
+  showCategories?: boolean
   /** Price-range pages: removing the range leaves for this path. */
   priceExitPath?: string
 }) {
   const filters = parseCatalogueFilters(searchParams)
   const [categoryData, initialPage] = await Promise.all([
-    getCachedCatalogueCategories(storeId),
+    showCategories ? getCachedCatalogueCategories(storeId) : [],
     getCachedCataloguePage(filters, storeId),
   ])
 

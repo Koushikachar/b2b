@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireUser, getVerifiedSupplierId } from "@/lib/auth/guard";
 import {
+  MAX_NEW_IMAGES_PER_SAVE,
   MAX_PRODUCT_IMAGES,
   MIN_PRODUCT_IMAGES,
   extractYoutubeId,
@@ -191,8 +192,8 @@ async function collectImages(formData: FormData): Promise<File[] | { error: stri
   const files = formData
     .getAll("images")
     .filter((v) => v instanceof File && v.size > 0) as File[];
-  if (files.length > MAX_PRODUCT_IMAGES) {
-    return { error: `You can upload up to ${MAX_PRODUCT_IMAGES} images.` };
+  if (files.length > MAX_NEW_IMAGES_PER_SAVE) {
+    return { error: `You can add up to ${MAX_NEW_IMAGES_PER_SAVE} new images at a time. Save, then add more.` };
   }
   for (const f of files) {
     const err = await validateProductImageFile(f);
@@ -331,10 +332,9 @@ export async function createProduct(
   // The form says which store the product is for; it must be one of this
   // account's stores (never trust the posted id).
   const requestedStore = (formData.get("store_id") as string | null) || null;
-  const allowedStores = (await getDashboardStore()).stores.map((s) => s.id);
-  const storeId = requestedStore && allowedStores.includes(requestedStore) ? requestedStore : null;
-  if (requestedStore && !storeId) {
-    return { ok: false, message: "You can't add products to that store." };
+  const storeId = (await getDashboardStore()).store?.id;
+  if (!storeId || requestedStore !== storeId) {
+    return { ok: false, message: "Your store changed. Reopen Add product in the intended store." };
   }
 
   const { data: product, error: insertError } = await supabase
@@ -476,11 +476,16 @@ export async function updateProduct(
 
   const { data: existing } = await supabase
     .from("products")
-    .select("id, supplier_id, status, seo_image_path")
+    .select("id, supplier_id, store_id, status, seo_image_path")
     .eq("id", productId)
     .maybeSingle();
   if (!existing || existing.supplier_id !== supplierId) {
     return { ok: false, message: "Product not found." };
+  }
+  const { store } = await getDashboardStore();
+  if (!store || formData.get("store_id") !== store.id ||
+      (existing.store_id ? existing.store_id !== store.id : store.slug !== "d2h-core")) {
+    return { ok: false, message: "Your store changed. Reopen this product in its store." };
   }
   if (existing.status === "pending") {
     return { ok: false, message: "This product is under review and cannot be edited right now." };

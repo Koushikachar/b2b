@@ -14,6 +14,9 @@ Before changing code:
 Never assume a file, route, component, API, database column, or utility exists.
 Search first.
 
+Code of one shop (Core, Select, Package) lives in `shops/<shop>/`; read
+`shops/README.md` for the map of pages, cart, checkout and orders.
+
 ## 2. No speculative architecture
 
 Do not introduce a new abstraction, library, pattern, route, API, database field,
