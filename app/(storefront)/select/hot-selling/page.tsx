@@ -1,5 +1,5 @@
 import { listingPage, listingPath, listingTitle } from "@/lib/listing-page"
-import { ShowcasePage } from "@/components/storefront/showcase-page"
+import { ShowcasePage } from "@/shops/shared/showcase-page"
 import { SHOWCASES } from "@/lib/showcase"
 
 type Props = { searchParams: Promise<{ page?: string }> }

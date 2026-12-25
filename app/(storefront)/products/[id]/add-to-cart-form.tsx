@@ -12,6 +12,7 @@ import { announceCartCount } from "@/lib/cart-count-event";
 import { formatRupees, parseQuantityInput } from "@/lib/buyer/cart";
 import { setCartLine, useCartLine } from "@/lib/cart-lines-store";
 import { CartStepper } from "@/components/storefront/card-add-button";
+import { packRupees, priceWithGst } from "@/shops/package/sizes-and-prices";
 import { useVariantSelection } from "./variant-selection";
 
 const initialState: BuyerActionState = { ok: false, message: "" };
@@ -30,7 +31,10 @@ export function AddToCartForm({
   variants,
   signedIn,
   minOrderValue,
+  gstIncluded,
 }: {
+  /** Package: the button carries the total with GST. */
+  gstIncluded?: { basePrice: number | null; rate: number | null };
   /** The minimum order of this product's shop (Core ₹3,000, Select ₹4,000). */
   minOrderValue: number;
   productId: string;
@@ -54,6 +58,18 @@ export function AddToCartForm({
   const effectiveMoq = Math.max(1, selected?.moq ?? moq);
   const formId = `add-to-cart-form-${productId}`;
   const loginHref = `/auth/login?next=/products/${productId}&reason=purchase`;
+
+  const net = selected?.customer_price ?? gstIncluded?.basePrice;
+  const addLabel = gstIncluded && net != null
+    ? `Add to Cart · ${packRupees(priceWithGst(net * quantity, gstIncluded.rate))}`
+    : "Add to Cart";
+  // Package has no minimum quantity and no minimum cart value.
+  const terms = gstIncluded
+    ? "No minimum order"
+    : `MOQ: ${effectiveMoq} ${unit}${effectiveMoq > 1 ? "s" : ""} · Minimum cart value ${formatRupees(minOrderValue)}`;
+
+  // The price makes the phone bar's buttons longer, so their text is smaller.
+  const barText = gstIncluded ? "px-2 text-sm" : "text-base";
 
   function setBoth(next: number) {
     setQuantity(next);
@@ -100,7 +116,7 @@ export function AddToCartForm({
         <Button
           variant="outline"
           size="lg"
-          className="h-11 flex-1 text-base font-semibold"
+          className={`h-11 flex-1 font-semibold ${barText}`}
           nativeButton={false}
           render={<Link href="/cart" />}
         >
@@ -120,20 +136,20 @@ export function AddToCartForm({
             form={formId}
             size="lg"
             disabled={pending}
-            className="h-11 flex-[1.6] text-base font-semibold"
+            className={`h-11 flex-[1.6] font-semibold ${barText}`}
           >
             <HugeiconsIcon icon={ShoppingCart01Icon} strokeWidth={2} className="size-5" />
-            {pending ? "Adding..." : "Add to Cart"}
+            {pending ? "Adding..." : addLabel}
           </Button>
         ) : (
           <Button
             size="lg"
-            className="h-11 flex-[1.6] text-base font-semibold"
+            className={`h-11 flex-[1.6] font-semibold ${barText}`}
             nativeButton={false}
             render={<Link href={loginHref} />}
           >
             <HugeiconsIcon icon={ShoppingCart01Icon} strokeWidth={2} className="size-5" />
-            Add to Cart
+            {addLabel}
           </Button>
         )}
       </div>
@@ -146,7 +162,7 @@ export function AddToCartForm({
         <Link href={loginHref} className="hidden lg:block">
           <Button size="lg" className="h-11 w-full text-base font-semibold">
             <HugeiconsIcon icon={ShoppingCart01Icon} strokeWidth={2} className="size-5" />
-            Add to Cart
+            {addLabel}
           </Button>
         </Link>
         {stickyBar}
@@ -175,10 +191,7 @@ export function AddToCartForm({
               Go to Cart
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">
-            In your cart · MOQ: {effectiveMoq} {unit}
-            {effectiveMoq > 1 ? "s" : ""} · Minimum cart value {formatRupees(minOrderValue)}
-          </p>
+          <p className="text-xs text-muted-foreground">In your cart · {terms}</p>
         </div>
         {stickyBar}
       </>
@@ -243,14 +256,11 @@ export function AddToCartForm({
             className="hidden h-11 flex-1 text-base font-semibold lg:inline-flex"
           >
             <HugeiconsIcon icon={ShoppingCart01Icon} strokeWidth={2} className="size-5" />
-            {pending ? "Adding..." : "Add to Cart"}
+            {pending ? "Adding..." : addLabel}
           </Button>
         </div>
 
-        <p className="text-xs text-muted-foreground">
-          MOQ: {effectiveMoq} {unit}
-          {effectiveMoq > 1 ? "s" : ""} · Minimum cart value {formatRupees(minOrderValue)}
-        </p>
+        <p className="text-xs text-muted-foreground">{terms}</p>
         {state.message && (
           <p role="alert" className="text-sm text-destructive">
             {state.message}

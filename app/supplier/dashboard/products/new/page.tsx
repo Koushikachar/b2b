@@ -22,6 +22,8 @@ export default async function NewSupplierProductPage() {
 
   return (
     <ProductForm
+      packageStore={store?.slug === "ecom-package"}
+      key={store?.id}
       mode="create"
       categories={options}
       title="Add new product"

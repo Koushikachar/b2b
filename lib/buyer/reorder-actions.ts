@@ -1,5 +1,5 @@
 "use server";
-import { getShopStore } from "@/lib/shop-store";
+import { getShopStore } from "@/shops/shared/current-shop";
 
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";

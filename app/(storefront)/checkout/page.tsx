@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getBuyAgainProductIds } from "@/lib/buyer/buy-again";
 import { RecommendedProductsSection } from "@/components/storefront/home-recommended";
 import type { Metadata } from "next";
-import { getShopStore } from "@/lib/shop-store";
+import { getShopStore } from "@/shops/shared/current-shop";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { getBuyerAddresses } from "@/lib/buyer/address-queries";
@@ -82,6 +82,7 @@ export default async function CheckoutPage() {
             addresses={addresses}
             addressDefaults={addressDefaults(profile)}
             walletBalance={wallet.balance}
+            packs={shop.slug === "ecom-package"}
           />
         </div>
       )}

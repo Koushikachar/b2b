@@ -25,6 +25,7 @@ import {
   type ProductActionState,
 } from "@/lib/supplier/product-actions"
 import {
+  MAX_NEW_IMAGES_PER_SAVE,
   MAX_PRODUCT_IMAGES,
   MIN_PRODUCT_IMAGES,
   existingImageKey,
@@ -99,6 +100,7 @@ export function ProductForm({
   title,
   description,
   storeId,
+  packageStore = false,
 }: {
   mode: "create" | "edit"
   product?: ExistingProduct
@@ -106,6 +108,7 @@ export function ProductForm({
   title: string
   description: string
   storeId?: string
+  packageStore?: boolean
 }) {
   const boundAction =
     mode === "create"
@@ -252,7 +255,7 @@ export function ProductForm({
   )
   const effectivePrimaryImageKey = orderedImageKeys[0] ?? null
   const totalImages = visibleExistingImages.length + newFiles.length
-  const canAddMore = totalImages < MAX_PRODUCT_IMAGES
+  const canAddMore = totalImages < MAX_PRODUCT_IMAGES && newFiles.length < MAX_NEW_IMAGES_PER_SAVE
 
   const variantsJson = useMemo(() => {
     if (!hasVariants) return ""
@@ -466,10 +469,21 @@ export function ProductForm({
     input.files = dt.files
   }
 
+  useEffect(() => () => {
+    for (const url of objectUrlsRef.current) URL.revokeObjectURL(url)
+    if (seoObjectUrlRef.current) URL.revokeObjectURL(seoObjectUrlRef.current)
+  }, [])
+
   function commitStagedFiles(files: File[]) {
     commitFilesToInput(fileInputRef.current, files)
-    for (const url of objectUrlsRef.current) URL.revokeObjectURL(url)
-    const urls = files.map((f) => URL.createObjectURL(f))
+    const previous = newFilesRef.current
+    const urls = files.map((file) => {
+      const index = previous.indexOf(file)
+      return index === -1 ? URL.createObjectURL(file) : objectUrlsRef.current[index]
+    })
+    for (const url of objectUrlsRef.current) {
+      if (!urls.includes(url)) URL.revokeObjectURL(url)
+    }
     objectUrlsRef.current = urls
     newFilesRef.current = files
     setPreviewUrls(urls)
@@ -505,8 +519,12 @@ export function ProductForm({
           continue
         }
         seen.add(hash)
+        if (merged.length >= MAX_NEW_IMAGES_PER_SAVE) {
+          toast.add({ type: "warning", title: `Add up to ${MAX_NEW_IMAGES_PER_SAVE} new images at a time. Save, then add more.` })
+          break
+        }
         if (visibleExistingImages.length + merged.length >= MAX_PRODUCT_IMAGES) {
-          toast.add({ type: "warning", title: "Only 8 images fit in the gallery." })
+          toast.add({ type: "warning", title: `Only ${MAX_PRODUCT_IMAGES} images fit in the gallery.` })
           break
         }
         merged.push(file)
@@ -540,32 +558,39 @@ export function ProductForm({
     commitStagedFiles(newFiles.filter((_, i) => i !== index))
   }
 
-  async function replaceStaged(index: number, cropped: File) {
-    void warnIfLowRes([cropped])
-    const file = await shrinkImageFile(cropped)
-    commitStagedFiles(newFilesRef.current.map((f, i) => (i === index ? file : f)))
-  }
-
   function removeExisting(path: string) {
-    setRemovedImagePaths((prev) =>
-      prev.includes(path) ? prev : [...prev, path]
-    )
+    setRemovedImagePaths((prev) => prev.includes(path) ? prev : [...prev, path])
   }
 
-  async function replaceExisting(path: string, cropped: File) {
-    void warnIfLowRes([cropped])
-    const file = await shrinkImageFile(cropped)
-    const nextFiles = [...newFilesRef.current, file].slice(0, MAX_PRODUCT_IMAGES)
-    // The cropped copy takes the original's place in the order.
-    const replacedKey = existingImageKey(path)
-    const newKey = stagedImageKey(nextFiles.length - 1)
-    setImageOrder(
-      orderedImageKeys.map((key) => (key === replacedKey ? newKey : key))
-    )
-    setRemovedImagePaths((prev) =>
-      prev.includes(path) ? prev : [...prev, path]
-    )
-    commitStagedFiles(nextFiles)
+  async function applyCrop(target: File | string, cropped: File) {
+    pendingImages.current++
+    try {
+      const file = await shrinkImageFile(cropped)
+      const digest = await productImageDigest(file)
+      const current = newFilesRef.current
+      const saved = savedImageDigests(visibleExistingImages.map((image) => image.path).filter((path) => path !== target))
+      if (saved.has(digest) || current.some((f) => f !== target && imageDigests.current.get(f) === digest)) {
+        toast.add({ type: "warning", title: "This image is already in the gallery." })
+        return
+      }
+      imageDigests.current.set(file, digest)
+      if (typeof target === "string") {
+        if (current.length >= MAX_NEW_IMAGES_PER_SAVE) return
+        const oldKey = existingImageKey(target)
+        const newKey = stagedImageKey(current.length)
+        setImageOrder(orderedImageKeys.map((key) => key === oldKey ? newKey : key))
+        removeExisting(target)
+        commitStagedFiles([...current, file])
+      } else {
+        if (!current.includes(target)) return
+        commitStagedFiles(current.map((f) => f === target ? file : f))
+      }
+      void warnIfLowRes([file])
+    } catch {
+      toast.add({ type: "error", title: "Could not prepare the cropped image. Please try again." })
+    } finally {
+      pendingImages.current--
+    }
   }
 
   async function onSeoFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -837,6 +862,7 @@ export function ProductForm({
 
           <div className="flex min-w-0 flex-col gap-4">
             <ProductInformationSection
+              packageStore={packageStore}
               categories={categories}
               invalidFor={invalidFor}
               errorFor={errorFor}
@@ -858,8 +884,8 @@ export function ProductForm({
               onMakePrimary={makePrimary}
               onRemoveStaged={removeStaged}
               onRemoveExisting={removeExisting}
-              onReplaceStaged={replaceStaged}
-              onReplaceExisting={replaceExisting}
+              onReplaceStaged={(index, file) => void applyCrop(newFiles[index], file)}
+              onReplaceExisting={applyCrop}
               productImageUrl={productImageUrl}
               youtubeUrl={youtubeUrl}
               onYoutubeChange={setYoutubeUrl}

@@ -1,10 +1,11 @@
 "use client"
 
-import { useCallback, useEffect, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from "react"
 import dynamic from "next/dynamic"
 import { usePathname, useRouter } from "next/navigation"
+import { SearchShopContext } from "./storefront-data"
 import { setRecentSearchShop } from "@/lib/recent-searches"
-import { shopForPath } from "@/lib/shop-slugs"
+import { SHOPS, isShopHome, shopForPath } from "@/shops/shared/slugs"
 import { DetailsPrompt } from "@/components/account/details-prompt"
 import { PhoneRequiredPrompt } from "@/components/account/phone-required-prompt"
 import { BusinessTypePrompt } from "@/components/storefront/business-type-prompt"
@@ -14,7 +15,7 @@ import { StorefrontHeader } from "@/components/layout/storefront-header"
 import { StorefrontFooter } from "@/components/layout/storefront-footer"
 import { StorefrontBottomNav } from "@/components/layout/storefront-bottom-nav"
 import { MobileSearchBar } from "@/components/layout/mobile-search-bar"
-import { StoreTabs } from "@/components/storefront/store-tabs"
+import { StoreTabs } from "@/shops/shared/store-tabs"
 import { StorefrontSession } from "@/components/storefront/storefront-session"
 import type { MegaMenuCategory } from "@/components/storefront/search-mega-menu"
 
@@ -42,6 +43,8 @@ export function StorefrontShell({
   cartCount = 0,
   shopHome = "/core",
   selectOpen = true,
+  packageOpen = false,
+  packagePreview = false,
   children,
 }: {
   user: User
@@ -54,6 +57,8 @@ export function StorefrontShell({
   shopHome?: string
   /** Select is open to this person (everyone, or its preview accounts while in testing). */
   selectOpen?: boolean
+  packageOpen?: boolean
+  packagePreview?: boolean
   children: ReactNode
 }) {
   // The header (cart count, logo, categories) comes from the shared layout,
@@ -61,10 +66,12 @@ export function StorefrontShell({
   // shop differs from the header's, so Core and Select never mix.
   const router = useRouter()
   const pageShop = shopForPath(usePathname() ?? "/")
+  const previewing = packagePreview && pageShop === "ecom-package"
   useEffect(() => {
-    if (pageShop && (pageShop === "d2h-select") !== (shopHome === "/select")) router.refresh()
-  }, [pageShop, shopHome, router])
-  useEffect(() => setRecentSearchShop(shopHome), [shopHome])
+    if (!previewing && pageShop && SHOPS[pageShop].home !== shopHome) router.refresh()
+  }, [pageShop, shopHome, router, previewing])
+  const searchShop = pageShop ?? shopForPath(shopHome) ?? "d2h-core"
+  useLayoutEffect(() => setRecentSearchShop(SHOPS[searchShop].home), [searchShop])
   const pathname = usePathname()
   const liveCartCount = useLiveCartCount(cartCount)
   // Product detail pages own a sticky buy bar, so the bottom nav (and its
@@ -100,23 +107,27 @@ export function StorefrontShell({
       {askPhone && bonusSettled ? <PhoneRequiredPrompt phone={user?.phone ?? null} /> : null}
       {askDetails ? <DetailsPrompt suggestedName={user?.metaName ?? ""} askEmail={!user?.email} /> : null}
       {askBusinessType ? <BusinessTypePrompt /> : null}
-      {pathname === "/core" || pathname === "/select" || pathname?.startsWith("/select/") ? (
-        <StoreTabs selectOpen={selectOpen} />
+      {isShopHome(pathname) || /^\/(select|package)\//.test(pathname ?? "") ? (
+        <StoreTabs packageOpen={packageOpen} selectOpen={selectOpen} />
       ) : null}
-      <StorefrontHeader
-        user={user}
-        categories={categories}
-        megaCategories={megaCategories}
-        cartCount={liveCartCount}
-        shopHome={shopHome}
-      />
-      <MobileSearchBar categories={megaCategories ?? []} shopHome={shopHome} />
-      {/* Light brand tint on the side margins (all screen sizes), fading to the
-          page background toward the centre so content stays clean. */}
-      {/* pb-8: breathing room between the last product row and the footer. */}
-      <main className="flex-1 bg-[linear-gradient(90deg,var(--brand-50),var(--background)_22%,var(--background)_78%,var(--brand-50))] pb-8">
-        {children}
-      </main>
+      <SearchShopContext.Provider value={searchShop}>
+        <StorefrontHeader
+          key={searchShop}
+          user={user}
+          categories={categories}
+          // The localhost preview has no Package cart or categories yet: never show Core's.
+          megaCategories={previewing ? [] : megaCategories}
+          cartCount={previewing ? 0 : liveCartCount}
+          shopHome={previewing ? "/package" : shopHome}
+        />
+        <MobileSearchBar key={searchShop + "-mobile"} categories={previewing ? [] : (megaCategories ?? [])} shopHome={previewing ? "/package" : shopHome} />
+        {/* Light brand tint on the side margins (all screen sizes), fading to the
+            page background toward the centre so content stays clean. */}
+        {/* pb-8: breathing room between the last product row and the footer. */}
+        <main className="flex-1 bg-[linear-gradient(90deg,var(--brand-50),var(--background)_22%,var(--background)_78%,var(--brand-50))] pb-8">
+          {children}
+        </main>
+      </SearchShopContext.Provider>
       <StorefrontFooter user={user} />
       {!hideBottomNav && (
         <StorefrontBottomNav user={user} cartCount={liveCartCount} shopHome={shopHome} />

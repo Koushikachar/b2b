@@ -29,8 +29,9 @@ import {
   catalogueFiltersKey,
   type CatalogueFilters,
 } from "./catalogue";
+import { SHOWCASE_BATCH } from "./showcase";
 import { PRICE_LIMITS, priceBand, type PriceLimit, type PromoEvent } from "./promotions";
-import { getClosedShopIds, previewClientFor } from "./shop-store";
+import { getClosedShopIds, previewClientFor } from "@/shops/shared/current-shop";
 
 /**
  * A closed shop (Select while in testing) is invisible to the shared cache,
@@ -246,20 +247,27 @@ export const getCachedProduct = cache(async (productId: string) => {
     const preview = await previewClient(storeId);
     if (preview) return getProduct(preview, productId);
   }
+  // Left out of production builds.
+  if (process.env.NODE_ENV === "development") return (await import("@/shops/package/local-preview")).previewProduct(productId);
   return null;
 });
 
 const cachedRelatedProducts = unstable_cache(
-  async (categoryId: string, excludeId: string, storeId?: string | null) =>
-    getRelatedProducts(makePublicClient() as unknown as AnyClient, categoryId, excludeId, storeId),
+  async (categoryId: string, excludeId: string, storeId?: string | null, packageTitle?: string | null) =>
+    getRelatedProducts(makePublicClient() as unknown as AnyClient, categoryId, excludeId, storeId, packageTitle),
   ["related-20"],
   { revalidate: 120, tags: ["products"] },
 );
-export async function getCachedRelatedProducts(categoryId: string, excludeId: string, storeId?: string | null) {
+export async function getCachedRelatedProducts(
+  categoryId: string,
+  excludeId: string,
+  storeId?: string | null,
+  packageTitle?: string | null,
+) {
   const preview = await previewClient(storeId);
   return preview
-    ? getRelatedProducts(preview, categoryId, excludeId, storeId)
-    : cachedRelatedProducts(categoryId, excludeId, storeId);
+    ? getRelatedProducts(preview, categoryId, excludeId, storeId, packageTitle)
+    : cachedRelatedProducts(categoryId, excludeId, storeId, packageTitle);
 }
 
 const cachedCatalogueCategories = unstable_cache(
@@ -359,7 +367,7 @@ export async function getCachedProducts(params: ProductListParams) {
 // D2H Select promotional sliders + festival events
 // ---------------------------------------------------------------------------
 
-const PROMO_ROW_LIMIT = 4;
+const PRICE_SHORTCUT_IMAGES = 2;
 
 /** A store's id by slug, cached (stores rarely change). */
 export const getCachedStoreId = unstable_cache(
@@ -392,13 +400,13 @@ export function getCachedDealsStoreId(): Promise<string | null> {
 async function promoCollections(client: AnyClient, storeId: string | null) {
   {
     const [rawWinning, rawHotSelling, ...rawUnder] = await Promise.all([
-      getWinningProducts(client, PROMO_ROW_LIMIT, storeId),
-      getHotSellingProducts(client, PROMO_ROW_LIMIT, storeId),
+      getWinningProducts(client, SHOWCASE_BATCH, storeId),
+      getHotSellingProducts(client, SHOWCASE_BATCH, storeId),
       ...PRICE_LIMITS.map(async (limit) => {
         const list = (band: { minPrice?: number; maxPrice: number }) =>
           getProducts(client, normalizeProductParams({
             ...band,
-            perPage: PROMO_ROW_LIMIT,
+            perPage: PRICE_SHORTCUT_IMAGES,
             sort: "newest",
             storeId: storeId ?? undefined,
           })).then((page) => page.products);
@@ -431,7 +439,7 @@ async function promoCollections(client: AnyClient, storeId: string | null) {
 const cachedPromoCollections = unstable_cache(
   async (storeId: string | null = null) =>
     promoCollections(makePublicClient() as unknown as AnyClient, storeId),
-  ["select-promo-collections-v2"],
+  ["select-promo-collections-v3"],
   { revalidate: 120, tags: ["products", "prices", "home"] },
 );
 export async function getCachedPromoCollections(storeId: string | null = null) {

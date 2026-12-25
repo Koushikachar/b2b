@@ -63,10 +63,19 @@ export function buildVariantRows(
   // by label for rows that predate attributes.
   const byAttrs = new Map(previous.map((v) => [attrsKey(attrsOf(v)), v]));
   const byLabel = new Map(previous.map((v) => [v.label, v]));
-  return combinations(attributes).map((combo) => {
+  // Not every combination has to exist (logo print starts at 500 boxes). One made
+  // only of values the saved rows already use, yet missing there, stays missing.
+  const names = attributes.filter((a) => a.name.trim() !== "" && a.values.length > 0).map((a) => a.name.trim());
+  const known = new Set(previous.flatMap((v) => Object.entries(attrsOf(v)).map((pair) => JSON.stringify(pair))));
+  const sameNames = previous.every((v) => {
+    const own = Object.keys(attrsOf(v));
+    return own.length === names.length && own.every((name) => names.includes(name));
+  });
+  return combinations(attributes).flatMap((combo) => {
     const label = comboLabel(combo);
     const kept = byAttrs.get(attrsKey(combo)) ?? byLabel.get(label);
-    return {
+    if (!kept && sameNames && Object.entries(combo).every((pair) => known.has(JSON.stringify(pair)))) return [];
+    return [{
       id: kept?.id,
       label: kept && attrsKey(attrsOf(kept)) === attrsKey(combo) ? kept.label : label,
       attrs: combo,
@@ -76,7 +85,7 @@ export function buildVariantRows(
       price: kept?.price ?? 0,
       moq: kept?.moq ?? null,
       stock_qty: kept?.stock_qty ?? 0,
-    };
+    }];
   });
 }
 

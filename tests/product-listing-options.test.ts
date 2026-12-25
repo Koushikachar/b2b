@@ -151,3 +151,17 @@ describe("variant builder keeps saved rows", () => {
     expect(row).toMatchObject({ id: "v1", label: "Red pack", seller_sku: "RED-1", price: 120, moq: 2, stock_qty: 5 });
   });
 });
+
+describe("products sold in only some combinations", () => {
+  const row = (Paper: string, Pack: string) => ({ id: `${Paper}-${Pack}`, label: `${Paper} / ${Pack}`, attrs: { Paper, Pack }, attr_key: "", attr_value: "", seller_sku: "SKU", price: 10, moq: null, stock_qty: 1 });
+  const saved = [row("White", "100"), row("White", "500"), row("Logo", "500")];
+
+  it("keeps the missing combination missing and adds only new values", () => {
+    const attributes = attributesFromVariants(saved);
+    expect(buildVariantRows(attributes, saved).map((v) => v.label)).toEqual(["White / 100", "White / 500", "Logo / 500"]);
+    attributes[1].values.push("900");
+    expect(buildVariantRows(attributes, saved).map((v) => v.label)).toEqual([
+      "White / 100", "White / 500", "White / 900", "Logo / 500", "Logo / 900",
+    ]);
+  });
+});

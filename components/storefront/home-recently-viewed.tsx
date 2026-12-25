@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { getSessionUser } from "@/lib/auth/session"
 import { getBuyerRecentlyViewed } from "@/lib/buyer/queries"
-import { getShopStore } from "@/lib/shop-store"
+import { getShopStore } from "@/shops/shared/current-shop"
 import { RECENTLY_VIEWED_LIMIT } from "@/lib/recently-viewed"
 import { GuestRecentlyViewed } from "@/components/storefront/guest-recently-viewed"
 import { RecentlyViewedBlock } from "@/components/storefront/recently-viewed-rail"

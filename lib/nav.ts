@@ -1,3 +1,4 @@
+import { isShopHome } from "@/shops/shared/slugs"
 export const NAV_LINKS = [
   { label: "Categories", href: "/categories" },
   { label: "New Arrivals", href: "/products?sort=newest" },
@@ -40,7 +41,7 @@ export function isStorefrontTabActive(
   switch (tab) {
     case "home":
       // D2H Select is a store's home page like D2H Core ("/core"), not the stores list.
-      return pathname === "/core" || pathname === "/select" || pathname.startsWith("/select/")
+      return isShopHome(pathname) || /^\/(select|package)\//.test(pathname)
     case "categories":
       return pathname === "/categories" || pathname.startsWith("/category/")
     case "products":

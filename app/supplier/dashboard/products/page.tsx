@@ -1,3 +1,4 @@
+import { shopMargin } from "@/lib/pricing";
 import { productSearchFilter } from "@/lib/supplier/arrange-products";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -226,7 +227,7 @@ export default async function SupplierProductsPage({
   const [pricing, { data: images }, stockResult] = await Promise.all([
     fetchCustomerPricing(
       supabase,
-      ids.map((id) => ({ id, margin_pct: company.margin_pct })),
+      ids.map((id) => ({ id, margin_pct: shopMargin(company.margin_pct, store?.slug) })),
     ),
     ids.length > 0
       ? supabase
@@ -262,7 +263,7 @@ export default async function SupplierProductsPage({
     category: categoryName(p.category),
     rejectionNote: p.rejection_note,
     price: pricing.get(p.id)?.customer_price ?? 0,
-    unit: p.unit ?? "",
+    unit: store?.slug === "ecom-package" ? "pack" : p.unit ?? "",
     moq: p.moq,
     stock: Number(p.stock_qty ?? 0),
     status: p.status,
@@ -280,7 +281,7 @@ export default async function SupplierProductsPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight">
-            All products{store ? <span className="text-muted-foreground"> · {store.name}</span> : null}
+            All products{store ? <span className="text-muted-foreground"> · {store.slug === "ecom-package" ? "Direct2Hub Package" : store.name}</span> : null}
           </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {verified

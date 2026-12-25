@@ -5,7 +5,7 @@ import { requireUser, getVerifiedSupplierId } from "@/lib/auth/guard";
 import { getDashboardStore } from "@/lib/supplier/dashboard-store";
 import { getCachedActiveCategories } from "@/lib/storefront-cache";
 import {
-  MAX_PRODUCT_IMAGES,
+  MAX_NEW_IMAGES_PER_SAVE,
   MIN_PRODUCT_IMAGES,
   extractYoutubeId,
   generateSku,
@@ -380,10 +380,10 @@ export async function importProductImages(
     .getAll("images")
     .filter((value): value is File => value instanceof File && value.size > 0);
   if (files.length === 0) return { ok: false, message: "There are no photos to add." };
-  if (files.length > MAX_PRODUCT_IMAGES) {
+  if (files.length > MAX_NEW_IMAGES_PER_SAVE) {
     return {
       ok: false,
-      message: `A product can have up to ${MAX_PRODUCT_IMAGES} photos. Remove the extras and try again.`,
+      message: `A product can have up to ${MAX_NEW_IMAGES_PER_SAVE} photos. Remove the extras and try again.`,
     };
   }
   for (const file of files) {

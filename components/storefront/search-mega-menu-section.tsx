@@ -1,5 +1,5 @@
 import { getCachedMegaMenuCategories } from "@/lib/storefront-cache";
-import { getShopStore } from "@/lib/shop-store";
+import { getShopStore } from "@/shops/shared/current-shop";
 import { TRENDING_SEARCHES } from "@/lib/search-suggest";
 import { SearchMegaMenu } from "./search-mega-menu";
 

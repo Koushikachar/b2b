@@ -55,7 +55,7 @@ export function DashboardStoreSelector({
       >
         {stores.map((store) => (
           <NativeSelectOption key={store.id} value={store.id}>
-            {store.name}
+            {store.slug === "ecom-package" ? "Direct2Hub Package" : store.name}
             {isDashboardReady(store.slug) ? "" : " (soon)"}
           </NativeSelectOption>
         ))}

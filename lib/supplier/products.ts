@@ -8,11 +8,13 @@ import {
   plainTextLength,
 } from "@/lib/supplier/rich-text";
 
-export const PRODUCT_UNITS = ["pcs", "kg", "box", "mtr", "ltr"] as const;
+export const PRODUCT_UNITS = ["pcs", "kg", "box", "mtr", "ltr", "pack"] as const;
 export const PRODUCT_GST_RATES = [0, 5, 12, 18, 28] as const;
 export const PRODUCT_STATUSES = ["draft", "pending", "approved", "rejected"] as const;
 
-export const MAX_PRODUCT_IMAGES = 8;
+export const MAX_PRODUCT_IMAGES = 20;
+/** New photos per save, so one request stays under next.config's 20 MB body limit. */
+export const MAX_NEW_IMAGES_PER_SAVE = 8;
 export const MIN_PRODUCT_IMAGES = 3;
 export const MAX_PRODUCT_IMAGE_BYTES = 2 * 1024 * 1024;
 /** Identify the staged bytes independently of name, size and modification time. */
@@ -34,7 +36,7 @@ export function savedImageDigests(paths: string[]): Set<string> {
   return hashes;
 }
 
-export const MAX_VARIANTS = 20;
+export const MAX_VARIANTS = 200;
 
 export const PRIMARY_IMAGE_EXISTING_PREFIX = "existing:";
 export const PRIMARY_IMAGE_NEW_PREFIX = "new:";

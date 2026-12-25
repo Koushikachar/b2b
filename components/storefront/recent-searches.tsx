@@ -1,5 +1,6 @@
 "use client"
 
+import { useSearchShop } from "@/components/layout/storefront-data"
 import Link from "next/link"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Clock01Icon } from "@hugeicons/core-free-icons"
@@ -20,6 +21,7 @@ export function RecentSearches({
   onClear?: () => void
   className?: string
 }) {
+  const shop = useSearchShop()
   if (searches.length === 0) return null
 
   return (
@@ -39,7 +41,7 @@ export function RecentSearches({
       {searches.map((term) => (
         <Link
           key={term}
-          href={`/products?q=${encodeURIComponent(term)}`}
+          href={`/products?shop=${shop}&q=${encodeURIComponent(term)}`}
           onClick={() => onSelect?.(term)}
           className="inline-flex h-8 max-w-full shrink-0 items-center rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground/80 transition-colors hover:border-primary/40 hover:text-primary"
         >

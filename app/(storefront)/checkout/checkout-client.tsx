@@ -44,6 +44,7 @@ export function CheckoutClient({
   addresses,
   addressDefaults,
   walletBalance,
+  packs = false,
 }: {
   preview: CheckoutPreview;
   addresses: BuyerAddress[];
@@ -51,6 +52,8 @@ export function CheckoutClient({
   addressDefaults: AddressDefaults;
   /** Direct2Hub wallet balance; the buyer chooses whether to use it. */
   walletBalance: number;
+  /** Package: sold by the pack and delivered free by the packaging partner, not Vyoma Route. */
+  packs?: boolean;
 }) {
   const router = useRouter();
   // One request id per checkout attempt: retries after a timeout or double
@@ -107,7 +110,7 @@ export function CheckoutClient({
                       {line.title}
                     </Link>
                     <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                      {line.quantity} {line.unit} × {formatRupees(line.unitPrice)}
+                      {line.quantity} {packs ? (line.quantity === 1 ? "pack" : "packs") : line.unit} × {formatRupees(line.unitPrice)}
                     </p>
                   </div>
                   <span className="shrink-0 font-bold tabular-nums">{formatRupees(line.lineTotal)}</span>
@@ -135,6 +138,12 @@ export function CheckoutClient({
               <p className="rounded-md bg-success/10 px-2 py-1 text-xs font-medium text-success">
                 Eligible businesses can claim 100% GST input credit.
               </p>
+              {packs ? (
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Delivery across India</span>
+                  <span className="font-bold text-success">Free</span>
+                </div>
+              ) : (
               <div className="my-1 flex items-center justify-between gap-3 rounded-md bg-success/10 px-2 py-2">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <Image
@@ -153,6 +162,7 @@ export function CheckoutClient({
                 </div>
                 <span className="shrink-0 font-bold text-success tabular-nums">{formatRupees(0)} Free</span>
               </div>
+              )}
               <div className="flex items-center justify-between">
                 <span className="font-semibold">Total</span>
                 <span className="font-bold tabular-nums">{formatRupees(group.grandTotal)}</span>
@@ -246,7 +256,7 @@ export function CheckoutClient({
               ),
             )}
             <div className="flex items-center justify-between gap-2">
-              <span className="text-muted-foreground">Damage protection</span>
+              <span className="text-muted-foreground">{packs ? "Delivery" : "Damage protection"}</span>
               <span className="shrink-0 font-bold text-success tabular-nums">{formatRupees(0)} Free</span>
             </div>
           </div>

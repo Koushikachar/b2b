@@ -194,7 +194,7 @@ Section order on `/` is fixed:
 7. Recommended products (viewed/saved categories, newest fallback).
 8. All products (catalogue grid).
 
-### Store tabs (`components/storefront/store-tabs.tsx`)
+### Store tabs (`shops/shared/store-tabs.tsx`)
 
 Four typographic tabs above the sticky header on `/` only (`StorefrontShell`
 renders them conditionally for `pathname === "/"`). `D2H Core` is the active
@@ -202,7 +202,31 @@ tab (primary border + `brand-700`); `D2H Select`, `Ecom Package`, and
 `Dropshoppicals` are disabled placeholders with a "Soon" badge — no routes
 exist yet, so they are not links. No logo assets; icons come from Hugeicons.
 
-### Home banner + quick actions (`components/storefront/home-banner-actions.tsx`)
+### Package home (`app/(storefront)/package/`)
+
+Follows the partner's home, in our colours, on one brand-50 ground: a navy promise bar,
+search, an edge-to-edge 3:1 banner carousel, "Shop by category", "Find my size", "Shop
+by industry" (square tiles, four in a row, two on phones, centred headings), then twelve
+mixed products on white with "View all" (`/package?all=1`). Every banner and tile comes from Dashboard → Banners (`package_hero`,
+`package_category`, `package_industry`); a tile links to `/package?q=word`.
+"Customise your box" (`customise-your-box/`) collects size, material and style, and sends the
+request to the Package team on WhatsApp; no price is shown because the partner's price
+formula is private. An option with stock 0 shows "Sold out" (Package only).
+"Find my size" (`find-my-size/`) draws the item to scale while it is typed, leaves half an
+inch on every side, marks the smallest such box "Closest fit" and lists tighter boxes as
+"Snug fit". Items use Hugeicons and
+industries reuse the dashboard photos.
+Cards lead with the lowest price per box ("From ₹2.90 / box", then "Packs from ₹X,
+GST included") and "Choose pack". The product page (`shops/package/product-page.tsx`)
+follows the partner's: price per box and pack total with GST in a tinted panel, paper or
+shade before the pack, packs not made in that paper disabled, the total on Add to Cart,
+then the partner's service terms, specifications (`products.attributes`) and questions worked
+out from the options (`shops/package/specs-and-questions.ts`). Photos are finished 1600 px WebP files under
+80 KB, shown without a second compression. It has no HSN/GST rows, Vyoma Route or delivery videos.
+Photos carry no logo stamp; one whose description ends in "- <option>" shows when that
+option is chosen.
+
+### Home banner + quick actions (`shops/core/banner-actions.tsx`)
 
 Banner is a deliberate placeholder (artwork pending) using `brand-50`/`brand-100`
 circles and the D2B mark. Four real catalogue shortcuts (`/products?maxPrice=…`)
@@ -492,7 +516,7 @@ so navigation never reflows when content arrives.
 - Skeletons are decorative: `aria-hidden` on the tree, no fake counts, labels or
   focusable controls. `animate-pulse` stops under `prefers-reduced-motion`.
 
-### D2H Select deals slider (`components/storefront/select-promotional-collections.tsx`)
+### D2H Select deals slider (`shops/select/collections.tsx`)
 
 One horizontal snap slider (`PromoSlider`, a tiny client island for desktop
 prev/next arrows; touch uses native scrolling) of `PromoCollectionCard`s:
@@ -526,7 +550,7 @@ Two columns from `lg`. Every sub-page uses `AccountPageHeader` (back to
 
 ### Stores (`/stores`, `/stores/[slug]`)
 
-Store programmes are config (`lib/stores.ts`). `/stores` lists `StoreCard`s;
+Store programmes are config (`shops/shared/profiles.ts`). `/stores` lists `StoreCard`s;
 `/stores/d2h-core` has the hero (logo, badge, location, stat tiles), sticky
 in-page anchor tabs (no JS), content panels, and a sticky Store Details + Buyer
 Protection sidebar on desktop. Product counts come from the real catalogue; no

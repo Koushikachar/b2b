@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { listingPage, listingPath, listingTitle } from "@/lib/listing-page"
-import { ShowcasePage } from "@/components/storefront/showcase-page"
+import { ShowcasePage } from "@/shops/shared/showcase-page"
 import { SHOWCASES, isShowcaseKind } from "@/lib/showcase"
 
 type Props = { params: Promise<{ kind: string }>; searchParams: Promise<{ page?: string }> }

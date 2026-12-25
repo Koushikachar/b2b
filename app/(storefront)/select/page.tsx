@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import { getCachedDealsStoreId } from "@/lib/storefront-cache"
-import { SelectPromotionalCollections } from "@/components/storefront/select-promotional-collections"
+import { SelectPromotionalCollections } from "@/shops/select/collections"
 import { TopCategoriesSection } from "@/components/storefront/home-categories"
 import { FrequentlyBoughtSection } from "@/components/storefront/frequently-bought"
 import { RecentlyViewedSection } from "@/components/storefront/home-recently-viewed"
@@ -19,6 +19,7 @@ import {
 } from "@/components/storefront/skeletons"
 
 export const metadata: Metadata = {
+  // absolute: the brand already leads, so skip the "| Direct2Hub" suffix.
   title: { absolute: "Direct2Hub Select – Curated Picks for Online Sellers" },
   description:
     "Shop winning and hot selling products for your online store on Direct2Hub Select. Deals under ₹9, ₹29, ₹49 and ₹99, with GST invoices and delivery across India.",

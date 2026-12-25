@@ -1,10 +1,11 @@
 import Link from "next/link"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import { Card } from "@/components/ui/card"
-import { CardAddButton } from "@/components/storefront/card-add-button"
+import { CardAddButton, FromPrice } from "@/components/storefront/card-add-button"
 import { ProductImage } from "@/components/storefront/product-image"
 import { ShowcaseBadges, hasShowcaseBadge } from "@/components/storefront/showcase-badges"
 import { discountPercent } from "@/lib/format"
+import { packRupees, type PackPrice } from "@/shops/package/sizes-and-prices"
 
 export type ProductCardData = {
   id: string
@@ -17,6 +18,8 @@ export type ProductCardData = {
   /** Optional MRP; shown struck through with the discount when higher. */
   mrp?: number | null
   is_out_of_stock?: boolean
+  /** Package, GST included: the lowest pack and price per box, bag or roll. */
+  pack_price?: PackPrice | null
   /** Showcase flags: a "Winning" / "Hot Selling" badge on the card. */
   is_winning?: boolean
   is_hot_selling?: boolean
@@ -44,10 +47,23 @@ function coverUrl(product: ProductCardData): string | null {
 }
 
 /** Price (product-page style), with the MRP struck through and the discount when there is one. */
-function PriceLine({ price, mrp }: { price: number; mrp: number | null }) {
+function PriceLine({ price, mrp, pack }: { price: number; mrp: number | null; pack?: PackPrice | null }) {
+  if (pack) {
+    return (
+      <div className="tabular-nums">
+        <p className="flex flex-wrap items-baseline gap-x-1">
+          <FromPrice />
+          <span className="text-lg font-bold tracking-tight text-foreground">{packRupees(pack.piece?.price ?? pack.from)}</span>
+          {pack.piece ? <span className="text-xs text-muted-foreground">/ {pack.piece.unit}</span> : null}
+        </p>
+        <p className="text-xs text-muted-foreground">{pack.piece ? `Packs from ${packRupees(pack.from)}, ` : null}GST included</p>
+      </div>
+    )
+  }
   const off = discountPercent(mrp, price)
   return (
     <div className="flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
+      <FromPrice />
       <span className="text-lg font-bold tracking-tight text-foreground">
         {formatPrice(price)}
       </span>
@@ -110,7 +126,7 @@ export function ProductCard({
           </p>
 
           {product.pricing ? (
-            <PriceLine price={product.pricing.customer_price} mrp={product.mrp ?? null} />
+            <PriceLine price={product.pricing.customer_price} mrp={product.mrp ?? null} pack={product.pack_price} />
           ) : (
             <p className="text-sm font-medium text-muted-foreground">
               Price on request
@@ -154,7 +170,7 @@ function ProductRow({
           {product.title}
         </Link>
         {product.pricing ? (
-          <PriceLine price={product.pricing.customer_price} mrp={product.mrp ?? null} />
+          <PriceLine price={product.pricing.customer_price} mrp={product.mrp ?? null} pack={product.pack_price} />
         ) : (
           <p className="text-sm font-medium text-muted-foreground">Price on request</p>
         )}

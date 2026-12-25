@@ -3,7 +3,7 @@ import { Clock01Icon, WhatsappIcon } from "@hugeicons/core-free-icons";
 import { d2hWhatsappLink } from "@/lib/orders/whatsapp-link";
 import { createClient } from "@/lib/supabase/server";
 import { getCachedProduct } from "@/lib/storefront-cache";
-import { getShopStoreById } from "@/lib/shop-store";
+import { getShopStoreById } from "@/shops/shared/current-shop";
 import { getSessionUser } from "@/lib/auth/session";
 import { isProductSaved } from "@/lib/buyer/queries";
 import { recordRecentlyViewed } from "@/lib/buyer/actions";
@@ -31,6 +31,7 @@ export async function ProductActionsIsland({
   unit,
   variants,
   outOfStock = false,
+  gstIncluded,
 }: {
   productId: string;
   title: string;
@@ -39,6 +40,8 @@ export async function ProductActionsIsland({
   unit: string;
   variants: IslandVariant[];
   outOfStock?: boolean;
+  /** Package: the button carries the total with GST. */
+  gstIncluded?: { basePrice: number | null; rate: number | null };
 }) {
   const supabase = await createClient();
   const [user, product] = await Promise.all([getSessionUser(supabase), getCachedProduct(productId)]);
@@ -90,6 +93,7 @@ export async function ProductActionsIsland({
           variants={variants}
           signedIn={!!user}
           minOrderValue={shop.minOrderValue}
+          gstIncluded={gstIncluded}
         />
       )}
     </div>

@@ -16,6 +16,7 @@ import {
   SLOT_ASPECTS,
   SLOT_LABELS,
   SLOT_PLACEMENT,
+  isPackageTile,
   type BannerSlot,
 } from "@/lib/admin/banner-slots";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -134,7 +135,7 @@ export default async function BannersPage() {
                   </CardContent>
                 </Card>
               ) : (
-                <div className="flex flex-col gap-4">
+                <div className={isPackageTile(slot) ? "grid gap-4 sm:grid-cols-2" : "flex flex-col gap-4"}>
                   {banners.map((banner) => (
                     <div key={banner.id} className="flex flex-col gap-2">
                       <StatusBadge
@@ -191,7 +192,7 @@ export default async function BannersPage() {
                 Add {SLOT_LABELS[slot].toLowerCase().split(" ")[0]} banner
               </Button>
               {/* Tile slots fall back to a built-in design; offer a one-click reset. */}
-              {slot !== "hero" && slot !== "promo" && banners.length > 0 ? (
+              {slot !== "hero" && slot !== "promo" && !slot.startsWith("package_") && banners.length > 0 ? (
                 <ResetSlotButton slot={slot} label={SLOT_LABELS[slot]} />
               ) : null}
             </CardContent>

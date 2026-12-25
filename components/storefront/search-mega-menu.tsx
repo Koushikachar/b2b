@@ -1,5 +1,6 @@
 "use client"
 
+import { useSearchShop } from "@/components/layout/storefront-data"
 import { useId, useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
@@ -91,6 +92,7 @@ export function SearchMegaMenu({
   const inputRef = useRef<HTMLInputElement>(null)
   const [touched, setTouched] = useState(false)
   const [open, setOpen] = useState(false)
+  const shop = useSearchShop()
   const recentSearches = useRecentSearches()
   const listId = useId()
   const {
@@ -146,6 +148,7 @@ export function SearchMegaMenu({
               }}
               className="flex h-12 w-full min-w-0 items-stretch rounded-md border border-border bg-card transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 lg:border-2 lg:border-primary lg:focus-within:ring-0"
             >
+              <input type="hidden" name="shop" value={shop} />
               <input type="hidden" name="page" value="1" />
               <div className="relative min-w-0 flex-1">
                 <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
@@ -233,7 +236,7 @@ export function SearchMegaMenu({
                   {suggestions.map((s) => (
                     <li key={s.id}>
                       <Link
-                        href={`/products?q=${encodeURIComponent(s.label)}`}
+                        href={`/products?shop=${shop}&q=${encodeURIComponent(s.label)}`}
                         onClick={() => addRecentSearch(s.label)}
                         className="flex items-center gap-2.5 px-4 py-2 text-sm text-foreground/85 hover:bg-muted"
                       >
@@ -316,7 +319,7 @@ export function SearchMegaMenu({
                 {trending.map((term) => (
                   <Link
                     key={term}
-                    href={`/products?q=${encodeURIComponent(term)}`}
+                    href={`/products?shop=${shop}&q=${encodeURIComponent(term)}`}
                     onClick={() => addRecentSearch(term)}
                     className="inline-flex h-9 shrink-0 snap-start items-center rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground/80 transition-colors active:bg-muted lg:h-auto lg:shrink lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:hover:text-primary lg:hover:underline"
                   >

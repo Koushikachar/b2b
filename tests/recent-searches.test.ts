@@ -119,7 +119,7 @@ describe("recent searches per shop", () => {
     expect(getRecentSearchesSnapshot()).toEqual([])
     addRecentSearch("holder")
     expect(getRecentSearchesSnapshot()).toEqual(["holder"])
-    setRecentSearchShop("/")
+    setRecentSearchShop("/core")
     expect(getRecentSearchesSnapshot()).toEqual(["bottle"])
   })
 })

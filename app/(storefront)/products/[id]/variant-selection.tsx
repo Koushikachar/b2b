@@ -1,6 +1,7 @@
 "use client"
 
-import { createContext, useContext, useState, type ReactNode } from "react"
+import { createContext, useContext, useState, type ComponentProps, type ReactNode } from "react"
+import { ProductGallery, type GalleryImage } from "@/components/storefront/product-gallery"
 import { Badge } from "@/components/ui/badge"
 import { discountPercent } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -11,6 +12,8 @@ export type SelectableVariant = {
   attrs: Record<string, string>
   customer_price: number | undefined
   moq: number | null
+  /** Package only: this size or pack is out of stock (its stock is 0). */
+  soldOut?: boolean
 }
 
 type Selection = { variantId: string; setVariantId: (id: string) => void }
@@ -29,7 +32,7 @@ export function VariantSelectionProvider({
   variants: SelectableVariant[]
   children: ReactNode
 }) {
-  const [variantId, setVariantId] = useState(variants[0]?.id ?? "base")
+  const [variantId, setVariantId] = useState((variants.find((v) => !v.soldOut) ?? variants[0])?.id ?? "base")
   return (
     <VariantSelectionContext.Provider value={{ variantId, setVariantId }}>
       {children}
@@ -41,12 +44,25 @@ export function useVariantSelection(): Selection {
   return useContext(VariantSelectionContext)
 }
 
+/** Position of the photo named after an option ("… - Black"), or -1. */
+export function imageForValue(images: GalleryImage[], value: string): number {
+  return images.findIndex((image) => image.alt?.toLowerCase().endsWith(` - ${value}`.toLowerCase()))
+}
+
+/** Gallery that moves to the photo of the chosen option. */
+export function VariantGallery({ variants, ...gallery }: Omit<ComponentProps<typeof ProductGallery>, "showIndex"> & { variants: SelectableVariant[] }) {
+  const { variantId } = useVariantSelection()
+  const values = Object.values(variants.find((v) => v.id === variantId)?.attrs ?? {})
+  const index = Math.max(...values.map((value) => imageForValue(gallery.images, value)), 0)
+  return <ProductGallery {...gallery} showIndex={index} />
+}
+
 function rupees(n: number): string {
   return `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`
 }
 
 /** Attribute → values in first-seen order; legacy variants without attrs get "Option". */
-function attributeGroups(variants: SelectableVariant[]): { name: string; values: string[] }[] {
+export function attributeGroups(variants: SelectableVariant[]): { name: string; values: string[] }[] {
   const groups = new Map<string, string[]>()
   for (const v of variants) {
     const entries = Object.entries(v.attrs)
@@ -59,7 +75,7 @@ function attributeGroups(variants: SelectableVariant[]): { name: string; values:
   return [...groups].map(([name, values]) => ({ name, values }))
 }
 
-function attrsOf(v: SelectableVariant): Record<string, string> {
+export function attrsOf(v: SelectableVariant): Record<string, string> {
   return Object.keys(v.attrs).length > 0 ? v.attrs : { Option: v.label }
 }
 

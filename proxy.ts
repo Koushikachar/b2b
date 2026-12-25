@@ -1,26 +1,26 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 import { STORE_COOKIE_NAME } from "@/lib/store-context-types";
-import { shopForPath } from "@/lib/shop-slugs";
+import { SHOP_COOKIE_OPTIONS, isShopSlug, shopForPath } from "@/shops/shared/slugs";
 
 export async function proxy(request: NextRequest) {
   // Opening a shop's home (`/core` = Core, `/select` = Select) makes it the shop
   // the rest of the site follows. Set on the request too, so this same page
   // already reads it. No session refresh here: these are public pages.
-  const shop = shopForPath(request.nextUrl.pathname);
+  const { pathname, searchParams } = request.nextUrl;
+  const requested = searchParams.get("shop");
+  const search = pathname === "/products" || pathname.startsWith("/api/search/");
+  const shop = search && isShopSlug(requested) ? requested : shopForPath(pathname);
   if (shop) {
     if (request.cookies.get(STORE_COOKIE_NAME)?.value === shop) return NextResponse.next();
     request.cookies.set(STORE_COOKIE_NAME, shop);
     const response = NextResponse.next({ request });
-    response.cookies.set(STORE_COOKIE_NAME, shop, {
-      path: "/",
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      httpOnly: true,
-      maxAge: 60 * 60 * 24 * 30,
-    });
+    // Suggestions and image lookups must not change the shop in another tab.
+    if (pathname.startsWith("/api/search/")) return response;
+    response.cookies.set(STORE_COOKIE_NAME, shop, SHOP_COOKIE_OPTIONS);
     return response;
   }
+  if (search) return NextResponse.next();
   return await updateSession(request);
 }
 
@@ -45,7 +45,7 @@ export const config = {
       ],
     },
     {
-      source: "/select",
+      source: "/:shop(select|package)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "next-router-segment-prefetch" },
@@ -53,13 +53,24 @@ export const config = {
       ],
     },
     {
-      source: "/select/:path*",
+      source: "/:shop(select|package)/:path*",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "next-router-segment-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },
       ],
     },
+    {
+      source: "/products",
+      has: [{ type: "query", key: "shop", value: "d2h-core|d2h-select|ecom-package" }],
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "next-router-segment-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
+    "/api/search/suggest",
+    "/api/search/image",
     "/account/:path*",
     "/cart/:path*",
     "/checkout/:path*",

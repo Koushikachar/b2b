@@ -10,7 +10,7 @@ import { z } from "zod";
 import { parseCsv } from "@/lib/csv";
 import {
   MAX_PRODUCT_IMAGE_BYTES,
-  MAX_PRODUCT_IMAGES,
+  MAX_NEW_IMAGES_PER_SAVE,
   MIN_PRODUCT_IMAGES,
   PRODUCT_UNITS,
   productSchema,
@@ -24,7 +24,7 @@ export const PRODUCT_IMPORT_XLSX_MAX_BYTES = 5 * 1024 * 1024;
 /** Rows written per server action; photos are uploaded per product after. */
 export const PRODUCT_IMPORT_WRITE_BATCH_SIZE = 5;
 /** Photos accepted in one product's folder, matching the product form. */
-export const PRODUCT_IMPORT_MAX_PHOTOS = MAX_PRODUCT_IMAGES;
+export const PRODUCT_IMPORT_MAX_PHOTOS = MAX_NEW_IMAGES_PER_SAVE;
 /** Same per-photo cap as the single-product form. */
 export const PRODUCT_IMPORT_IMAGE_MAX_BYTES = MAX_PRODUCT_IMAGE_BYTES;
 

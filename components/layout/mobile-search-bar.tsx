@@ -6,10 +6,11 @@ import { useHeroSearchVisible } from "@/components/layout/use-hero-search"
 import type { MegaMenuCategory } from "@/components/storefront/search-mega-menu"
 import { glassBarClass } from "@/components/storefront/glass"
 import { Logo } from "@/components/layout/logo"
+import { isShopHome } from "@/shops/shared/slugs"
 import { cn } from "@/lib/utils"
 
 /** Product-browsing pages that get the floating search icon on phones. */
-const BROWSE_PAGES = /^\/(products|categories|category\/[^/]+|select(\/.*)?)$/
+const BROWSE_PAGES = /^\/(products|categories|category\/[^/]+|select(\/.*)?|package\/.*)$/
 
 /**
  * Phone search (desktop has it in the sticky header), Blinkit-style glass:
@@ -25,11 +26,12 @@ const BROWSE_PAGES = /^\/(products|categories|category\/[^/]+|select(\/.*)?)$/
 export function MobileSearchBar({ categories, shopHome }: { categories: MegaMenuCategory[]; shopHome: string }) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const isHome = pathname === "/core" || pathname === "/select"
   const heroSearch = useHeroSearchVisible()
   const key = `${pathname}?${searchParams.toString()}`
 
   const query = searchParams.get("q")?.trim() ?? ""
+  // Package lists its search results on its own home path.
+  const isHome = isShopHome(pathname) && !(pathname === "/package" && query)
 
   if (!isHome && query) {
     return (

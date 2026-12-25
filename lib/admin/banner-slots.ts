@@ -17,8 +17,16 @@ export const BANNER_SLOTS = [
   "under_199_mobile",
   "popup_desktop",
   "popup_mobile",
+  "package_hero",
+  "package_category",
+  "package_industry",
 ] as const;
 export type BannerSlot = (typeof BANNER_SLOTS)[number];
+
+/** Package tiles: a photo with its name under it, so both name and link are needed. */
+export function isPackageTile(slot: BannerSlot): boolean {
+  return slot === "package_category" || slot === "package_industry";
+}
 
 export function underSlot(price: UnderTilePrice): BannerSlot {
   return `under_${price}`;
@@ -44,10 +52,15 @@ export const SLOT_LABELS: Record<BannerSlot, string> = {
   under_199_mobile: "Under ₹199 tile (mobile)",
   popup_desktop: "Offer popup (desktop)",
   popup_mobile: "Offer popup (mobile)",
+  package_hero: "Package top banner",
+  package_category: "Package category tiles",
+  package_industry: "Package industry tiles",
 };
 
 const ALSO_PHONES = "Also used on phones if no mobile image is uploaded";
 const ALSO_DESKTOP = "Also used on tablets and desktops if no desktop image is uploaded";
+const PACKAGE_LINK =
+  "Title and link are needed. Link: /package?q=word, where the word is in the title or description of the products to show";
 const tile = (price: number, where: string) => `Under ₹${price} tile ${where}`;
 
 /** Where each slot shows, for the admin page. */
@@ -68,6 +81,9 @@ export const SLOT_PLACEMENT: Record<BannerSlot, string> = {
     "Pops up 3s after anyone opens the home page, on tablets and desktops. Also used on phones if no mobile popup is uploaded",
   popup_mobile:
     "Same popup on phones. Also used on desktop if no desktop popup is uploaded",
+  package_hero: "Rotates at the top of the Package page (wide, 3:1)",
+  package_category: `"Shop by category" on the Package page (square). ${PACKAGE_LINK}`,
+  package_industry: `"Shop by industry" on the Package page (square). ${PACKAGE_LINK}`,
 };
 
 // Frame shapes on the home page (components/storefront/home-banner-actions.tsx).
@@ -89,4 +105,7 @@ export const SLOT_ASPECTS: Record<BannerSlot, number> = {
   under_199_mobile: TILE_MOBILE,
   popup_desktop: 2 / 1,
   popup_mobile: 9 / 16,
+  package_hero: 3,
+  package_category: 1,
+  package_industry: 1,
 };

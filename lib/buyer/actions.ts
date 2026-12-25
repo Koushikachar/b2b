@@ -1,12 +1,12 @@
 "use server";
-import { getShopStore } from "@/lib/shop-store";
+import { getShopStore } from "@/shops/shared/current-shop";
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/session";
-import { fetchCustomerPriceMap } from "@/lib/storefront";
+import { attachListingExtras, fetchCustomerPriceMap } from "@/lib/storefront";
 import { logStorefrontEvent } from "@/lib/storefront/events";
 import type { ProductCardData } from "@/components/storefront/product-card";
 
@@ -200,7 +200,7 @@ export async function getRecentlyViewedCards(productIds: string[]): Promise<Prod
   );
 
   // Keep the caller's most-recent-first order.
-  return ids
+  const cards = ids
     .map((id) => byId.get(id))
     .filter((row): row is RecentCardRow => Boolean(row))
     .map((row) => {
@@ -220,4 +220,6 @@ export async function getRecentlyViewedCards(productIds: string[]): Promise<Prod
         is_hot_selling: row.is_hot_selling === true,
       };
     });
+  // Package cards show prices with GST.
+  return shop.slug === "ecom-package" ? attachListingExtras(supabase, cards) : cards;
 }

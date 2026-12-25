@@ -7,6 +7,7 @@
  * history is cleared.
  */
 
+import { SHOPS } from "@/shops/shared/slugs"
 import { normalizeSuggestQuery } from "@/lib/search-suggest"
 
 export const RECENT_SEARCHES_STORAGE_KEY = "b2b:recent-searches"
@@ -15,12 +16,12 @@ export const RECENT_SEARCHES_LIMIT = 6
 const EMPTY_RECENT_SEARCHES: string[] = []
 const listeners = new Set<() => void>()
 let cached: string[] | null = null
-// Core and Select each keep their own history.
+// Each shop keeps its own history.
 let storageKey = RECENT_SEARCHES_STORAGE_KEY
 
-/** Which shop's history to show and record: its home path ("/" or "/select"). */
+/** Which shop's history to show and record: its home path (shops/shared/slugs.ts). */
 export function setRecentSearchShop(shopHome: string): void {
-  const next = shopHome === "/select" ? `${RECENT_SEARCHES_STORAGE_KEY}:select` : RECENT_SEARCHES_STORAGE_KEY
+  const next = shopHome === SHOPS["d2h-core"].home ? RECENT_SEARCHES_STORAGE_KEY : `${RECENT_SEARCHES_STORAGE_KEY}:${shopHome.slice(1)}`
   if (next === storageKey) return
   storageKey = next
   notifyFromStorage()

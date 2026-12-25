@@ -11,7 +11,7 @@ import {
 } from "@hugeicons/core-free-icons"
 import { formatRupees } from "@/lib/format"
 import { publicImageUrl } from "@/lib/storage"
-import { getStoreProgramme } from "@/lib/stores"
+import { getStoreProgramme } from "@/shops/shared/profiles"
 
 export type StoreCardSupplier = {
   id: string
