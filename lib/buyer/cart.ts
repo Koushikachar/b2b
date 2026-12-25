@@ -93,7 +93,7 @@ export function gstForLines(
 export function summarizeCart(
   lines: CartLinePricing[],
   resolvePrice: (line: CartLinePricing) => number | null,
-  /** The shop's minimum (Core ₹3,000, Select ₹6,000: stores.min_order_value). */
+  /** The shop's minimum (Core ₹3,000, Select ₹4,000: stores.min_order_value). */
   minimum: number = MIN_CART_VALUE,
 ): CartSummary {
   const priced: PricedCartLine[] = [];

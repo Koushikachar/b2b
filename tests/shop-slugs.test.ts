@@ -47,7 +47,7 @@ describe("isShopSlug", () => {
 it("uses Select's own profile and fulfilment details", () => {
   expect(D2H_SELECT.href).toBe("/stores/d2h-select");
   expect(D2H_SELECT.warehouse).toBe("Rajkot, Gujarat");
-  expect(D2H_SELECT.minOrderValue).toBe(6000);
+  expect(D2H_SELECT.minOrderValue).toBe(4000);
   expect(JSON.stringify(D2H_SELECT)).not.toMatch(/Core|Surat/);
   expect(D2H_CORE.warehouse).toBe("Surat, Gujarat");
 });
