@@ -3,22 +3,39 @@ import { createClient } from "@/lib/supabase/server";
 import { SITE_URL } from "@/lib/site";
 import { SHOWCASES, type ShowcaseKind } from "@/lib/showcase";
 import { UNDER_TILE_PRICES } from "@/lib/admin/banner-slots";
+import { PRICE_LIMITS } from "@/lib/promotions";
 
 const absolute = (path: string) => `${SITE_URL}${path}`;
 
-const PAGE_SIZE = 5000;
+// The database API returns at most 1,000 rows per read, whatever limit is asked for.
+const PAGE_SIZE = 1000;
+
+type ProductRow = { id: string; updated_at: string | null };
+
+/** Every product a visitor can open. Closed shops stay out: row level security hides them. */
+async function allProducts(supabase: Awaited<ReturnType<typeof createClient>>): Promise<ProductRow[]> {
+  const rows: ProductRow[] = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .from("products")
+      .select("id, updated_at")
+      .eq("status", "approved")
+      .eq("is_hidden", false)
+      .order("id")
+      .range(rows.length, rows.length + PAGE_SIZE - 1);
+    // A short list would tell Google that the missing products are gone.
+    if (error) throw new Error(`Sitemap products failed: ${error.message}`);
+    rows.push(...(data as ProductRow[]));
+    if (data.length < PAGE_SIZE) return rows;
+  }
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = await createClient();
   const now = new Date();
 
-  const [{ data: products }, { data: categories }, { data: suppliers }] = await Promise.all([
-    supabase
-      .from("products")
-      .select("id, updated_at")
-      .eq("status", "approved")
-      .eq("is_hidden", false)
-      .limit(PAGE_SIZE),
+  const [products, { data: categories }, { data: suppliers }] = await Promise.all([
+    allProducts(supabase),
     supabase.from("categories").select("slug").eq("is_active", true).limit(500),
     supabase.from("storefront_suppliers").select("id").limit(1000),
   ]);
@@ -34,10 +51,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.7,
     })),
-    // Home showcase "View all" pages and the Under ₹ price pages.
+    // Winning / Hot Selling and the Under ₹ price pages, of both shops.
     ...[
       ...(Object.keys(SHOWCASES) as ShowcaseKind[]).map((kind) => `/collections/${kind}`),
       ...UNDER_TILE_PRICES.map((price) => `/under/${price}`),
+      ...(Object.keys(SHOWCASES) as ShowcaseKind[]).map((kind) => `/select/${kind}`),
+      ...PRICE_LIMITS.map((price) => `/select/under/${price}`),
     ].map((path) => ({
       url: absolute(path),
       lastModified: now,
@@ -55,7 +74,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily" as const,
       priority: 0.8,
     })),
-    ...((products ?? []) as { id: string; updated_at: string | null }[]).map((product) => ({
+    ...products.map((product) => ({
       url: absolute(`/products/${product.id}`),
       // Real edit date, so crawlers re-fetch only products that changed.
       lastModified: product.updated_at ? new Date(product.updated_at) : now,
