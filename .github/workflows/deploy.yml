@@ -55,4 +55,12 @@ jobs:
             else
               pm2 start scripts/delivery-video-worker.mjs --name delivery-videos --node-args="--env-file=/var/www/app/.env"
             fi
+
+            # Package stock: hourly check of the packaging partner's public feed
+            # (scripts/package-stock-worker.mjs).
+            if pm2 describe package-stock > /dev/null 2>&1; then
+              pm2 restart package-stock --update-env
+            else
+              pm2 start scripts/package-stock-worker.mjs --name package-stock --node-args="--env-file=/var/www/app/.env"
+            fi
             pm2 save
