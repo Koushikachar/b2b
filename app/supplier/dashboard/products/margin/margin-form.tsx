@@ -15,11 +15,12 @@ import { MAX_MARGIN_PCT } from "@/lib/pricing";
 
 const initialState: KybActionState = { ok: false, message: "" };
 
-export function MarginForm({ marginPct }: { marginPct: number }) {
+export function MarginForm({ marginPct, storeId, shopName }: { marginPct: number; storeId: string; shopName: string }) {
   const [state, action, pending] = useActionState(updateMargin, initialState);
 
   return (
     <form action={action}>
+      <input type="hidden" name="store_id" value={storeId} />
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="margin_pct">Margin on base price (%)</FieldLabel>
@@ -35,8 +36,8 @@ export function MarginForm({ marginPct }: { marginPct: number }) {
           />
           <FieldDescription>
             Buyers see base price plus this margin. A base price of ₹100 with a
-            10% margin is listed at ₹110. Applies to every product, including
-            quantity pricing and variants.
+            10% margin is listed at ₹110. Applies to every product in {shopName},
+            including quantity pricing and variants.
           </FieldDescription>
         </Field>
         {state.message ? (

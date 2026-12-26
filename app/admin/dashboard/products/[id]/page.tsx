@@ -1,4 +1,4 @@
-import { shopMargin } from "@/lib/pricing";
+import { COMPANY_MARGINS, shopMargin, type CompanyMargins } from "@/lib/pricing";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { stripHtml } from "@/lib/supplier/rich-text";
@@ -77,7 +77,7 @@ export default async function AdminProductReviewPage({
     supabase
       .from("products")
       .select(
-        "id, title, description, brand, seller_sku, hsn_code, unit, moq, stock_qty, negotiable, sample_available, lead_time_days, gst_rate, attributes, certifications, packaging_details, warranty_return, youtube_url, youtube_id, status, is_hidden, rejection_note, supplier:supplier_id(business_name, city, state, margin_pct), store:store_id(slug)",
+        `id, title, description, brand, seller_sku, hsn_code, unit, moq, stock_qty, negotiable, sample_available, lead_time_days, gst_rate, attributes, certifications, packaging_details, warranty_return, youtube_url, youtube_id, status, is_hidden, rejection_note, supplier:supplier_id(business_name, city, state, ${COMPANY_MARGINS}), store:store_id(id, slug)` as const,
       )
       .eq("id", id)
       .maybeSingle(),
@@ -95,8 +95,8 @@ export default async function AdminProductReviewPage({
   if (!product) notFound();
 
   const rawSupplier = product.supplier as
-    | { business_name: string; city: string; state: string; margin_pct: number | null }
-    | { business_name: string; city: string; state: string; margin_pct: number | null }[]
+    | ({ business_name: string; city: string; state: string } & CompanyMargins)
+    | ({ business_name: string; city: string; state: string } & CompanyMargins)[]
     | null;
   const supplier = Array.isArray(rawSupplier)
     ? (rawSupplier[0] ?? null)
@@ -106,7 +106,7 @@ export default async function AdminProductReviewPage({
   // through the supplier_prices view (admins pass its is_admin branch).
   const pricing = (
     await fetchCustomerPricing(supabase, [
-      { id: product.id as string, margin_pct: shopMargin(supplier?.margin_pct ?? null, (product.store as unknown as { slug: string } | null)?.slug) },
+      { id: product.id as string, margin_pct: shopMargin(supplier, product.store as unknown as { id: string; slug: string } | null) },
     ])
   ).get(product.id as string);
 

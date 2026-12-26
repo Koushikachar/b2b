@@ -1,4 +1,4 @@
-import { shopMargin } from "@/lib/pricing";
+import { COMPANY_MARGINS, shopMargin, type CompanyMargins } from "@/lib/pricing";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
@@ -33,12 +33,6 @@ function supplierName(s: unknown): string {
   return (s as { business_name?: string } | null)?.business_name ?? "—";
 }
 
-function supplierMarginPct(s: unknown): number | null {
-  const row = Array.isArray(s) ? s[0] : s;
-  const value = (row as { margin_pct?: number | null } | null | undefined)?.margin_pct;
-  return value == null ? null : Number(value);
-}
-
 function formatDate(value: string | null | undefined): string {
   if (!value) return "—";
   return new Date(value).toLocaleDateString("en-IN", {
@@ -64,7 +58,7 @@ export default async function AdminProductsPage({
   // Counts and the active tab's rows are independent reads; run them together.
   let query = supabase
     .from("products")
-    .select("id, title, unit, moq, status, submitted_at, supplier:supplier_id(business_name, margin_pct), store:store_id(slug)")
+    .select(`id, title, unit, moq, status, submitted_at, supplier:supplier_id(business_name, ${COMPANY_MARGINS}), store:store_id(id, slug)` as const)
     .eq("status", activeTabValue)
     .order("submitted_at", { ascending: true, nullsFirst: true });
   if (q) query = query.ilike("title", `%${q}%`);
@@ -90,7 +84,7 @@ export default async function AdminProductsPage({
       supabase,
       (products ?? []).map((p) => ({
         id: p.id as string,
-        margin_pct: shopMargin(supplierMarginPct(p.supplier), (p.store as unknown as { slug: string } | null)?.slug),
+        margin_pct: shopMargin(p.supplier as unknown as CompanyMargins | null, p.store as unknown as { id: string; slug: string } | null),
       })),
     ),
     ids.length > 0
