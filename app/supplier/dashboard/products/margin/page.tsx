@@ -9,6 +9,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getAuthUser } from "@/lib/auth/session";
 import { LOGIN_PATH } from "@/lib/auth/paths";
 import { requireOwnerCompany } from "@/lib/auth/guard";
+import { COMPANY_MARGINS, shopMargin } from "@/lib/pricing";
+import { getDashboardStore } from "@/lib/supplier/dashboard-store";
+import { SHOPS, isShopSlug } from "@/shops/shared/slugs";
 import { MarginForm } from "./margin-form";
 
 export default async function SupplierMarginPage() {
@@ -21,11 +24,10 @@ export default async function SupplierMarginPage() {
 
   const companyId = await requireOwnerCompany(supabase, user.id);
 
-  const { data: company, error: companyError } = await supabase
-    .from("companies")
-    .select("id, margin_pct")
-    .eq("id", companyId)
-    .maybeSingle();
+  const [{ store }, { data: company, error: companyError }] = await Promise.all([
+    getDashboardStore(),
+    supabase.from("companies").select(`id, ${COMPANY_MARGINS}` as const).eq("id", companyId).maybeSingle(),
+  ]);
 
   // Same distinction as app/supplier/dashboard/business/page.tsx: a failed read
   // must not be mistaken for a missing company.
@@ -42,10 +44,12 @@ export default async function SupplierMarginPage() {
     redirect("/supplier/onboarding");
   }
 
+  const shopName = store ? (isShopSlug(store.slug) ? SHOPS[store.slug].label : store.name) : "your shop";
+
   return (
     <div className="flex w-full flex-col gap-4">
       <div className="mb-1 grid min-w-0 gap-0.5">
-        <h1 className="truncate text-xl font-bold tracking-tight">Margin</h1>
+        <h1 className="truncate text-xl font-bold tracking-tight">Margin · {shopName}</h1>
         <p className="text-sm text-muted-foreground">
           The markup added to your base price before buyers see it.
         </p>
@@ -55,12 +59,12 @@ export default async function SupplierMarginPage() {
         <CardHeader className="border-b border-border px-5 py-4">
           <CardTitle>Margin on base price</CardTitle>
           <CardDescription>
-            One margin for your whole catalogue. Changing it here does not
-            require re-verification.
+            Only for {shopName}. Your other shops keep their own margin; choose
+            another shop at the top to change it there.
           </CardDescription>
         </CardHeader>
         <div className="px-5 py-5">
-          <MarginForm marginPct={Number(company.margin_pct ?? 0)} />
+          <MarginForm key={store?.id} marginPct={shopMargin(company, store)} storeId={store?.id ?? ""} shopName={shopName} />
         </div>
       </Card>
     </div>

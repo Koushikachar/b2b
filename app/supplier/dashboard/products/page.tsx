@@ -1,4 +1,4 @@
-import { shopMargin } from "@/lib/pricing";
+import { COMPANY_MARGINS, shopMargin } from "@/lib/pricing";
 import { productSearchFilter } from "@/lib/supplier/arrange-products";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -111,7 +111,7 @@ export default async function SupplierProductsPage({
 
   const { data: company, error: companyError } = await supabase
     .from("companies")
-    .select("id, kyb_status, margin_pct")
+    .select(`id, kyb_status, ${COMPANY_MARGINS}` as const)
     .eq("id", ctx.companyId)
     .maybeSingle();
   // See app/supplier/dashboard/business/page.tsx: a failed read must not be
@@ -227,7 +227,7 @@ export default async function SupplierProductsPage({
   const [pricing, { data: images }, stockResult] = await Promise.all([
     fetchCustomerPricing(
       supabase,
-      ids.map((id) => ({ id, margin_pct: shopMargin(company.margin_pct, store?.slug) })),
+      ids.map((id) => ({ id, margin_pct: shopMargin(company, store) })),
     ),
     ids.length > 0
       ? supabase

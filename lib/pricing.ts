@@ -35,9 +35,24 @@ function clampMargin(marginPct: number): number {
   return Math.min(marginPct, MAX_MARGIN_PCT);
 }
 
-/** The margin a shop adds: Package sells at the supplier's own price (view storefront_prices). */
-export function shopMargin<T extends number | string | null>(marginPct: T, storeSlug: string | null | undefined): T | 0 {
-  return storeSlug === "ecom-package" ? 0 : marginPct;
+/** Select these with a company to know its margin in every shop. */
+export const COMPANY_MARGINS = "margin_pct, margins:company_store_margins(store_id, margin_pct)" as const;
+
+export type CompanyMargins = {
+  margin_pct?: number | string | null;
+  margins?: { store_id: string; margin_pct: number | string }[] | null;
+};
+
+/**
+ * The margin a company adds in one shop. Each shop has its own; the company's
+ * old single margin counts only where a shop has none (view storefront_prices).
+ */
+export function shopMargin(
+  company: CompanyMargins | null | undefined,
+  store: { id?: string | null; slug?: string | null } | null | undefined,
+): number {
+  const own = company?.margins?.find((m) => m.store_id === store?.id)?.margin_pct;
+  return Number(own ?? (store?.slug === "ecom-package" ? 0 : company?.margin_pct) ?? 0);
 }
 
 /**

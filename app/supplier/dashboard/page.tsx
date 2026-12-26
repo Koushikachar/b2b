@@ -1,4 +1,4 @@
-import { shopMargin } from "@/lib/pricing"
+import { COMPANY_MARGINS, shopMargin } from "@/lib/pricing"
 import { requireDashboardArea } from "@/lib/auth/guard";
 import { getDashboardStore } from "@/lib/supplier/dashboard-store"
 import Link from "next/link"
@@ -129,7 +129,7 @@ export default async function SupplierOverviewPage({
   const { data: company, error: companyError } = await supabase
     .from("companies")
     .select(
-      "id, business_name, contact_person, phone, address, city, state, pincode, gstin, pan, bank_account, bank_ifsc, gst_certificate_path, pan_card_path, license_path, kyb_status, rejection_note, logo_path, submitted_at, margin_pct"
+      `id, business_name, contact_person, phone, address, city, state, pincode, gstin, pan, bank_account, bank_ifsc, gst_certificate_path, pan_card_path, license_path, kyb_status, rejection_note, logo_path, submitted_at, ${COMPANY_MARGINS}` as const
     )
     .eq("owner_id", user.id)
     .maybeSingle()
@@ -269,7 +269,7 @@ export default async function SupplierOverviewPage({
       supabase,
       (recent ?? []).map((p) => ({
         id: p.id as string,
-        margin_pct: shopMargin(company.margin_pct, activeStore?.slug),
+        margin_pct: shopMargin(company, activeStore),
       }))
     ),
   ])

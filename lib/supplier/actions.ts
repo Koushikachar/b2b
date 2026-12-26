@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { requireUser, getSupplierContext, requireOwnerCompany } from "@/lib/auth/guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { deleteConfirmationError } from "@/lib/supplier/delete-account";
@@ -258,9 +259,9 @@ export async function updateBusinessProfile(
 }
 
 /**
- * Supplier-set margin, edited from Products → Margin. One margin for the whole
- * catalogue. Only margin_pct is written, so the business profile and
- * kyb_status are untouched and no re-verification is triggered.
+ * Supplier-set margin of one shop, edited from Products → Margin. The form
+ * names the shop it was opened for, so switching shops in another tab can never
+ * change the wrong one. Only the margin is written; no re-verification.
  */
 export async function updateMargin(
   _prevState: KybActionState,
@@ -276,21 +277,24 @@ export async function updateMargin(
     };
   }
 
+  const storeId = z.uuid().safeParse(formData.get("store_id"));
+  if (!storeId.success) return { ok: false, message: "Choose a shop first, then try again." };
+
   const { data, error } = await supabase
-    .from("companies")
-    .update({ margin_pct: parsed.data })
-    .eq("id", await requireOwnerCompany(supabase, user.id))
-    .select("id")
+    .from("company_store_margins")
+    .update({ margin_pct: parsed.data, updated_at: new Date().toISOString() })
+    .eq("company_id", await requireOwnerCompany(supabase, user.id))
+    .eq("store_id", storeId.data)
+    .select("store_id")
     .maybeSingle();
   if (error) {
     console.error("updateMargin failed:", error);
     return { ok: false, message: "Could not save. Try again." };
   }
-  // No row means the company was never created (or was removed) — same
-  // distinction the business and products pages draw before onboarding.
-  if (!data) {
-    redirect("/supplier/onboarding");
-  }
+  if (!data) return { ok: false, message: "Add a product in this shop first, then set its margin." };
+  // Prices on the storefront are cached; show the new margin right away.
+  updateTag("prices");
+  updateTag("products");
 
   revalidatePath("/supplier/dashboard");
   revalidatePath("/supplier/dashboard/products");
