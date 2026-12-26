@@ -1,5 +1,5 @@
 import { SHOPS, isShopSlug } from "@/shops/shared/slugs";
-import { ORDERS_WHATSAPP, SELECT_WHATSAPP, SUPPORT_WHATSAPP } from "@/lib/site";
+import { WHATSAPP_NUMBER } from "@/lib/site";
 
 // Buyer -> Direct2Hub WhatsApp contact link.
 //
@@ -41,8 +41,8 @@ export function whatsappContactLink(
 }
 
 /**
- * Product questions go to their shop. General questions go to support. The order number
- * is included only once the buyer has actually placed that order.
+ * Every question goes to one number; the message says which shop and product it is
+ * about. The order number is included only once the buyer has placed that order.
  */
 export function d2hWhatsappLink({
   orderReference,
@@ -53,13 +53,16 @@ export function d2hWhatsappLink({
   productTitle?: string;
   storeSlug?: string | null;
 }): string {
-  const selectProduct = !orderReference && productTitle && storeSlug === "d2h-select";
+  const shop = isShopSlug(storeSlug) ? storeSlug : null;
   const message = orderReference
     ? `Hi Direct2Hub, I completed order ${orderReference}.`
     : productTitle
-      ? `Hi Direct2Hub ${SHOPS[isShopSlug(storeSlug) ? storeSlug : "d2h-core"].label}, I'm interested in ${productTitle}.`
-      : "Hi Direct2Hub, I have a question.";
-  const number = selectProduct ? SELECT_WHATSAPP : orderReference || productTitle ? ORDERS_WHATSAPP : SUPPORT_WHATSAPP;
-  // These numbers are fixed, valid mobiles, so this never returns null.
-  return whatsappContactLink(number, message) ?? `https://wa.me/91${number}`;
+      ? `Hi Direct2Hub ${SHOPS[shop ?? "d2h-core"].label}, I'm interested in ${productTitle}.`
+      : shop === "ecom-package"
+        ? "Hi Direct2Hub Package, I need help with packaging: boxes, courier bags, tape or labels."
+        : shop
+          ? `Hi Direct2Hub ${SHOPS[shop].label}, I want to know more about your products.`
+          : "Hi Direct2Hub, I have a question.";
+  // The number is a fixed, valid mobile, so this never returns null.
+  return whatsappContactLink(WHATSAPP_NUMBER, message) ?? `https://wa.me/91${WHATSAPP_NUMBER}`;
 }

@@ -4,7 +4,7 @@ import { fieldIdForMessage } from "../lib/supplier/form-errors";
 describe("fieldIdForMessage", () => {
   it.each([
     ["You already use this SKU on another product.", "seller_sku"],
-    ["SKU: 3-30 chars, letters/numbers/-/_ .", "seller_sku"],
+    ["SKU: 3-50 chars, letters/numbers/-/_ .", "seller_sku"],
   ])("maps %s to %s", (message, field) => {
     expect(fieldIdForMessage(message)).toBe(field);
   });

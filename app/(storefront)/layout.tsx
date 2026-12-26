@@ -9,6 +9,7 @@ import {
 } from "@/lib/storefront-cache"
 import { needsVerifiedPhone } from "@/lib/auth/phone-required"
 import { isSmsEnabled } from "@/lib/auth/sms"
+import { getInterestAnswer, getInterestOptions } from "@/shops/shared/interests"
 import { StorefrontShell } from "@/components/layout/storefront-shell"
 import { StorefrontDataProvider } from "@/components/layout/storefront-data"
 
@@ -28,12 +29,15 @@ export default async function StorefrontLayout({
     navCategories,
     megaCategories,
     cartCount,
+    interestOptions,
   ] = await Promise.all([
     getSessionUser(supabase),
     getCachedNavigationCategories(),
     // Package has no site categories of its own to list in the search panel.
     shop.slug === "ecom-package" ? [] : getCachedMegaMenuCategories(shop.id),
     authUser ? getCartCount(supabase, authUser.id, shop.id) : Promise.resolve(0),
+    // "Which products do you sell most?": until this visitor has answered in this shop.
+    getInterestAnswer(shop.slug).then((answer) => (answer ? [] : getInterestOptions(shop.slug))),
   ])
 
   return (
@@ -45,6 +49,7 @@ export default async function StorefrontLayout({
         megaCategories={megaCategories}
         cartCount={cartCount}
         shopHome={shop.homeHref}
+        interestOptions={interestOptions}
         selectOpen={selectOpen}
         packageOpen={packageOpen || localPreview}
         packagePreview={localPreview && !packageOpen}

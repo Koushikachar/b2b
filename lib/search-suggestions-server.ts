@@ -39,7 +39,7 @@ async function fetchSuggestions(
   const pattern = `%${escapeIlikePattern(query)}%`;
   const supabase = client;
 
-  const [productsRes, categoriesRes] = await Promise.all([
+  const [productsRes, categoriesRes, stockedRes] = await Promise.all([
     supabase.rpc("list_storefront_products", {
       p_query: query,
       p_sort: "relevance",
@@ -51,8 +51,8 @@ async function fetchSuggestions(
       .select("id, name, slug")
       .eq("is_active", true)
       .ilike("name", pattern)
-      .order("name")
-      .limit(SUGGEST_CATEGORY_LIMIT),
+      .order("name"),
+    supabase.from("category_store_product_counts").select("category_id").eq("store_id", storeId).gt("product_count", 0),
   ]);
 
   // Degrade to whatever half succeeded: a suggestions dropdown must never
@@ -64,10 +64,14 @@ async function fetchSuggestions(
     console.error("[search-suggest] categories query failed:", categoriesRes.error.message);
   }
 
+  // Only categories with products in this shop: the shops never mix.
+  const stocked = new Set((stockedRes.data ?? []).map((row) => row.category_id as string));
   const items = ((productsRes.data as { items?: { id: string; title: string }[] } | null)?.items ?? []);
   return {
     products: items.map(({ id, title }) => ({ id, title })),
-    categories: (categoriesRes.data ?? []) as SearchSuggestResponse["categories"],
+    categories: ((categoriesRes.data ?? []) as SearchSuggestResponse["categories"])
+      .filter((category) => stocked.has(category.id))
+      .slice(0, SUGGEST_CATEGORY_LIMIT),
   };
 }
 

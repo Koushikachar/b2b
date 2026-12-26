@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/session";
+import { getShopStore } from "@/shops/shared/current-shop";
 import { getBuyerSavedProducts } from "@/lib/buyer/queries";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
@@ -25,6 +26,8 @@ export async function SavedTab({ page: requestedPage = 1 }: { page?: number } = 
     supabase,
     user.id,
     requestedPage,
+    24,
+    (await getShopStore()).id,
   );
 
   if (products.length === 0) {

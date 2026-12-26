@@ -19,12 +19,9 @@ export const SITE_URL = resolveSiteUrl(process.env.NEXT_PUBLIC_APP_URL, process.
 export const SITE_NAME = COMPANY.brand;
 // Customer support channels shown on Account → Contact Us. Configure per
 // deployment; a channel that is not set is simply not shown.
-// WhatsApp numbers (owner, 2026-11-28). Set here, not from env, so a stale
+// WhatsApp. Set here, not from env, so a stale
 // NEXT_PUBLIC_SUPPORT_WHATSAPP on a server can never show the old number.
-/** Support and everything else. */
-export const SUPPORT_WHATSAPP = "9187166233";
-/** Direct2Hub Core: product pages, the store section and orders. */
-export const ORDERS_WHATSAPP = "9187166230";
-export const SELECT_WHATSAPP = "9187166234";
+/** One number for every shop, order and question (owner, 2026-12-26). */
+export const WHATSAPP_NUMBER = "9187166233";
 export const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "";
 export const SUPPORT_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE ?? "";

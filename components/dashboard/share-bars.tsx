@@ -3,7 +3,7 @@
  * Bar widths are relative to the top entry so small shares stay visible;
  * the printed % is the true share of attributed sales.
  */
-export function ShareBars({ items }: { items: { label: string; sharePct: number }[] }) {
+export function ShareBars({ items, of = "sales" }: { items: { label: string; sharePct: number }[]; of?: string }) {
   const max = Math.max(...items.map((item) => item.sharePct), 0);
   return (
     <ol className="flex flex-col gap-3">
@@ -18,7 +18,7 @@ export function ShareBars({ items }: { items: { label: string; sharePct: number 
           </div>
           <div
             role="img"
-            aria-label={`${item.label}, ${item.sharePct} percent of sales`}
+            aria-label={`${item.label}, ${item.sharePct} percent of ${of}`}
             className="mt-1.5 h-1.5 overflow-hidden rounded-sm bg-muted"
           >
             <div

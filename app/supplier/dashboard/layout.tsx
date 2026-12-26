@@ -74,7 +74,7 @@ export default async function SupplierDashboardLayout({
           kybStatus="verified"
           isStaff={ctx?.role !== "owner"}
           access={access}
-          canArrange={fullStore}
+          canArrange={fullStore && activeStore?.slug !== "ecom-package"}
         />
       </Suspense>
       <SidebarInset className="@container/content">

@@ -109,8 +109,8 @@ async function CheckoutRecommendations({
   buyerId: string;
   cartProductIds: string[];
 }) {
-  const supabase = await createClient();
-  const pastIds = await getBuyAgainProductIds(supabase, buyerId, (await getShopStore()).id).catch(() => [] as string[]);
+  const [supabase, shop] = await Promise.all([createClient(), getShopStore()]);
+  const pastIds = await getBuyAgainProductIds(supabase, buyerId, shop.id).catch(() => [] as string[]);
   const ids = [...new Set([...cartProductIds, ...pastIds])];
   const { data } = ids.length
     ? await supabase.from("products").select("category_id").in("id", ids)
@@ -121,6 +121,7 @@ async function CheckoutRecommendations({
 
   return (
     <RecommendedProductsSection
+      storeId={shop.id}
       categoryIds={categoryIds}
       excludeIds={cartProductIds}
       limit={10}

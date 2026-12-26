@@ -1,20 +1,22 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { getImageProps } from "next/image"
 import Link from "next/link"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Cancel01Icon } from "@hugeicons/core-free-icons"
+import { firstTimeThisSession, usePopupTurn } from "@/components/storefront/use-popup-turn"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog"
 
 const SEEN_KEY = "d2h:new-seller-offer-seen"
-const DELAY_MS = 3000
+// After the "what do you sell" question, which has its turn first.
+const DELAY_MS = 6000
 
 export type PopupImage = { src: string; width: number; height: number }
 
 /**
- * Offer popup: opens 3s after landing, once per browser session. Phones get
+ * Offer popup: opens a few seconds after landing, once per browser session. Phones get
  * the portrait image, md and up the landscape one; either may be the same
  * image (Dashboard → Banners with only one uploaded). The image is sized to
  * fit the screen, so any shape works on any device. Shown to every visitor,
@@ -33,22 +35,11 @@ export function NewSellerOfferPopup({
 }) {
   const [open, setOpen] = useState(false)
 
-  useEffect(() => {
-    try {
-      if (sessionStorage.getItem(SEEN_KEY)) return
-    } catch {
-      // Storage blocked (private mode): still show it once for this page view.
-    }
-    const timer = setTimeout(() => {
-      // Don't steal focus from someone typing (e.g. in search); try next visit.
-      if (document.activeElement?.matches("input, textarea, [contenteditable]")) return
-      setOpen(true)
-      try {
-        sessionStorage.setItem(SEEN_KEY, "1")
-      } catch {}
-    }, DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [])
+  usePopupTurn(DELAY_MS, () => {
+    const first = firstTimeThisSession(SEEN_KEY)
+    setOpen(first)
+    return first
+  })
 
   const {
     props: { srcSet: desktopSet },

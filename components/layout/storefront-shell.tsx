@@ -15,6 +15,8 @@ import { StorefrontHeader } from "@/components/layout/storefront-header"
 import { StorefrontFooter } from "@/components/layout/storefront-footer"
 import { StorefrontBottomNav } from "@/components/layout/storefront-bottom-nav"
 import { MobileSearchBar } from "@/components/layout/mobile-search-bar"
+import { WhatsAppButton } from "@/components/storefront/whatsapp-button"
+import type { InterestChoice } from "@/components/storefront/interest-prompt"
 import { StoreTabs } from "@/shops/shared/store-tabs"
 import { StorefrontSession } from "@/components/storefront/storefront-session"
 import type { MegaMenuCategory } from "@/components/storefront/search-mega-menu"
@@ -32,6 +34,12 @@ const GuestSignupPrompt = dynamic(
   { ssr: false },
 )
 
+// Only for visitors who have not answered yet.
+const InterestPrompt = dynamic(
+  () => import("@/components/storefront/interest-prompt").then((mod) => mod.InterestPrompt),
+  { ssr: false },
+)
+
 type User = { id: string; email: string; user_type: string; isStaff?: boolean; businessType?: string | null; phone?: string | null; fullName?: string | null; metaName?: string } | null
 type NavCategory = { slug: string; name: string }
 
@@ -45,6 +53,7 @@ export function StorefrontShell({
   selectOpen = true,
   packageOpen = false,
   packagePreview = false,
+  interestOptions = [],
   children,
 }: {
   user: User
@@ -59,6 +68,8 @@ export function StorefrontShell({
   selectOpen?: boolean
   packageOpen?: boolean
   packagePreview?: boolean
+  /** Answers to offer in the "what do you sell" question; empty once answered. */
+  interestOptions?: InterestChoice[]
   children: ReactNode
 }) {
   // The header (cart count, logo, categories) comes from the shared layout,
@@ -92,6 +103,13 @@ export function StorefrontShell({
   const asking = bonusSettled && !askPhone && user?.user_type === "buyer" && !user.isStaff
   const askDetails = asking && !user?.fullName
   const askBusinessType = asking && !askDetails && !user?.businessType
+  const askInterest =
+    interestOptions.length > 0 && !previewing && SHOPS[searchShop].home === shopHome &&
+    !askPhone && !askDetails && !askBusinessType && (!user || bonusSettled)
+  // Once asked in this shop, the question stays until it is closed: saving the
+  // answer empties interestOptions while the thank-you is still open.
+  const [asked, setAsked] = useState<string | null>(null)
+  if (askInterest && asked !== searchShop) setAsked(searchShop)
 
   return (
     <div
@@ -129,6 +147,11 @@ export function StorefrontShell({
         </main>
       </SearchShopContext.Provider>
       <StorefrontFooter user={user} />
+      <WhatsAppButton shop={searchShop} />
+      {/* The options belong to the layout's shop: wait until the page is in that shop. */}
+      {askInterest || asked === searchShop ? (
+        <InterestPrompt key={searchShop} shop={searchShop} options={interestOptions} />
+      ) : null}
       {!hideBottomNav && (
         <StorefrontBottomNav user={user} cartCount={liveCartCount} shopHome={shopHome} />
       )}

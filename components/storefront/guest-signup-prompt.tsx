@@ -1,12 +1,13 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Wallet01Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { firstTimeThisSession, usePopupTurn } from "@/components/storefront/use-popup-turn"
 import { LOGIN_PATH } from "@/lib/auth/paths"
 
 const SEEN_KEY = "d2h:guest-signup-seen"
@@ -21,22 +22,11 @@ export function GuestSignupPrompt() {
   const pathname = usePathname() ?? "/"
   const [open, setOpen] = useState(false)
 
-  useEffect(() => {
-    try {
-      if (sessionStorage.getItem(SEEN_KEY)) return
-    } catch {
-      // Storage blocked (private mode): still show it once for this page view.
-    }
-    const timer = setTimeout(() => {
-      if (document.activeElement?.matches("input, textarea, [contenteditable]")) return
-      if (document.querySelector('[role="dialog"]')) return
-      setOpen(true)
-      try {
-        sessionStorage.setItem(SEEN_KEY, "1")
-      } catch {}
-    }, DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [])
+  usePopupTurn(DELAY_MS, () => {
+    const first = firstTimeThisSession(SEEN_KEY)
+    setOpen(first)
+    return first
+  })
 
   const loginHref = `${LOGIN_PATH}?next=${encodeURIComponent(pathname)}`
 

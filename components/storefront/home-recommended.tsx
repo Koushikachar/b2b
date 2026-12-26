@@ -1,16 +1,29 @@
 import { HugeiconsIcon } from "@hugeicons/react"
 import { AiSparklesIcon } from "@hugeicons/core-free-icons"
+import { shuffled } from "@/lib/shuffled"
 import { createClient } from "@/lib/supabase/server"
 import { getSessionUser } from "@/lib/auth/session"
 import { getBuyerInterestCategoryIds } from "@/lib/buyer/queries"
-import { getCachedRecommendedProducts } from "@/lib/storefront-cache"
+import { getCachedMegaMenuCategories, getCachedRecommendedProducts } from "@/lib/storefront-cache"
+import { getShopStore } from "@/shops/shared/current-shop"
+import { getInterestAnswer } from "@/shops/shared/interests"
 import { SectionHeader } from "@/components/storefront/section-header"
 import { ProductCarousel } from "@/components/storefront/product-carousel"
 import type { ProductCardData } from "@/components/storefront/product-card"
 
+const RANDOM_POOL = 40
+
+/** The category the visitor said they sell most, in the shop they are in. */
+async function answeredCategory() {
+  const shop = await getShopStore()
+  const answer = await getInterestAnswer(shop.slug)
+  if (!answer) return null
+  return (await getCachedMegaMenuCategories(shop.id)).find((category) => category.slug === answer) ?? null
+}
+
 /**
- * Personalized when the buyer has viewed/saved products; otherwise the newest
- * approved listings. Both paths are real catalogue data. Checkout passes its
+ * The category the visitor said they sell most, then what they viewed or saved;
+ * otherwise random products of this shop. Always real catalogue data. Checkout passes its
  * own `categoryIds` (cart + past orders) and excludes what is already in the cart.
  */
 export async function RecommendedProductsSection({
@@ -29,17 +42,21 @@ export async function RecommendedProductsSection({
   limit?: number
 }) {
   let categoryIds = givenCategoryIds
+  const answered = categoryIds ? null : await answeredCategory()
+  if (answered) categoryIds = [answered.id]
   if (!categoryIds) {
     const supabase = await createClient()
     const user = await getSessionUser(supabase)
-    categoryIds = user ? await getBuyerInterestCategoryIds(supabase, user.id) : []
+    categoryIds = user ? await getBuyerInterestCategoryIds(supabase, user.id, storeId ?? (await getShopStore()).id) : []
   }
   const exclude = new Set(excludeIds)
   // Fetch extra when excluding, so the row stays full after removing cart items.
   const usable = <T extends { id: string; is_out_of_stock?: boolean | null }>(list: T[]) =>
     // Never suggest something the buyer can't add to the cart.
     list.filter((product) => !exclude.has(product.id) && !product.is_out_of_stock)
-  let products = usable(await getCachedRecommendedProducts(categoryIds, storeId, limit + exclude.size))
+  let products = categoryIds.length > 0
+    ? usable(await getCachedRecommendedProducts(categoryIds, storeId, limit + exclude.size))
+    : shuffled(usable(await getCachedRecommendedProducts([], storeId, RANDOM_POOL)))
   // Small categories: top up with the newest products so the row stays full.
   if (products.length < limit && categoryIds.length > 0) {
     const have = new Set(products.map((product) => product.id))
@@ -64,6 +81,7 @@ export async function RecommendedProductsSection({
     pricing: product.pricing
       ? { customer_price: product.pricing.customer_price }
       : null,
+    pack_price: "pack_price" in product ? (product.pack_price as ProductCardData["pack_price"]) : null,
   }))
 
   return (
@@ -72,9 +90,11 @@ export async function RecommendedProductsSection({
         title={title}
         subtitle={
           subtitle ??
-          (categoryIds.length > 0
-            ? "Based on the categories you have viewed and saved"
-            : "Fresh listings from suppliers")
+          (answered
+            ? `More ${answered.name}, because you sell it most`
+            : categoryIds.length > 0
+              ? "Based on the categories you have viewed and saved"
+              : "A new pick every visit")
         }
         icon={
           <HugeiconsIcon

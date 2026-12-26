@@ -1,3 +1,6 @@
+import { Suspense } from "react"
+import { ShopInterestsCard } from "@/components/dashboard/shop-interests-card"
+import { isShopSlug } from "@/shops/shared/slugs"
 import { COMPANY_MARGINS, shopMargin } from "@/lib/pricing"
 import { requireDashboardArea } from "@/lib/auth/guard";
 import { getDashboardStore } from "@/lib/supplier/dashboard-store"
@@ -392,6 +395,12 @@ export default async function SupplierOverviewPage({
         </div>
         <DashboardRangeFilter range={range} />
       </div>
+
+      {activeStore && isShopSlug(activeStore.slug) ? (
+        <Suspense fallback={null}>
+          <ShopInterestsCard storeId={activeStore.id} shop={activeStore.slug} />
+        </Suspense>
+      ) : null}
 
       {metricsError || !metrics ? (
         <Alert variant="destructive">

@@ -1,16 +1,18 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/session";
-import { getCartCoupons, getCartCount, getCartSummary } from "@/lib/buyer/cart-actions";
-import { getOtherShops, getShopStore } from "@/shops/shared/current-shop";
+import { getCartCoupons, getCartSummary } from "@/lib/buyer/cart-actions";
+import { getShopStore } from "@/shops/shared/current-shop";
 import { formatRupees } from "@/lib/format";
 import { groupCartLinesBySupplier } from "@/lib/buyer/cart";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
+import { CartSuggestions } from "@/components/storefront/cart-suggestions";
 import { CartGroups } from "./cart-groups";
 
 export const metadata: Metadata = {
@@ -27,10 +29,9 @@ export default async function CartPage() {
     redirect("/auth/login?next=/cart&reason=purchase");
   }
 
-  // This shop's cart; the other shops keep their own.
+  // Only this shop: the other shops' carts are never mentioned here (owner).
   const shop = await getShopStore();
-  const others = await getOtherShops(shop.id);
-  const [summary, savedCoupons, otherCounts] = await Promise.all([
+  const [summary, savedCoupons] = await Promise.all([
     getCartSummary(supabase, user.id, shop),
     // Table may not exist until the cart_coupons migration is applied; a
     // missing table degrades to no saved codes rather than a broken cart.
@@ -38,7 +39,6 @@ export default async function CartPage() {
       console.error("Cart coupons lookup failed:", error);
       return {} as Record<string, string>;
     }),
-    Promise.all(others.map((other) => getCartCount(supabase, user.id, other.id))),
   ]);
   const groups = groupCartLinesBySupplier(summary.lines);
 
@@ -56,15 +56,6 @@ export default async function CartPage() {
           {shop.name} orders need at least {formatRupees(shop.minOrderValue)}.
         </p>
       ) : null}
-      {others.map((other, i) => otherCounts[i] > 0 ? (
-        <p key={other.id} className="mt-3 rounded-md border border-border bg-muted/50 px-3 py-2 text-sm">
-          You also have {otherCounts[i]} item{otherCounts[i] === 1 ? "" : "s"} in your {other.name} cart.{" "}
-          <Link href={other.homeHref} className="font-semibold text-primary hover:underline">
-            Go to {other.name}
-          </Link>{" "}
-          to see {otherCounts[i] === 1 ? "it" : "them"}; each shop is ordered separately.
-        </p>
-      ) : null)}
 
       {summary.lines.length === 0 ? (
         <Card className="mt-4 rounded-lg p-6">
@@ -90,6 +81,10 @@ export default async function CartPage() {
           packs={shop.slug === "ecom-package"}
         />
       )}
+
+      <Suspense fallback={null}>
+        <CartSuggestions shop={shop} inCart={summary.lines.map((line) => line.productId)} />
+      </Suspense>
     </div>
   );
 }

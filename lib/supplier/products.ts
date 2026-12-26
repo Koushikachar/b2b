@@ -168,8 +168,9 @@ export const priceSlabSchema = z.object({
 const emptyToNull = (value: unknown) =>
   value === undefined || (typeof value === "string" && value.trim() === "") ? null : value;
 
-const SKU_RE = /^[A-Z0-9-_]{3,30}$/i;
-const SKU_MESSAGE = "SKU: 3-30 chars, letters/numbers/-/_ .";
+// Same limits in the database: replace_product_variants and validate_product_for_approval.
+const SKU_RE = /^[A-Z0-9-_]{3,50}$/i;
+const SKU_MESSAGE = "SKU: 3-50 chars, letters/numbers/-/_ .";
 
 /** Optional SKU: blank means "generate one for me". */
 const optionalSku = z

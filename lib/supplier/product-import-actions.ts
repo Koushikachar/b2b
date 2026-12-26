@@ -15,6 +15,8 @@ import { fetchRemoteImage } from "@/lib/supplier/fetch-remote-image";
 import {
   IMPORT_CHUNK_SIZE,
   IMPORT_COLUMNS,
+  filledFields,
+  isAutomaticSku,
   validateImportUnit,
   type ImportRow,
   type ImportUnit,
@@ -130,14 +132,14 @@ export async function importProductsChunk(
 
   // Pass 1 (no database): validate every product in the chunk.
   type Prepared =
-    | { lines: number[]; checked: Extract<ReturnType<typeof validateImportUnit>, { ok: true }> }
+    | { lines: number[]; rows: ImportRow[]; checked: Extract<ReturnType<typeof validateImportUnit>, { ok: true }> }
     | { lines: number[]; error: string };
   const prepared: Prepared[] = units.map((raw) => {
     const rows = Array.isArray(raw?.rows) ? raw.rows.slice(0, MAX_VARIANTS).map(cleanRow) : [];
     const lines = Array.isArray(raw?.lines) ? raw.lines.slice(0, rows.length).map(Number) : [];
     if (rows.length === 0 || lines.length !== rows.length) return { lines, error: "Malformed product." };
     const checked = validateImportUnit({ lines, rows }, categories);
-    return checked.ok ? { lines, checked } : { lines, error: `Row ${checked.line}: ${checked.message}` };
+    return checked.ok ? { lines, rows, checked } : { lines, error: `Row ${checked.line}: ${checked.message}` };
   });
 
   // One query for every SKU in the chunk (was one query per product).
@@ -155,6 +157,33 @@ export async function importProductsChunk(
     for (const row of data ?? []) {
       existingBySku.set(String(row.seller_sku).toUpperCase(), { id: row.id as string, status: row.status as string });
     }
+  }
+
+  // The same sheet imported again, now with SKUs: products saved the first time
+  // got an automatic SKU, so they are found by title in this shop instead.
+  const existingByTitle = new Map<string, { id: string; status: string; seller_sku: string }[]>();
+  if (store) {
+    const titles = new Set(
+      prepared.flatMap((p) => {
+        if (!("checked" in p)) return [];
+        const { seller_sku, title } = p.checked.values;
+        return seller_sku && existingBySku.has(seller_sku.toUpperCase()) ? [] : [title.trim()];
+      }),
+    );
+    const found = await Promise.all(
+      [...titles].map(async (title) => {
+        const { data, error } = await supabase
+          .from("products")
+          .select("id, status, seller_sku")
+          .eq("supplier_id", supplierId)
+          .eq("store_id", store.id)
+          .eq("title", title);
+        return { title, data: (data ?? []) as { id: string; status: string; seller_sku: string }[], error };
+      }),
+    );
+    // Guessing "not found" would create duplicates.
+    if (found.some((f) => f.error)) return { error: "Could not check existing products. Try again." };
+    for (const { title, data } of found) existingByTitle.set(title, data.filter((row) => isAutomaticSku(row.seller_sku)));
   }
 
   // Pass 2: save.
@@ -197,22 +226,39 @@ export async function importProductsChunk(
     };
 
     try {
-      const existing = sku ? existingBySku.get(sku) : undefined;
+      const bySku = sku ? existingBySku.get(sku) : undefined;
+      const sameTitle = bySku ? [] : (existingByTitle.get(v.title.trim()) ?? []);
+      if (sameTitle.length > 1) {
+        results.push({ lines, status: "failed", sku: sku ?? undefined, message: `${sameTitle.length} products have this title and no SKU of their own. Add the SKU to the right one under All products.` });
+        continue;
+      }
+      const existing = bySku ?? sameTitle[0];
+      // One product takes one row; a second row with this title is another product.
+      if (sameTitle.length === 1) existingByTitle.delete(v.title.trim());
 
-      if (existing && mode === "create") {
+      if (bySku && mode === "create") {
         results.push({ lines, status: "failed", sku: sku ?? undefined, message: `SKU ${sku} already exists (choose "Update it" to update it).` });
         continue;
       }
       if (existing?.status === "pending") {
-        results.push({ lines, status: "failed", sku: sku ?? undefined, message: `SKU ${sku} is under review and can't be changed right now.` });
+        results.push({ lines, status: "failed", sku: sku ?? undefined, message: `${sku ? `SKU ${sku}` : "This product"} is under review and can't be changed right now.` });
         continue;
       }
 
       let productId: string;
-      const finalSku = sku ?? generateSku();
+      const finalSku = sku ?? sameTitle[0]?.seller_sku ?? generateSku();
       if (existing) {
-        const { error } = await supabase.from("products").update(fields).eq("id", existing.id).eq("supplier_id", supplierId);
+        const { error } = await supabase
+          .from("products")
+          .update({ ...filledFields(fields, item.rows), seller_sku: finalSku })
+          .eq("id", existing.id)
+          .eq("supplier_id", supplierId);
+        if (error?.code === "23505") {
+          results.push({ lines, status: "failed", sku: finalSku, message: `SKU ${finalSku} is already used.` });
+          continue;
+        }
         if (error) throw error;
+        existingBySku.set(finalSku.toUpperCase(), { id: existing.id, status: existing.status });
         productId = existing.id as string;
       } else {
         const { data: created, error } = await supabase

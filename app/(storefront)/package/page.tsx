@@ -12,7 +12,11 @@ import { Button } from "@/components/ui/button"
 import { localPackagePreview, previewProducts } from "@/shops/package/local-preview"
 import { ProductCard, type ProductCardData } from "@/components/storefront/product-card"
 import { attachListingExtras } from "@/lib/storefront"
-import { getCachedHomeProducts } from "@/lib/storefront-cache"
+import { getCachedCataloguePage, getCachedHomeProducts } from "@/lib/storefront-cache"
+import { shuffled } from "@/lib/shuffled"
+import { ProductCarousel } from "@/components/storefront/product-carousel"
+import { SectionHeader } from "@/components/storefront/section-header"
+import { getInterestAnswer, getInterestOptions } from "@/shops/shared/interests"
 import { createClient } from "@/lib/supabase/server"
 import { canSeeShopSlug, getShopStoreBySlug } from "@/shops/shared/current-shop"
 import { countCatalogueFilters, parseCatalogueFilters, type CatalogueSearchParams } from "@/lib/catalogue"
@@ -95,6 +99,9 @@ export default async function PackagePage({ searchParams }: {
               </Button>
             </div>
           </section>
+          <Suspense fallback={null}>
+            <PackageRecommended storeId={store.id} />
+          </Suspense>
           <PackageTiles title="Shop by industry" tiles={industries} />
           <div id="supplies" className="mt-8 scroll-mt-24 bg-card">
             <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-8"><CatalogueSkeleton /></div>}>
@@ -114,6 +121,22 @@ export default async function PackagePage({ searchParams }: {
       </div>
       )}
     </div>
+  )
+}
+
+/** The packaging the visitor said they use most; otherwise a random mix. */
+async function PackageRecommended({ storeId }: { storeId: string }) {
+  const [answer, options] = await Promise.all([getInterestAnswer("ecom-package"), getInterestOptions("ecom-package")])
+  const chosen = options.find((option) => option.value === answer)
+  const { items } = await getCachedCataloguePage(parseCatalogueFilters(chosen ? { q: chosen.value } : {}), storeId)
+  const inStock = items.filter((item) => !item.is_out_of_stock)
+  const products = (chosen ? inStock : shuffled(inStock)).slice(0, 8)
+  if (products.length === 0) return null
+  return (
+    <section aria-label="Recommended for you" className="mx-auto w-full max-w-7xl px-4 pt-8 md:pt-12">
+      <SectionHeader title="Recommended for you" subtitle={chosen ? `More ${chosen.label.toLowerCase()}, because you use them most` : "A new pick every visit"} actionLabel="View all" actionHref={chosen?.href ?? "/products"} />
+      <ProductCarousel label="Recommended for you" products={products as unknown as ProductCardData[]} />
+    </section>
   )
 }
 

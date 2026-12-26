@@ -13,7 +13,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms & Conditions"
-      updated="23 November 2026"
+      updated="26 December 2026"
       intro={
         <>
           <p>
@@ -36,7 +36,7 @@ export default function TermsPage() {
                 Direct2Hub provides products and ecommerce-related services to resellers,
                 dropshippers, retailers, marketplace sellers, and businesses.
               </p>
-              <p>Our platform includes four dedicated stores: Core, Select, Package, and Dropship.</p>
+              <p>Our platform has separate stores: Core, Select and Package. Each has its own products, cart, minimum order and order numbers. Dropship is coming soon.</p>
               <p>
                 Products may be supplied, invoiced, or fulfilled by Direct2Hub or participating
                 suppliers.
@@ -61,10 +61,9 @@ export default function TermsPage() {
           title: "Product Colours and Variations",
           body: (
             <>
-              <p>No colour choice is available for products listed on Direct2Hub.</p>
+              <p>You can choose a colour, size or pack only where the product page offers that choice.</p>
               <p>
-                Products may be supplied in available colours, and customers cannot request
-                specific colours unless Direct2Hub expressly offers such an option.
+                Where no choice is offered, products are supplied in the colours available, and a specific colour cannot be requested.
               </p>
               <p>
                 Product colours shown in images or videos are for reference and may differ from the
@@ -105,7 +104,7 @@ export default function TermsPage() {
                 Direct2Hub does not offer products represented as branded or officially authorized
                 merchandise.
               </p>
-              <p>Our product catalogue consists of generic or non-branded products.</p>
+              <p>Our product catalogue consists of generic or non-branded products. Courier bags and tapes printed with a marketplace name are packing material for sellers on that marketplace; they do not mean that the marketplace sponsors or endorses Direct2Hub.</p>
               <p>
                 Customers should not assume that any product is manufactured, sponsored, endorsed,
                 or warranted by a particular brand.
@@ -138,8 +137,7 @@ export default function TermsPage() {
             <>
               <p>Customers pay the applicable product price through Direct2Hub.</p>
               <p>
-                Shipping charges are additional and are handled under the applicable shipping
-                arrangement.
+                In Core and Select, shipping charges are additional and are handled under the applicable shipping arrangement. In Package, prices on product pages include GST and delivery within India is free.
               </p>
               <p>
                 Product prices may change due to supplier pricing, product availability, and other
@@ -167,6 +165,19 @@ export default function TermsPage() {
                 Where an order cannot be fulfilled, the applicable refund or other remedy will be
                 provided in accordance with the transaction and law.
               </p>
+            </>
+          ),
+        },
+        {
+          title: "Package Store Orders",
+          body: (
+            <>
+              <p>Packaging is sold by the pack. The pack size and the price with GST are shown before you add it to the cart. There is no minimum order value.</p>
+              <p>Orders placed before 2 PM are normally dispatched the same day and usually arrive in 3 to 10 business days, depending on the location.</p>
+              <p>Boxes with your logo and boxes in your own size are made after you approve the design, so they take longer and cannot be cancelled once production has started.</p>
+              <p>You confirm that you have the right to use any logo or design you send us for printing.</p>
+              <p>Sizes are length x width x height, and small differences are normal in corrugated board. Order a sample first if the fit is important.</p>
+              <p>Report transit damage with photos within 48 hours of delivery for a replacement or refund on eligible orders.</p>
             </>
           ),
         },
@@ -203,8 +214,7 @@ export default function TermsPage() {
                 services.
               </p>
               <p>
-                Customers pay the product price through Direct2Hub, while shipping charges apply
-                separately.
+                For Core and Select orders, customers pay the product price through Direct2Hub, while shipping charges apply separately. This section does not apply to Package orders, which are delivered free by our packaging partner.
               </p>
               <p>
                 The stated shipping rate is ₹60 under {COMPANY.shippingPartner}&apos;s

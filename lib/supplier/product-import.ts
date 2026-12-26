@@ -333,6 +333,38 @@ export function groupIntoUnits(rows: { line: number; row: ImportRow }[]): Import
   return units;
 }
 
+/** Product column → the sheet column it comes from (title, category, description and price are always filled). */
+const SHEET_COLUMN: Record<string, ImportColumn> = {
+  hsn_code: "hsn_code",
+  gst_rate: "gst_rate",
+  carton_units: "carton_units",
+  carton_dimensions: "carton_dimensions",
+  carton_weight_kg: "carton_weight_kg",
+  unit: "unit",
+  stock_qty: "stock",
+  mrp: "mrp",
+  negotiable: "negotiable",
+  is_winning: "winning_product",
+  is_hot_selling: "hot_selling",
+  packaging_details: "packaging_details",
+  warranty_return: "warranty_return",
+  youtube_url: "youtube_url",
+  youtube_id: "youtube_url",
+};
+
+/** For a product that exists already: only what the sheet fills in, so an empty cell never deletes a detail. */
+export function filledFields<T extends object>(fields: T, rows: ImportRow[]): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(fields).filter(([field]) => {
+      const column = SHEET_COLUMN[field];
+      return !column || rows.some((row) => row[column]?.trim());
+    }),
+  ) as Partial<T>;
+}
+
+/** A SKU made by generateSku for a product imported or added without one. */
+export const isAutomaticSku = (sku: string) => /^D2H-[0-9A-F]{10}$/.test(sku);
+
 /** One product (row or variant group) → the values the Add-product form would submit, or the first problem. */
 export function validateImportUnit(unit: ImportUnit, categories: Category[]): ValidatedUnit {
   const first = unit.rows[0];
@@ -455,7 +487,7 @@ export function skuFromImageName(fileName: string): string | null {
   const base = fileName.replace(/^.*[\\/]/, "").replace(/\.(jpe?g|png|webp)$/i, "");
   if (base === fileName.replace(/^.*[\\/]/, "")) return null; // not an image extension
   const sku = base.replace(/[_-]\d{1,2}$/, "").trim().toUpperCase();
-  return /^[A-Z0-9-_]{3,30}$/.test(sku) ? sku : null;
+  return /^[A-Z0-9-_]{3,50}$/.test(sku) ? sku : null;
 }
 
 /** Image files → { SKU → files in name order }; unmatched names listed separately. */

@@ -82,13 +82,6 @@ export const canSeeShop = cache(async (storeId: string): Promise<boolean> => {
   return data === true;
 });
 
-/** The other shops this person can see (their carts are kept apart). */
-export async function getOtherShops(storeId: string): Promise<ShopStore[]> {
-  const others = (await getShopStores()).filter((s) => s.id !== storeId);
-  const visible = await Promise.all(others.map((s) => canSeeShop(s.id)));
-  return others.filter((_, i) => visible[i]);
-}
-
 /** canSeeShop by slug; false when the shop does not exist (or the store list is unavailable). */
 export async function canSeeShopSlug(slug: ShopSlug): Promise<boolean> {
   const store = (await getShopStores()).find((s) => s.slug === slug);

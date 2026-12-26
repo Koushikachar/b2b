@@ -37,16 +37,18 @@ export async function getBuyerSavedProducts(
   buyerId: string,
   page = 1,
   perPage = 24,
+  /** Only this shop's products: the shops never mix. */
+  storeId?: string | null,
 ) {
   const from = (page - 1) * perPage;
   const to = from + perPage - 1;
 
-  const { data, count } = await supabase
+  let query = supabase
     .from("saved_products")
     .select(
       `
         id, product_id, created_at,
-        product:product_id(
+        product:product_id!inner(store_id,
           id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, negotiable, supplier_id,
           images:product_images(path, sort),
           supplier:supplier_id(id, business_name, city, state, logo_path)
@@ -54,9 +56,9 @@ export async function getBuyerSavedProducts(
       `,
       { count: "exact" },
     )
-    .eq("buyer_id", buyerId)
-    .order("created_at", { ascending: false })
-    .range(from, to);
+    .eq("buyer_id", buyerId);
+  if (storeId) query = query.eq("product.store_id", storeId);
+  const { data, count } = await query.order("created_at", { ascending: false }).range(from, to);
 
   const rows = (data ?? []) as unknown as SavedProductRecord[];
   const productIds = rows
@@ -99,19 +101,23 @@ export async function getBuyerSavedProducts(
 export async function getBuyerInterestCategoryIds(
   supabase: SupabaseClient,
   buyerId: string,
+  /** History of this shop only: what someone views in one shop says nothing in another. */
+  storeId: string,
   limit = 3,
 ): Promise<string[]> {
   const [recent, saved] = await Promise.all([
     supabase
       .from("recently_viewed")
-      .select("last_viewed_at, product:product_id(category_id)")
+      .select("last_viewed_at, product:product_id!inner(category_id, store_id)")
       .eq("buyer_id", buyerId)
+      .eq("product.store_id", storeId)
       .order("last_viewed_at", { ascending: false })
       .limit(12),
     supabase
       .from("saved_products")
-      .select("created_at, product:product_id(category_id)")
+      .select("created_at, product:product_id!inner(category_id, store_id)")
       .eq("buyer_id", buyerId)
+      .eq("product.store_id", storeId)
       .order("created_at", { ascending: false })
       .limit(12),
   ]);

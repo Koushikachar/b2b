@@ -440,11 +440,10 @@ export function ProductImport({ categories }: { categories: Category[] }) {
               </NativeSelect>
             </Field>
           </div>
-          {mode === "upsert" ? (
-            <FieldDescription>
-              Updating replaces the product&apos;s details; its images and variants only if the file has them.
-            </FieldDescription>
-          ) : null}
+          <FieldDescription>
+            Imported a sheet without SKUs before? Import it again with SKUs: products with the same title get
+            their SKU and the new details, not a copy. Empty cells never delete what a product already has.
+          </FieldDescription>
 
           {fileError ? (
             <Alert variant="destructive">
