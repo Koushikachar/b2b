@@ -2,7 +2,7 @@
 
 import Image from "next/image"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { Factory01Icon, Invoice01Icon, TruckDeliveryIcon } from "@hugeicons/core-free-icons"
+import { Invoice01Icon, TruckDeliveryIcon } from "@hugeicons/core-free-icons"
 import type { GalleryImage } from "@/components/storefront/product-gallery"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { packRupees, packText, piecePrice, priceWithGst, sortPackGroups } from "@/shops/package/sizes-and-prices"
@@ -16,7 +16,6 @@ const MAX_BUTTONS = 24
 const PROMISES = [
   { icon: Invoice01Icon, label: "GST included" },
   { icon: TruckDeliveryIcon, label: "Free delivery" },
-  { icon: Factory01Icon, label: "Factory direct" },
 ]
 
 /**

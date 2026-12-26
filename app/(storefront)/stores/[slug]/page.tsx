@@ -27,7 +27,7 @@ import { canSeeShop } from "@/shops/shared/current-shop"
 import { getCachedHomeCategories, getCachedProducts, getCachedStoreId } from "@/lib/storefront-cache"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import { formatRupees } from "@/lib/format"
-import { ORDERS_WHATSAPP, SELECT_WHATSAPP } from "@/lib/site"
+import { WHATSAPP_NUMBER } from "@/lib/site"
 import { whatsappContactLink } from "@/lib/orders/whatsapp-link"
 import { Breadcrumbs } from "@/components/layout/breadcrumbs"
 import { ProductCard, type ProductCardData } from "@/components/storefront/product-card"
@@ -94,7 +94,7 @@ export default async function StoreProgrammePage({ params }: Props) {
   const catalogue = await getCachedProducts({ perPage: 1, sort: "newest", storeId })
   const isSelect = store.slug === "d2h-select"
   const whatsapp = whatsappContactLink(
-    isSelect ? SELECT_WHATSAPP : ORDERS_WHATSAPP,
+    WHATSAPP_NUMBER,
     `Hi, I have a question about ${store.name}.`,
   )
 

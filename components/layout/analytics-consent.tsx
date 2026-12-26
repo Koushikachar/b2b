@@ -96,10 +96,11 @@ export function AnalyticsConsent() {
 
       {consent === null ? (
         <div
-          role="dialog"
+          role="region"
           aria-live="polite"
           aria-label="Cookie consent"
-          className="fixed inset-x-3 bottom-[calc(var(--bottom-nav-offset,0px)+0.75rem)] z-[60] mx-auto max-w-xl rounded-xl border border-border bg-card p-4 shadow-lg lg:bottom-4"
+          // Steps aside while a popup is open: on phones it would cover the popup's buttons.
+          className="[body:has([role=dialog])_&]:hidden fixed inset-x-3 bottom-[calc(var(--bottom-nav-offset,0px)+0.75rem)] z-[60] mx-auto max-w-xl rounded-xl border border-border bg-card p-4 shadow-lg lg:bottom-4"
         >
           <p className="text-sm text-foreground">
             We use cookies to keep you signed in and, with your permission, to understand how the

@@ -348,15 +348,13 @@ export async function getRecommendedProducts(
     ),
   ]);
 
-  return products.map((p) => ({
+  // Adds MRP, stock and badges, and Package's price with GST.
+  return attachListingExtras(supabase, products.map((p) => ({
     ...p,
-    mrp: p.mrp == null ? null : Number(p.mrp),
-    is_out_of_stock: p.is_out_of_stock === true,
-    is_winning: p.is_winning === true,
-    is_hot_selling: p.is_hot_selling === true,
+    id: p.id as string,
     supplier: supplierMap.get(p.supplier_id as string) ?? null,
     pricing: priceMap.get(p.id as string) ?? null,
-  }));
+  })));
 }
 
 // ---------------------------------------------------------------------------

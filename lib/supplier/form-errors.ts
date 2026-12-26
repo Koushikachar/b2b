@@ -4,7 +4,7 @@ interface FieldRule {
 }
 
 const FIELD_RULES: FieldRule[] = [
-  { match: "sku: 3-30 chars", field: "seller_sku" },
+  { match: "sku: 3-50 chars", field: "seller_sku" },
   { match: "already use this sku", field: "seller_sku" },
   { match: "already used by another of your products", field: "seller_sku" },
   { match: "at least 3 images are required", field: "images" },

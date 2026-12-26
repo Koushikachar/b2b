@@ -54,7 +54,19 @@ overrides:
   # @typescript-eslint/typescript-estree call minimatch(...) by name (kept in
   # minimatch 11). Covered by tests/product-import-xlsx.test.ts and `pnpm lint`.
   uuid@<11.1.1: ^11.1.1
-  minimatch@>=10.0.0 <11.0.1: ^11.0.1
+  minimatch@>=10.0.0 <11.0.10: ^11.0.10
+  # Checked 2026-12-26 (5 high, 10 moderate, 3 low). In the site itself:
+  # recharts > es-toolkit, sanitize-html > htmlparser2 > domutils, sharp > semver.
+  es-toolkit@<1.53.1: ^1.53.1
+  domutils@>=4.0.0 <4.1.0: ^4.1.0
+  semver@>=7.0.0 <7.8.6: ^7.8.6
+  semver@>=6.0.0 <6.3.2: ^6.3.2
+  # Developer tools only (Storybook, shadcn, types).
+  probe-image-size@<7.5.0: ^7.5.0
+  postcss-selector-parser@>=7.0.0 <7.1.8: ^7.1.8
+  "@types/sanitize-html>htmlparser2": ^12.0.0
+  renderkid>htmlparser2: ^12.0.0
+  renderkid>css-select: ^7.0.0
 
 # Accepted advisories, each explained in SECURITY.md ("Accepted dependency advisories").
 auditConfig:

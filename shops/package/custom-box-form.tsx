@@ -154,7 +154,7 @@ export function CustomBoxForm() {
           </p>
         </div>
         <div className="rounded-2xl border border-brand-200 bg-card p-5">
-          <h2 className="text-lg font-bold tracking-tight">Made to order in the factory</h2>
+          <h2 className="text-lg font-bold tracking-tight">Made to order for you</h2>
           <ul className="mt-3 flex flex-col gap-2 text-[15px]">
             {["Made to your exact size", "3-ply or 5-ply corrugated board", "Brown or white, plain or printed", "Prices include GST"].map((text) => (
               <li key={text} className="flex items-center gap-2">

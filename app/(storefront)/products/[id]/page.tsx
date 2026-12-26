@@ -1,3 +1,4 @@
+import { EnterProductShop } from "./enter-product-shop"
 import { getStoreProgramme } from "@/shops/shared/profiles"
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
@@ -131,6 +132,7 @@ export default async function ProductPage({
       >
         <ProductDetail product={product as never} />
       </Suspense>
+      {product.store_slug ? <EnterProductShop shop={product.store_slug} /> : null}
       {isPackage ? null : (
       <Suspense fallback={null}>
         <DeliveryVideosSection

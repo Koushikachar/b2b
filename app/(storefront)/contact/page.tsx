@@ -3,7 +3,7 @@ import Link from "next/link"
 import { CompanyDetails, LegalList, LegalPage } from "@/components/storefront/legal-page"
 import { COMPANY } from "@/lib/company"
 import { d2hWhatsappLink } from "@/lib/orders/whatsapp-link"
-import { SUPPORT_WHATSAPP } from "@/lib/site"
+import { WHATSAPP_NUMBER } from "@/lib/site"
 
 export const metadata: Metadata = {
   title: { absolute: "Contact Direct2Hub – Sourcing, Orders & Delivery Help" },
@@ -55,7 +55,7 @@ export default function ContactPage() {
                   rel="noopener noreferrer"
                   className={linkClass}
                 >
-                  +91 {SUPPORT_WHATSAPP}
+                  +91 {WHATSAPP_NUMBER}
                 </a>
               </p>
             </>

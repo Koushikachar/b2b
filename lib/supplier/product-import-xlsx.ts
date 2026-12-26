@@ -177,12 +177,12 @@ export async function buildProductImportWorkbook(
   validations(sheet).add(`${COLUMN.seller_sku}2:${COLUMN.seller_sku}${LAST_ROW}`, {
     type: "custom",
     formulae: [
-      `OR($${COLUMN.seller_sku}2="",AND(LEN($${COLUMN.seller_sku}2)>=3,LEN($${COLUMN.seller_sku}2)<=30))`,
+      `OR($${COLUMN.seller_sku}2="",AND(LEN($${COLUMN.seller_sku}2)>=3,LEN($${COLUMN.seller_sku}2)<=50))`,
     ],
     allowBlank: true,
     showErrorMessage: true,
     errorTitle: "Seller SKU",
-    error: "Use 3 to 30 characters, or leave blank to generate one.",
+    error: "Use 3 to 50 characters, or leave blank to generate one.",
   });
   validations(sheet).add(`${COLUMN.hsn_code}2:${COLUMN.hsn_code}${LAST_ROW}`, {
     type: "custom",

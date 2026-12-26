@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 import Image from "next/image"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { ArrowDown01Icon, ArrowUpRight01Icon, Factory01Icon, Invoice01Icon, ShieldCheckIcon, TruckDeliveryIcon, WhatsappIcon } from "@hugeicons/core-free-icons"
+import { ArrowDown01Icon, ArrowUpRight01Icon, DeliveryBox01Icon, Invoice01Icon, ShieldCheckIcon, TruckDeliveryIcon, WhatsappIcon } from "@hugeicons/core-free-icons"
 import { ProductBackButton } from "@/components/storefront/product-back-button"
 import type { GalleryImage } from "@/components/storefront/product-gallery"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -16,7 +16,7 @@ import { VariantGallery, VariantSelectionProvider, type SelectableVariant } from
 
 // The packaging partner delivers these orders, so dispatch and delivery times are the partner's.
 const SERVICES = [
-  { icon: Factory01Icon, title: "Direct from factory", text: "Made and packed at the factory" },
+  { icon: DeliveryBox01Icon, title: "Free delivery", text: "Anywhere in India" },
   { icon: TruckDeliveryIcon, title: "Same day dispatch", text: "Orders before 2 PM ship today" },
   { icon: ShieldCheckIcon, title: "Damage protection", text: "Tell us within 48 hours" },
   { icon: Invoice01Icon, title: "GST invoice", text: "With every order" },

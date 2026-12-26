@@ -42,20 +42,20 @@ const text = (href: string) => new URL(href).searchParams.get("text");
 describe("d2hWhatsappLink", () => {
   it("support questions go to support, product pages to Direct2Hub Core", () => {
     expect(d2hWhatsappLink({}).startsWith("https://wa.me/919187166233?")).toBe(true);
-    expect(d2hWhatsappLink({ productTitle: "Car Seat Belt Cover" }).startsWith("https://wa.me/919187166230?")).toBe(true);
+    expect(d2hWhatsappLink({ productTitle: "Car Seat Belt Cover" }).startsWith("https://wa.me/919187166233?")).toBe(true);
   });
 
   it("routes Select product questions to the Select team", () => {
     const href = d2hWhatsappLink({ productTitle: "Soap box", storeSlug: "d2h-select" });
-    expect(new URL(href).pathname).toBe("/919187166234");
+    expect(new URL(href).pathname).toBe("/919187166233");
     expect(text(href)).toBe("Hi Direct2Hub Select, I'm interested in Soap box.");
     const core = d2hWhatsappLink({ productTitle: "Soap box", storeSlug: "d2h-core" });
-    expect(new URL(core).pathname).toBe("/919187166230");
+    expect(new URL(core).pathname).toBe("/919187166233");
     expect(text(core)).toContain("Direct2Hub Core");
   });
 
   it("anything about an order goes to the orders number", () => {
-    expect(d2hWhatsappLink({ orderReference: "D2H-100118" }).startsWith("https://wa.me/919187166230?")).toBe(true);
+    expect(d2hWhatsappLink({ orderReference: "D2H-100118" }).startsWith("https://wa.me/919187166233?")).toBe(true);
   });
 
   it("names the order once the buyer has placed it", () => {

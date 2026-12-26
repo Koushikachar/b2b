@@ -12,7 +12,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="14 November 2026"
+      updated="26 December 2026"
       intro={
         <p>
           This policy explains what information Direct2Hub collects when you buy or sell on the
@@ -29,6 +29,8 @@ export default function PrivacyPage() {
               <li>Business details: GSTIN, business name and address, and supplier verification documents.</li>
               <li>Delivery addresses you save, and your orders, quotations, payments and wallet activity.</li>
               <li>Usage information: pages and products viewed, searches and items added to cart.</li>
+                <li>Your answer to &ldquo;Which products do you sell most?&rdquo;, if you choose to give one, for each shop you use.</li>
+                <li>Logos, designs and box sizes you send us for custom packaging.</li>
               <li>Photos you upload for search-by-image, used only to find similar products.</li>
             </ul>
           ),
@@ -41,7 +43,8 @@ export default function PrivacyPage() {
               <li>To send order updates by email and WhatsApp.</li>
               <li>To issue GST invoices and meet legal and tax obligations.</li>
               <li>To prevent fraud and abuse and keep the marketplace secure.</li>
-              <li>To improve search, recommendations and the site, using aggregated data.</li>
+              <li>To recommend products that fit what you sell, and to decide what to stock.</li>
+                <li>To improve search and the site, using aggregated data.</li>
             </ul>
           ),
         },
@@ -50,7 +53,7 @@ export default function PrivacyPage() {
           body: (
             <p>
               We share order details with the supplier fulfilling your order and with delivery
-              partners, and use trusted providers for hosting, database, email and messaging. We do
+              partners, including our packaging partner for Package orders, and use trusted providers for hosting, database, email and messaging. If you message us on WhatsApp, WhatsApp&apos;s own privacy policy applies to that chat. We do
               not sell your personal information.
             </p>
           ),
@@ -59,7 +62,7 @@ export default function PrivacyPage() {
           title: "Cookies",
           body: (
             <p>
-              We use essential cookies to keep you signed in and your cart working. Analytics
+              We use essential cookies to keep you signed in, your cart working, and to remember which shop you are in and your answer to the question above. Analytics
               (Google Analytics and PostHog, which shows how pages are used) loads only if you accept
               it in the cookie banner; you can change this by clearing the site&apos;s data in your
               browser. When something breaks we send an error report to Sentry, without your name,
