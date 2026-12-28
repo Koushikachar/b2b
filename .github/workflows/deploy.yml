@@ -61,6 +61,12 @@ jobs:
             sed -i '/^NEXT_DEPLOYMENT_ID=/d' .env
             printf '\nNEXT_DEPLOYMENT_ID=%s\n' "$(git rev-parse --short HEAD)" >> .env
             pnpm run build
+            # Converted copies in the old AVIF format are never used again, but
+            # the app would read each one at start (next.config.ts, images).
+            if [ -d .next/cache/images ]; then
+              find .next/cache/images -type f -name '*.avif' -delete
+              find .next/cache/images -mindepth 1 -type d -empty -delete
+            fi
             pm2 restart app
 
             # Photo search (CLIP) service on the same server, local only: the app

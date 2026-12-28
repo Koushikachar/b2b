@@ -62,6 +62,10 @@ const nextConfig: NextConfig = {
     // Converted photos are kept 31 days (default 4 hours). Every upload gets a
     // new path, so a changed photo is never served from an old copy.
     minimumCacheTTL: 2678400,
+    // At every start Next reads all converted photos from disk, and photo
+    // requests wait for that. The default limit (half the free disk) made it
+    // take minutes after a deploy.
+    maximumDiskCacheSize: 250_000_000,
     // 75 = default; 90 = product photos (ProductImage / gallery), where a
     // second lossy pass at 75 visibly softened detail. Next 16 requires the list.
     qualities: [75, 90],
