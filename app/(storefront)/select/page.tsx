@@ -4,6 +4,7 @@ import { getCachedDealsStoreId } from "@/lib/storefront-cache"
 import { SelectPromotionalCollections } from "@/shops/select/collections"
 import { TopCategoriesSection } from "@/components/storefront/home-categories"
 import { FrequentlyBoughtSection } from "@/components/storefront/frequently-bought"
+import { DeliveryVideosSection } from "@/components/storefront/delivery-videos"
 import { RecentlyViewedSection } from "@/components/storefront/home-recently-viewed"
 import { RecommendedProductsSection } from "@/components/storefront/home-recommended"
 import { DEFAULT_OG_IMAGE } from "@/lib/seo"
@@ -58,6 +59,11 @@ export default async function SelectPage({
 
       <Suspense fallback={null}>
         <FrequentlyBoughtSection />
+      </Suspense>
+
+      {/* Real customer delivery videos, the same as on Core; hidden until any are uploaded. */}
+      <Suspense fallback={null}>
+        <DeliveryVideosSection />
       </Suspense>
 
       <Suspense fallback={<RecommendedProductsSkeleton />}>

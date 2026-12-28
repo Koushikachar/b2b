@@ -505,7 +505,7 @@ export async function getCatalogueCategories(
       productCount: counts[row.id] ?? 0,
     })),
     ...(soldOut > 0
-      ? [{ id: OUT_OF_STOCK.id, name: OUT_OF_STOCK.name, slug: OUT_OF_STOCK.slug, imagePath: null, productCount: soldOut }]
+      ? [{ id: OUT_OF_STOCK.id, name: OUT_OF_STOCK.name, slug: OUT_OF_STOCK.slug, imagePath: OUT_OF_STOCK.image_path, productCount: soldOut }]
       : []),
   ];
 }

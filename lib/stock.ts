@@ -1,5 +1,5 @@
 /** Sold-out products live in one category of their own and in no other list (owner, 2026-12-28). */
-export const OUT_OF_STOCK = { id: "out-of-stock", slug: "out-of-stock", name: "Out of stock", image_path: null }
+export const OUT_OF_STOCK = { id: "out-of-stock", slug: "out-of-stock", name: "Out of stock", image_path: "out-of-stock/empty-box.jpg" }
 
 export type StockNote = { label: string; low: boolean }
 
