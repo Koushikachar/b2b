@@ -54,10 +54,14 @@ const nextConfig: NextConfig = {
     ]
   },
   images: {
-    // Image optimization enabled: AVIF/WebP conversion + auto-resizing via
-    // Next.js Image Optimization API. Remote images from Supabase storage are
-    // proxied and resized on demand.
-    formats: ["image/avif", "image/webp"],
+    // Image optimization enabled: WebP conversion + auto-resizing via Next.js
+    // Image Optimization API. Remote images from Supabase storage are proxied
+    // and resized on demand. No AVIF: it needs about 3x the processor time per
+    // photo, and pages answered 502 while many were being converted.
+    formats: ["image/webp"],
+    // Converted photos are kept 31 days (default 4 hours). Every upload gets a
+    // new path, so a changed photo is never served from an old copy.
+    minimumCacheTTL: 2678400,
     // 75 = default; 90 = product photos (ProductImage / gallery), where a
     // second lossy pass at 75 visibly softened detail. Next 16 requires the list.
     qualities: [75, 90],
