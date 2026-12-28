@@ -180,6 +180,7 @@ Gaps:
 | S-5 | `fetchRemoteImage` DNS check and fetch are not pinned to the same address | Pin the resolved IP for the connection | Low priority |
 | S-6 | Dependency vulnerabilities not reviewed | Audit run on 2026-11-20: 62 advisories (2 critical, 19 high). Fixes: `sanitize-html` 2.18.2, `zod` 4.6.7 and `shadcn` 4.23.0 (runtime); `vitest` 5.1.1 and Storybook 10.6.7 (dev); `overrides` in `pnpm-workspace.yaml` for flagged packages pulled in by other packages. Now 1 low remains, with no fix published (see below). CI (`.github/workflows/ci.yml`) runs `pnpm audit --audit-level high` with typecheck, lint and tests | Done 2026-11-20 |
 | S-7 | Abuse limits on email-sending and write-heavy Server Actions | Decide which actions need limits | Decision needed |
+| S-8 | Public views run with their owner's rights, so a write through a simple view skips row level security | Migration `20261228120000_views_are_read_only.sql` removes write access from every view. A new view needs `revoke insert, update, delete` from `anon` and `authenticated` | Fixed, applied 2026-12-28 |
 
 ### Accepted dependency advisories (2026-11-20)
 
