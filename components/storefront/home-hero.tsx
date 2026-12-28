@@ -2,11 +2,11 @@ import { getCachedHomeBanners } from "@/lib/storefront-cache"
 import { HomeBannerCarousel, type HomeBanner } from "@/components/storefront/home-banner-carousel"
 
 /**
- * Hero carousel from Dashboard → Banners ("Hero carousel" slot). Renders
+ * Top banner of a shop from Dashboard → Banners ("Hero carousel" is Core's). Renders
  * nothing until an active hero banner exists. While loading, the page shows
  * HomeHeroSkeleton in the same frame, so keep the two in step.
  */
-export async function HomeHeroSection({ slot = "hero" }: { slot?: "hero" | "package_hero" }) {
+export async function HomeHeroSection({ slot = "hero" }: { slot?: "hero" | "select_hero" | "package_hero" }) {
   const banners = ((await getCachedHomeBanners()) as (HomeBanner & { slot: string })[]).filter(
     (banner) => banner.slot === slot,
   )

@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import { getCachedDealsStoreId } from "@/lib/storefront-cache"
 import { SelectPromotionalCollections } from "@/shops/select/collections"
+import { HomeHeroSection } from "@/components/storefront/home-hero"
 import { TopCategoriesSection } from "@/components/storefront/home-categories"
 import { FrequentlyBoughtSection } from "@/components/storefront/frequently-bought"
 import { DeliveryVideosSection } from "@/components/storefront/delivery-videos"
@@ -13,6 +14,7 @@ import { AllProductsSection } from "@/components/storefront/home-sections"
 import { SearchMegaMenuSection } from "@/components/storefront/search-mega-menu-section"
 import {
   CatalogueSkeleton,
+  HomeHeroSkeleton,
   SearchHeroSkeleton,
   PromotionalCollectionsSkeleton,
   RecommendedProductsSkeleton,
@@ -43,6 +45,10 @@ export default async function SelectPage({
 
       <Suspense fallback={<SearchHeroSkeleton />}>
         <SearchMegaMenuSection />
+      </Suspense>
+
+      <Suspense fallback={<HomeHeroSkeleton />}>
+        <HomeHeroSection slot="select_hero" />
       </Suspense>
 
       <Suspense fallback={<PromotionalCollectionsSkeleton />}>
