@@ -117,7 +117,7 @@ export function SignupBonus({
         <DialogTitle className="text-2xl font-extrabold tracking-tight">Congratulations! 🎉</DialogTitle>
         <DialogDescription className="text-sm text-foreground/80">
           <span className="font-bold text-primary">{formatRupees(amount)}</span> has been added to your
-          Direct2Hub wallet for signing up. Use it on any order at checkout — it&apos;s optional.
+          Direct2Hub wallet for signing up. Use it on any Core or Select order at checkout — it&apos;s optional.
         </DialogDescription>
         <div className="flex flex-col gap-2">
           <Button size="lg" className="h-11 text-base font-bold" onClick={close}>

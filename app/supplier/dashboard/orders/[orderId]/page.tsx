@@ -362,6 +362,20 @@ export default async function SupplierOrderDetailPage({
                 <HugeiconsIcon icon={Download01Icon} strokeWidth={2} />
                 Download supplier bill
               </Button>
+              <Button
+                render={
+                  <a
+                    href={`/supplier/dashboard/orders/${orderRow.id}/supplier-bill?format=xlsx`}
+                    download
+                  />
+                }
+                nativeButton={false}
+                variant="outline"
+                size="sm"
+              >
+                <HugeiconsIcon icon={Download01Icon} strokeWidth={2} />
+                Export Excel (SKU, quantity)
+              </Button>
             </>
           ) : null}
         </div>

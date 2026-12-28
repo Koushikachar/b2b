@@ -487,7 +487,7 @@ export function skuFromImageName(fileName: string): string | null {
   const base = fileName.replace(/^.*[\\/]/, "").replace(/\.(jpe?g|png|webp)$/i, "");
   if (base === fileName.replace(/^.*[\\/]/, "")) return null; // not an image extension
   const sku = base.replace(/[_-]\d{1,2}$/, "").trim().toUpperCase();
-  return /^[A-Z0-9-_]{3,50}$/.test(sku) ? sku : null;
+  return /^[A-Z0-9-_]{3,500}$/.test(sku) ? sku : null;
 }
 
 /** Image files → { SKU → files in name order }; unmatched names listed separately. */

@@ -120,8 +120,8 @@ export function ProductInformationSection({
       ? touched.has("seller_sku")
         ? "Required."
         : null
-      : !/^[A-Za-z0-9-_]{3,50}$/i.test(sku)
-        ? "SKU: 3–50 chars, letters/numbers/-/_ ."
+      : !/^[A-Za-z0-9-_]{3,500}$/i.test(sku)
+        ? "SKU: 3–500 chars, letters/numbers/-/_ ."
         : null;
 
   const hsn = v("hsn_code").trim();
@@ -203,7 +203,7 @@ export function ProductInformationSection({
         <FieldGroup>
           <Field>
             <FieldLabel htmlFor="seller_sku">Your SKU (optional)</FieldLabel>
-            <Input id="seller_sku" name="seller_sku" pattern="[A-Za-z0-9_\-]{3,50}" aria-invalid={invalidFor("seller_sku")} value={v("seller_sku")} onChange={(e) => onValueChange("seller_sku", e.target.value)} placeholder="SCK-ANK-001" />
+            <Input id="seller_sku" name="seller_sku" pattern="[A-Za-z0-9_\-]{3,500}" aria-invalid={invalidFor("seller_sku")} value={v("seller_sku")} onChange={(e) => onValueChange("seller_sku", e.target.value)} placeholder="SCK-ANK-001" />
             <FieldDescription>Leave blank and we&apos;ll generate one. Variants get their own SKUs.</FieldDescription>
             {skuDuplicate === true ? (
               <p className="text-sm text-destructive">This SKU is already used by another product.</p>

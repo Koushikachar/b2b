@@ -3,7 +3,8 @@ import { cn } from "cn"
 import { ProductCard, type ProductCardData } from "@/components/storefront/product-card"
 import { ProductImage } from "@/components/storefront/product-image"
 import { publicImageUrl } from "@/lib/storage"
-import { getCachedHomeBanners } from "@/lib/storefront-cache"
+import { OUT_OF_STOCK } from "@/lib/stock"
+import { getCachedHomeBanners, getCachedMegaMenuCategories } from "@/lib/storefront-cache"
 
 type Tile = { id: string; slot: string; title: string | null; link_url: string | null; image_path: string }
 
@@ -50,6 +51,19 @@ export function PackageTiles({ title, tiles }: { title: string; tiles: Tile[] })
         ))}
       </ul>
     </section>
+  )
+}
+
+/** Package's sold-out products: their own category, shown only when there are any. */
+export async function PackageOutOfStockLink({ storeId }: { storeId: string }) {
+  const soldOut = (await getCachedMegaMenuCategories(storeId)).find((category) => category.slug === OUT_OF_STOCK.slug)
+  if (!soldOut) return null
+  return (
+    <p className="px-4 pt-3 text-center">
+      <Link href={`/category/${OUT_OF_STOCK.slug}`} prefetch={false} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-muted-foreground underline underline-offset-4 hover:text-foreground">
+        {OUT_OF_STOCK.name} ({soldOut.product_count})
+      </Link>
+    </p>
   )
 }
 

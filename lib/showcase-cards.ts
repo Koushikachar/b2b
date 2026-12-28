@@ -11,6 +11,8 @@ export function showcaseCards(products: ProductCardData[]): ProductCardData[] {
     images: product.images?.slice().sort((a, b) => a.sort - b.sort).slice(0, 1),
     mrp: product.mrp,
     is_out_of_stock: product.is_out_of_stock,
+    stock_qty: product.stock_qty,
+    store: product.store,
     is_winning: product.is_winning === true,
     is_hot_selling: product.is_hot_selling === true,
     pricing: product.pricing ? { customer_price: product.pricing.customer_price } : null,

@@ -9,7 +9,7 @@ import {
 } from "@/lib/storefront-cache"
 import { needsVerifiedPhone } from "@/lib/auth/phone-required"
 import { isSmsEnabled } from "@/lib/auth/sms"
-import { getInterestAnswer, getInterestOptions } from "@/shops/shared/interests"
+import { getInterestAnswers, getInterestOptions } from "@/shops/shared/interests"
 import { StorefrontShell } from "@/components/layout/storefront-shell"
 import { StorefrontDataProvider } from "@/components/layout/storefront-data"
 
@@ -37,7 +37,7 @@ export default async function StorefrontLayout({
     shop.slug === "ecom-package" ? [] : getCachedMegaMenuCategories(shop.id),
     authUser ? getCartCount(supabase, authUser.id, shop.id) : Promise.resolve(0),
     // "Which products do you sell most?": until this visitor has answered in this shop.
-    getInterestAnswer(shop.slug).then((answer) => (answer ? [] : getInterestOptions(shop.slug))),
+    getInterestAnswers(shop.slug).then((answers) => (answers.length > 0 ? [] : getInterestOptions(shop.slug))),
   ])
 
   return (

@@ -64,14 +64,14 @@ describe("optional listing fields", () => {
     expect(productSchema.safeParse({ ...baseProduct, hsn_code: "12" }).success).toBe(false);
     expect(productSchema.safeParse({ ...baseProduct, gst_rate: "7" }).success).toBe(false);
     expect(productSchema.safeParse({ ...baseProduct, seller_sku: "a b" }).success).toBe(false);
-    expect(productSchema.safeParse({ ...baseProduct, seller_sku: "K".repeat(50) }).success).toBe(true);
-    expect(productSchema.safeParse({ ...baseProduct, seller_sku: "K".repeat(51) }).success).toBe(false);
+    expect(productSchema.safeParse({ ...baseProduct, seller_sku: "K".repeat(500) }).success).toBe(true);
+    expect(productSchema.safeParse({ ...baseProduct, seller_sku: "K".repeat(501) }).success).toBe(false);
     expect(productSchema.safeParse({ ...baseProduct, gst_rate: "18", hsn_code: "6115" }).success).toBe(true);
   });
 
   it("generates SKUs that pass the SKU rule", () => {
     const sku = generateSku();
-    expect(sku).toMatch(/^[A-Z0-9-_]{3,50}$/);
+    expect(sku).toMatch(/^[A-Z0-9-_]{3,500}$/);
     expect(generateSku()).not.toBe(sku);
     expect(productVariantSchema.safeParse({ label: "Pack of 2", seller_sku: "", price: 10 }).success).toBe(true);
   });

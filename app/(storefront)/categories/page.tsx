@@ -4,9 +4,9 @@ import type { Metadata } from "next"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
 import { getCachedMegaMenuCategories } from "@/lib/storefront-cache"
-import { getPackageTiles, PackageTiles } from "@/shops/package/home"
+import { getPackageTiles, PackageOutOfStockLink, PackageTiles } from "@/shops/package/home"
 import { previewingPackage } from "@/shops/package/local-preview"
-import { getShopStore } from "@/shops/shared/current-shop"
+import { getShopStore, getShopStoreBySlug } from "@/shops/shared/current-shop"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import { Button } from "@/components/ui/button"
 import {
@@ -177,7 +177,7 @@ export default async function CategoriesPage() {
 
 /** Package sells one kind of thing: its categories are the box, bag and tape tiles of its home page. */
 async function PackageCategories() {
-  const { categories, industries } = await getPackageTiles()
+  const [{ categories, industries }, shop] = await Promise.all([getPackageTiles(), getShopStoreBySlug("ecom-package")])
   return (
     <div className="mx-auto w-full max-w-7xl pt-5">
       <div className="px-4">
@@ -185,6 +185,7 @@ async function PackageCategories() {
         <h1 className="mt-1 text-2xl font-bold tracking-tight">Packaging categories</h1>
       </div>
       <PackageTiles title="Shop by category" tiles={categories} />
+      <PackageOutOfStockLink storeId={shop.id} />
       <PackageTiles title="Shop by industry" tiles={industries} />
     </div>
   )

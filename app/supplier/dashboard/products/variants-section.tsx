@@ -177,7 +177,7 @@ export function VariantsSection({
                       <Input id={`variant-${i}-moq`} aria-label={`${v.label} MOQ`} type="number" min={1} step="1" inputMode="numeric" aria-invalid={invalidFor(`variant-${i}-moq`)} value={v.moq ?? ""} onChange={(e) => onUpdateVariant(i, { moq: e.target.value === "" ? null : Number(e.target.value) })} placeholder="Base" />
                     </VariantCell>
                     <VariantCell label="SKU">
-                      <Input id={`variant-${i}-sku`} aria-label={`${v.label} SKU`} pattern="[A-Za-z0-9_\-]{3,50}" aria-invalid={invalidFor(`variant-${i}-sku`)} value={v.seller_sku} onChange={(e) => onUpdateVariant(i, { seller_sku: e.target.value })} placeholder="Auto" />
+                      <Input id={`variant-${i}-sku`} aria-label={`${v.label} SKU`} pattern="[A-Za-z0-9_\-]{3,500}" aria-invalid={invalidFor(`variant-${i}-sku`)} value={v.seller_sku} onChange={(e) => onUpdateVariant(i, { seller_sku: e.target.value })} placeholder="Auto" />
                     </VariantCell>
                   </li>
                 ))}

@@ -2,6 +2,17 @@ import { roundRupees } from "./quotation";
 
 export type AmountLine = { label: string; amount: number };
 
+/** Package: the products with GST in the price, so nothing is added below them. */
+export function gstIncludedLines(input: { total: number; coupon?: number; wallet?: number }): AmountLine[] {
+  const coupon = Number(input.coupon ?? 0);
+  const wallet = Number(input.wallet ?? 0);
+  return [
+    { label: "Products, GST included", amount: roundRupees(input.total + coupon) },
+    ...(coupon > 0 ? [{ label: "Coupon discount", amount: -coupon }] : []),
+    ...(wallet > 0 ? [{ label: "Direct2Hub wallet", amount: -wallet }] : []),
+  ];
+}
+
 /** Display rows include intermediate totals. Callers calculate the final balance separately. */
 export function amountLines(input: {
   products: number;

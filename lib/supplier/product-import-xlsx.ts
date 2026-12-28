@@ -177,12 +177,12 @@ export async function buildProductImportWorkbook(
   validations(sheet).add(`${COLUMN.seller_sku}2:${COLUMN.seller_sku}${LAST_ROW}`, {
     type: "custom",
     formulae: [
-      `OR($${COLUMN.seller_sku}2="",AND(LEN($${COLUMN.seller_sku}2)>=3,LEN($${COLUMN.seller_sku}2)<=50))`,
+      `OR($${COLUMN.seller_sku}2="",AND(LEN($${COLUMN.seller_sku}2)>=3,LEN($${COLUMN.seller_sku}2)<=500))`,
     ],
     allowBlank: true,
     showErrorMessage: true,
     errorTitle: "Seller SKU",
-    error: "Use 3 to 50 characters, or leave blank to generate one.",
+    error: "Use 3 to 500 characters, or leave blank to generate one.",
   });
   validations(sheet).add(`${COLUMN.hsn_code}2:${COLUMN.hsn_code}${LAST_ROW}`, {
     type: "custom",
@@ -265,6 +265,18 @@ export async function buildProductImportWorkbook(
 export async function parseProductImportWorkbook(
   data: ArrayBuffer | Uint8Array,
 ): Promise<ParseProductImportResult> {
+  const table = await readWorkbookTable(data);
+  if (!table) {
+    return {
+      ok: false,
+      message: "Could not read that Excel file. Download the template and try again.",
+    };
+  }
+  return mapProductImportTable(table);
+}
+
+/** Every filled row of the Products sheet (else the first sheet) as text; null when the file is not a workbook. */
+export async function readWorkbookTable(data: ArrayBuffer | Uint8Array): Promise<string[][] | null> {
   const workbook = new ExcelJS.Workbook();
   try {
     const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
@@ -272,15 +284,12 @@ export async function parseProductImportWorkbook(
     // ArrayBuffer, so the cast keeps the call typed without copying.
     await workbook.xlsx.load(bytes as unknown as ArrayBuffer);
   } catch {
-    return {
-      ok: false,
-      message: "Could not read that Excel file. Download the template and try again.",
-    };
+    return null;
   }
 
   const sheet =
     workbook.getWorksheet(PRODUCTS_SHEET) ?? workbook.worksheets[0] ?? null;
-  if (!sheet) return { ok: false, message: "The workbook has no sheets." };
+  if (!sheet) return null;
 
   const table: string[][] = [];
   sheet.eachRow({ includeEmpty: false }, (row) => {
@@ -292,7 +301,7 @@ export async function parseProductImportWorkbook(
     if (cells.some((cell) => cell.trim() !== "")) table.push(cells);
   });
 
-  return mapProductImportTable(table);
+  return table;
 }
 
 /**

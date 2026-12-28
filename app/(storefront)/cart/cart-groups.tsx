@@ -8,8 +8,10 @@ import { Card } from "@/components/ui/card"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import {
   formatRupees,
+  gstIncludedAmounts,
   type CartSupplierGroup,
 } from "@/lib/buyer/cart"
+import { priceWithGst } from "@/shops/package/sizes-and-prices"
 import {
   CartCouponBox,
   type AppliedCoupon,
@@ -70,6 +72,11 @@ export function CartGroups({
     (sum, group) => sum + (applied[group.supplierId]?.discount ?? 0),
     0
   )
+  // Package prices already have GST in them; the other shops add it at checkout.
+  const withGst = gstIncludedAmounts(groups.flatMap((group) => group.lines), subtotal, savings)
+  const shown = packs
+    ? { subtotal: withGst.products, savings: withGst.discount, total: withGst.total }
+    : { subtotal, savings, total: subtotal - savings }
   const progress = minOrderValue > 0 ? Math.min(100, Math.round((subtotal / minOrderValue) * 100)) : 100
 
   return (
@@ -120,7 +127,7 @@ export function CartGroups({
                         {line.title}
                       </Link>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {formatRupees(line.unitPrice)} / {packs ? "pack, before GST" : `${line.unit} · MOQ: ${line.moq}`}
+                        {formatRupees(packs ? priceWithGst(line.unitPrice, line.gstRate) : line.unitPrice)} / {packs ? "pack, GST included" : `${line.unit} · MOQ: ${line.moq}`}
                       </p>
                       {line.stockQty > 0 && line.quantity > line.stockQty && (
                         <p className="mt-0.5 text-xs text-muted-foreground">
@@ -140,7 +147,7 @@ export function CartGroups({
                           moq={line.moq}
                         />
                         <p className="text-sm font-bold tabular-nums">
-                          {formatRupees(line.lineTotal)}
+                          {formatRupees(packs ? priceWithGst(line.lineTotal, line.gstRate) : line.lineTotal)}
                         </p>
                       </div>
                     </div>
@@ -175,7 +182,7 @@ export function CartGroups({
           <div className="mt-3 flex items-center justify-between text-sm">
             <span className="text-muted-foreground">Subtotal</span>
             <span className="font-bold tabular-nums">
-              {formatRupees(subtotal)}
+              {formatRupees(shown.subtotal)}
             </span>
           </div>
           {savings > 0 && (
@@ -183,13 +190,13 @@ export function CartGroups({
               <div className="mt-1.5 flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Coupon savings</span>
                 <span className="font-bold text-success tabular-nums">
-                  −{formatRupees(savings)}
+                  −{formatRupees(shown.savings)}
                 </span>
               </div>
               <div className="mt-1.5 flex items-center justify-between text-sm">
                 <span className="font-semibold">Total</span>
                 <span className="font-bold tabular-nums">
-                  {formatRupees(subtotal - savings)}
+                  {formatRupees(shown.total)}
                 </span>
               </div>
             </>
@@ -234,7 +241,7 @@ export function CartGroups({
             </Button>
           )}
           <p className="mt-2 text-center text-[11px] text-muted-foreground">
-            {packs ? "GST is added at checkout, so the total matches the product page." : "Prices include applicable slabs and are confirmed at checkout."}
+            {packs ? "GST is already included. Nothing is added at checkout." : "Prices include applicable slabs and are confirmed at checkout."}
           </p>
         </Card>
       </section>

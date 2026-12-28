@@ -35,7 +35,9 @@ import {
   latestAcceptedQuotation,
   orderAmount,
 } from "@/lib/orders/quotation";
-import { amountLines } from "@/lib/orders/amount-lines";
+import { amountLines, gstIncludedLines } from "@/lib/orders/amount-lines";
+import { gstIncludedAmounts } from "@/lib/buyer/cart";
+import { shopForOrder } from "@/shops/shared/slugs";
 import type { DeliverySnapshot } from "@/lib/orders/delivery";
 import { d2hWhatsappLink } from "@/lib/orders/whatsapp-link";
 import { canBuyerCancel } from "@/lib/orders/cancel";
@@ -140,6 +142,7 @@ type ItemRow = {
   unit: string;
   quantity: number;
   unit_price: number;
+  gst_rate: number | null;
 };
 
 /** Only accepted quotations on older orders still matter (they set the total). */
@@ -179,7 +182,7 @@ export default async function BuyerOrderPage({
         .maybeSingle(),
       supabase
         .from("order_items")
-        .select("id, product_id, title, variant_label, unit, quantity, unit_price")
+        .select("id, product_id, title, variant_label, unit, quantity, unit_price, gst_rate")
         .eq("order_id", orderId)
         .order("created_at", { ascending: true }),
       supabase
@@ -212,6 +215,13 @@ export default async function BuyerOrderPage({
   const walletUsed = Number(orderRow.wallet_amount ?? 0);
   const totalAmount = orderAmount(orderRow.subtotal, acceptedQuote, orderRow.gst_amount, walletUsed);
   const gst = acceptedQuote ? Number(acceptedQuote.tax_amount) : Number(orderRow.gst_amount);
+  // Package shows prices with GST in them, as in its cart; the invoice lists GST apart.
+  const gstInPrice = shopForOrder(orderRow.reference) === "ecom-package" && !acceptedQuote;
+  const couponWithGst = gstIncludedAmounts(
+    orderItems.map((item) => ({ lineTotal: Number(item.unit_price) * item.quantity, gstRate: Number(item.gst_rate ?? 0) })),
+    itemsTotal,
+    Number(orderRow.discount),
+  ).discount;
   // Only while the order is actually shipped: an undone shipment keeps its
   // carrier/tracking columns, which must not reappear as a live shipment.
   const hasShipment =
@@ -375,7 +385,8 @@ export default async function BuyerOrderPage({
               variantLabel: item.variant_label,
               unit: item.unit,
               quantity: item.quantity,
-              unitPrice: Number(item.unit_price),
+              // Not rounded here: unit price x quantity must match the amount charged.
+              unitPrice: Number(item.unit_price) * (gstInPrice ? 1 + Number(item.gst_rate ?? 0) / 100 : 1),
               imageUrl: item.product_id ? itemImages.get(item.product_id) ?? null : null,
             }))}
           />
@@ -387,12 +398,15 @@ export default async function BuyerOrderPage({
         <Card className="h-fit rounded-lg p-4">
           <p className="text-sm font-semibold">Amounts</p>
           <div className="mt-3 space-y-1.5 text-sm">
-            {amountLines({
-              products: acceptedQuote ? Number(acceptedQuote.total) - gst : itemsTotal,
-              coupon: acceptedQuote ? 0 : Number(orderRow.discount),
-              wallet: walletUsed,
-              gst,
-            }).map((line) => (
+            {(gstInPrice
+              ? gstIncludedLines({ total: Number(orderRow.subtotal) + gst, coupon: couponWithGst, wallet: walletUsed })
+              : amountLines({
+                  products: acceptedQuote ? Number(acceptedQuote.total) - gst : itemsTotal,
+                  coupon: acceptedQuote ? 0 : Number(orderRow.discount),
+                  wallet: walletUsed,
+                  gst,
+                })
+            ).map((line) => (
               <Row
                 key={line.label}
                 label={line.label}
@@ -403,6 +417,9 @@ export default async function BuyerOrderPage({
               <span className="font-medium">Total</span>
               <span className="font-bold tabular-nums">{formatRupees(totalAmount)}</span>
             </div>
+            {gstInPrice && gst > 0 ? (
+              <p className="text-xs text-muted-foreground">The price includes {formatRupees(gst)} GST, shown on your invoice.</p>
+            ) : null}
             {Number(orderRow.paid_amount) > 0 && !paid ? (
               <>
                 <Row label="Already paid" value={formatRupees(Number(orderRow.paid_amount))} />

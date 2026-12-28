@@ -148,6 +148,7 @@ async function StoreProducts({
     .eq("supplier_id", companyId)
     .eq("status", "approved")
     .eq("is_hidden", false)
+    .eq("is_out_of_stock", false)
     .order("created_at", { ascending: false })
     .limit(48);
 

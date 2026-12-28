@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 import { Suspense } from "react"
-import { getPackageTiles, PackageCategoryRow, PackageProducts, PackagePromises, PackageTiles } from "@/shops/package/home"
+import { getPackageTiles, PackageCategoryRow, PackageOutOfStockLink, PackageProducts, PackagePromises, PackageTiles } from "@/shops/package/home"
 import { CatalogueSection } from "@/components/storefront/catalogue-section"
 import { HomeHeroSection } from "@/components/storefront/home-hero"
 import { SearchMegaMenu } from "@/components/storefront/search-mega-menu"
@@ -16,7 +16,7 @@ import { getCachedCataloguePage, getCachedHomeProducts } from "@/lib/storefront-
 import { shuffled } from "@/lib/shuffled"
 import { ProductCarousel } from "@/components/storefront/product-carousel"
 import { SectionHeader } from "@/components/storefront/section-header"
-import { getInterestAnswer, getInterestOptions } from "@/shops/shared/interests"
+import { getInterestAnswers, getInterestOptions } from "@/shops/shared/interests"
 import { createClient } from "@/lib/supabase/server"
 import { canSeeShopSlug, getShopStoreBySlug } from "@/shops/shared/current-shop"
 import { countCatalogueFilters, parseCatalogueFilters, type CatalogueSearchParams } from "@/lib/catalogue"
@@ -79,6 +79,9 @@ export default async function PackagePage({ searchParams }: {
             <HomeHeroSection slot="package_hero" />
           </Suspense>
           <PackageTiles title="Shop by category" tiles={categories} />
+          <Suspense fallback={null}>
+            <PackageOutOfStockLink storeId={store.id} />
+          </Suspense>
           <section aria-label="Find or customise a box" className="mx-auto grid w-full max-w-7xl gap-3 px-4 pt-8 md:grid-cols-2 md:gap-5">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-200 bg-card p-4 sm:p-5">
               <div>
@@ -126,15 +129,18 @@ export default async function PackagePage({ searchParams }: {
 
 /** The packaging the visitor said they use most; otherwise a random mix. */
 async function PackageRecommended({ storeId }: { storeId: string }) {
-  const [answer, options] = await Promise.all([getInterestAnswer("ecom-package"), getInterestOptions("ecom-package")])
-  const chosen = options.find((option) => option.value === answer)
-  const { items } = await getCachedCataloguePage(parseCatalogueFilters(chosen ? { q: chosen.value } : {}), storeId)
-  const inStock = items.filter((item) => !item.is_out_of_stock)
-  const products = (chosen ? inStock : shuffled(inStock)).slice(0, 8)
+  const [answers, options] = await Promise.all([getInterestAnswers("ecom-package"), getInterestOptions("ecom-package")])
+  const chosen = options.filter((option) => answers.includes(option.value))
+  const searches: CatalogueSearchParams[] = chosen.length > 0 ? chosen.map((option) => ({ q: option.value })) : [{}]
+  const lists = await Promise.all(searches.map(async (search) => (await getCachedCataloguePage(parseCatalogueFilters(search), storeId)).items))
+  // One of each chosen kind in turn, each product once.
+  const turns = Array.from({ length: 24 }, (_, i) => lists.flatMap((list) => list.slice(i, i + 1))).flat()
+  const mixed = [...new Map(turns.map((item) => [item.id, item])).values()]
+  const products = (chosen.length > 0 ? mixed : shuffled(mixed)).slice(0, 8)
   if (products.length === 0) return null
   return (
     <section aria-label="Recommended for you" className="mx-auto w-full max-w-7xl px-4 pt-8 md:pt-12">
-      <SectionHeader title="Recommended for you" subtitle={chosen ? `More ${chosen.label.toLowerCase()}, because you use them most` : "A new pick every visit"} actionLabel="View all" actionHref={chosen?.href ?? "/products"} />
+      <SectionHeader title="Recommended for you" subtitle={chosen.length > 0 ? `${chosen.map((option) => option.label).join(", ")}: because you use them most` : "A new pick every visit"} actionLabel="View all" actionHref={chosen.length === 1 ? chosen[0].href : "/products"} />
       <ProductCarousel label="Recommended for you" products={products as unknown as ProductCardData[]} />
     </section>
   )

@@ -81,7 +81,7 @@ export default async function CheckoutPage() {
             preview={preview}
             addresses={addresses}
             addressDefaults={addressDefaults(profile)}
-            walletBalance={wallet.balance}
+            walletBalance={shop.slug === "ecom-package" ? 0 : wallet.balance}
             packs={shop.slug === "ecom-package"}
           />
         </div>

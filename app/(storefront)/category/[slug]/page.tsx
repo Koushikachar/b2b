@@ -1,4 +1,5 @@
 import { listingPage, listingPath, listingTitle } from "@/lib/listing-page"
+import { OUT_OF_STOCK } from "@/lib/stock"
 import { Suspense } from "react"
 import Link from "next/link"
 import Image from "next/image"
@@ -52,6 +53,7 @@ export async function generateMetadata({
     title,
     description,
     alternates: { canonical: url },
+    ...(slug === OUT_OF_STOCK.slug ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title,
       description,
@@ -85,9 +87,9 @@ async function CategoryProductListings({
       {products.length === 0 ? (
         <div className="py-16">
           <Empty>
-            <EmptyTitle>No products in this category yet</EmptyTitle>
+            <EmptyTitle>{slug === OUT_OF_STOCK.slug ? "Everything is in stock" : "No products in this category yet"}</EmptyTitle>
             <EmptyDescription>
-              Suppliers haven&apos;t listed products here yet.
+              {slug === OUT_OF_STOCK.slug ? "Sold-out products appear here until they are back." : "Suppliers haven't listed products here yet."}
             </EmptyDescription>
             <Button
               variant="outline"

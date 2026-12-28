@@ -38,7 +38,7 @@ export function GuestSignupPrompt() {
         </span>
         <DialogTitle className="text-xl font-bold tracking-tight">Get ₹100 in your wallet</DialogTitle>
         <DialogDescription>
-          Create a free Direct2Hub account and get ₹100 in your Direct2Hub wallet to use on your order.
+          Create a free Direct2Hub account and get ₹100 in your Direct2Hub wallet to use on your Core or Select order.
           Already have one? Log in to order.
         </DialogDescription>
         <div className="mt-2 flex flex-col gap-2">

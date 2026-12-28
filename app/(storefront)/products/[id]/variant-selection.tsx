@@ -4,6 +4,7 @@ import { createContext, useContext, useState, type ComponentProps, type ReactNod
 import { ProductGallery, type GalleryImage } from "@/components/storefront/product-gallery"
 import { Badge } from "@/components/ui/badge"
 import { discountPercent } from "@/lib/format"
+import type { StockNote } from "@/lib/stock"
 import { cn } from "@/lib/utils"
 
 export type SelectableVariant = {
@@ -88,12 +89,15 @@ export function ProductPricePanel({
   mrp,
   negotiable,
   outOfStock,
+  stock = null,
   variants,
 }: {
   basePrice: number | null
   mrp: number | null
   negotiable: boolean
   outOfStock: boolean
+  /** Select: the partner's stock count in words. */
+  stock?: StockNote | null
   variants: SelectableVariant[]
 }) {
   const { variantId, setVariantId } = useVariantSelection()
@@ -194,8 +198,13 @@ export function ProductPricePanel({
             outOfStock ? "bg-destructive ring-destructive/15" : "bg-success ring-success/15",
           )}
         />
-        {outOfStock ? "Out of stock" : "In stock"}
+        {outOfStock ? "Out of stock" : (stock?.label ?? "In stock")}
       </p>
+      {stock?.low ? (
+        <p className="-mt-2 rounded-md border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-800">
+          Order soon. A new batch of stock is arriving soon.
+        </p>
+      ) : null}
     </div>
   )
 }

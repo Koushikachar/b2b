@@ -59,6 +59,7 @@ async function fittingBoxes(storeId: string, item: number[], preview: boolean): 
     .eq("store_id", storeId)
     .eq("status", "approved")
     .eq("is_hidden", false)
+    .eq("is_out_of_stock", false)
     // shortcut: the API returns at most 1,000 rows; page this when the store has more boxes.
     .ilike("title", "% x % inch %box%")
   if (error) throw new Error(`Box sizes query failed: ${error.message}`)

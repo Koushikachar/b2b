@@ -195,6 +195,8 @@ export async function getBuyerRecentlyViewed(
     )
     .eq("buyer_id", buyerId);
   if (storeId) query = query.eq("product.store_id", storeId);
+  // Sold-out products are listed only under "Out of stock".
+  query = query.eq("product.is_out_of_stock", false);
   const { data, count } = await query.order("last_viewed_at", { ascending: false }).range(from, to);
 
   const rows = (data ?? []) as unknown as RecentlyViewedRecord[];

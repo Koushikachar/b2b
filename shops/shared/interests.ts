@@ -1,6 +1,7 @@
 import "server-only"
 
 import { cookies } from "next/headers"
+import { OUT_OF_STOCK } from "@/lib/stock"
 import { getCachedMegaMenuCategories } from "@/lib/storefront-cache"
 import { getPackageTiles } from "@/shops/package/home"
 import { getShopStoreBySlug } from "@/shops/shared/current-shop"
@@ -17,7 +18,7 @@ export type InterestOption = {
 export const OTHER_INTEREST = "other"
 const MAX_OPTIONS = 5
 
-/** Remembers the answer per shop; the shops never share it. */
+/** Remembers the answers (comma separated) per shop; the shops never share it. */
 export const interestCookie = (shop: ShopSlug) => `d2h_sells_${shop}`
 
 /** The shop's biggest categories (Package: its first tiles), so the answers always have products. */
@@ -36,13 +37,13 @@ export async function getInterestOptions(shop: ShopSlug): Promise<InterestOption
   }
   const store = await getShopStoreBySlug(shop)
   return (await getCachedMegaMenuCategories(store.id))
-    .filter((category) => category.product_count > 0)
+    .filter((category) => category.product_count > 0 && category.slug !== OUT_OF_STOCK.slug)
     .sort((a, b) => b.product_count - a.product_count)
     .slice(0, MAX_OPTIONS)
     .map(({ slug, name }) => ({ value: slug, label: name, href: `/category/${slug}` }))
 }
 
-/** What this visitor answered in this shop: an option, "other", or null when not asked yet. */
-export async function getInterestAnswer(shop: ShopSlug): Promise<string | null> {
-  return (await cookies()).get(interestCookie(shop))?.value ?? null
+/** What this visitor answered in this shop: options and/or "other"; empty when not answered yet. */
+export async function getInterestAnswers(shop: ShopSlug): Promise<string[]> {
+  return ((await cookies()).get(interestCookie(shop))?.value ?? "").split(",").filter(Boolean)
 }

@@ -296,6 +296,12 @@ export default async function SupplierProductsPage({
               <HugeiconsIcon icon={Upload01Icon} strokeWidth={2} />
               Import
             </Button>
+            {store?.slug === "d2h-select" ? (
+              <Button variant="outline" render={<Link href={`${BASE}/stock`} />} nativeButton={false}>
+                <HugeiconsIcon icon={Package01Icon} strokeWidth={2} />
+                Update stock
+              </Button>
+            ) : null}
             <Button render={<Link href={`${BASE}/new`} />} nativeButton={false}>
               <HugeiconsIcon icon={Add01Icon} strokeWidth={2} />
               Add new product

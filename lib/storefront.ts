@@ -1,3 +1,4 @@
+import { OUT_OF_STOCK } from "@/lib/stock";
 import { categoryRankColumn } from "@/lib/category-order";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CustomerPrices } from "@/lib/pricing";
@@ -97,6 +98,9 @@ export async function fetchCustomerPriceMap(
   return map;
 }
 
+/** The API returns the one linked shop as an object; its types say a list. */
+const shopOf = (row: { store?: unknown }) => (row.store ?? null) as { slug: string } | null;
+
 // ---------------------------------------------------------------------------
 // Storefront navigation categories (header rail)
 // ---------------------------------------------------------------------------
@@ -109,6 +113,9 @@ export async function fetchCustomerPriceMap(
 type ListingExtras = {
   mrp: number | null;
   is_out_of_stock: boolean;
+  /** Shown for Select only (lib/stock.ts). */
+  stock_qty: number | null;
+  store: { slug: string } | null;
   is_winning: boolean;
   is_hot_selling: boolean;
   /** Package only, GST included: the lowest pack and price per box. */
@@ -142,12 +149,12 @@ export async function attachListingExtras<T extends { id: string }>(
   products: T[],
 ): Promise<(T & ListingExtras)[]> {
   const ids = [...new Set(products.map((p) => p.id))];
-  type Row = { id: string; title: string; gst_rate: number | null; store: { slug: string } | null; mrp: number | null; is_out_of_stock: boolean | null; is_winning: boolean | null; is_hot_selling: boolean | null };
+  type Row = { id: string; title: string; gst_rate: number | null; store: { slug: string } | null; mrp: number | null; is_out_of_stock: boolean | null; stock_qty: number | null; is_winning: boolean | null; is_hot_selling: boolean | null };
   const extras = new Map<string, Row>();
   if (ids.length > 0) {
     const { data, error } = await supabase
       .from("products")
-      .select("id, title, gst_rate, store:store_id(slug), mrp, is_out_of_stock, is_winning, is_hot_selling")
+      .select("id, title, gst_rate, store:store_id(slug), mrp, is_out_of_stock, stock_qty, is_winning, is_hot_selling")
       .in("id", ids);
     if (error) console.error("attachListingExtras failed:", error.code);
     for (const row of (data ?? []) as unknown as Row[]) {
@@ -161,6 +168,8 @@ export async function attachListingExtras<T extends { id: string }>(
       ...p,
       mrp: extra?.mrp != null ? Number(extra.mrp) : null,
       is_out_of_stock: extra?.is_out_of_stock === true,
+      stock_qty: extra?.stock_qty ?? null,
+      store: extra?.store ?? null,
       is_winning: extra?.is_winning === true,
       is_hot_selling: extra?.is_hot_selling === true,
       pack_price: packPrices.get(p.id) ?? null,
@@ -199,20 +208,23 @@ export async function getHomeCategories(supabase: SupabaseClient, storeId?: stri
     storeId,
   );
 
-  return categories.map((c) => ({
-    ...c,
-    product_count: counts[c.id] ?? 0,
-  }));
+  const soldOut = await countOutOfStock(supabase, storeId);
+
+  return [
+    ...categories.map((c) => ({ ...c, product_count: counts[c.id] ?? 0 })),
+    ...(soldOut > 0 ? [{ ...OUT_OF_STOCK, product_count: soldOut }] : []),
+  ];
 }
 
 export async function getHomeProducts(supabase: SupabaseClient, storeId?: string | null) {
   let qb = supabase
     .from("products")
     .select(
-      "id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, negotiable, created_at, supplier_id, category:category_id(name, slug), images:product_images(path, sort)",
+      "id, title, unit, moq, mrp, is_out_of_stock, stock_qty, store:store_id(slug), is_winning, is_hot_selling, negotiable, created_at, supplier_id, category:category_id(name, slug), images:product_images(path, sort)",
     )
     .eq("status", "approved")
-    .eq("is_hidden", false);
+    .eq("is_hidden", false)
+    .eq("is_out_of_stock", false);
   if (storeId) qb = qb.eq("store_id", storeId);
   const { data } = await qb
     .order("listed_at", { ascending: false })
@@ -231,6 +243,7 @@ export async function getHomeProducts(supabase: SupabaseClient, storeId?: string
   return products.map((p) => ({
     ...p,
     supplier: supplierMap.get(p.supplier_id as string) ?? null,
+    store: shopOf(p),
     pricing: priceMap.get(p.id as string) ?? null,
   }));
 }
@@ -256,11 +269,12 @@ export async function getFlaggedPage(
   let qb = supabase
     .from("products")
     .select(
-      "id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, negotiable, created_at, supplier_id, category:category_id(name, slug), images:product_images(path, sort)",
+      "id, title, unit, moq, mrp, is_out_of_stock, stock_qty, store:store_id(slug), is_winning, is_hot_selling, negotiable, created_at, supplier_id, category:category_id(name, slug), images:product_images(path, sort)",
       includeTotal ? { count: "exact" } : {},
     )
     .eq("status", "approved")
     .eq("is_hidden", false)
+    .eq("is_out_of_stock", false)
     .eq(flag, true);
   if (storeId) qb = qb.eq("store_id", storeId);
   const { data, count, error } = await qb
@@ -284,6 +298,7 @@ export async function getFlaggedPage(
   const rows = products.map((p) => ({
     ...p,
     supplier: supplierMap.get(p.supplier_id as string) ?? null,
+    store: shopOf(p),
     pricing: priceMap.get(p.id as string) ?? null,
   }));
   return { products: rows, total: count ?? rows.length };
@@ -318,14 +333,15 @@ export async function getRecommendedProducts(
   storeId?: string | null,
 ) {
   const select =
-    "id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, negotiable, created_at, supplier_id, images:product_images(path, sort)";
+    "id, title, unit, moq, mrp, is_out_of_stock, stock_qty, store:store_id(slug), is_winning, is_hot_selling, negotiable, created_at, supplier_id, images:product_images(path, sort)";
 
   const run = (ids: string[]) => {
     let query = supabase
       .from("products")
       .select(select)
       .eq("status", "approved")
-      .eq("is_hidden", false);
+      .eq("is_hidden", false)
+      .eq("is_out_of_stock", false);
     if (storeId) query = query.eq("store_id", storeId);
     if (ids.length > 0) query = query.or(inEitherCategory(ids));
     return query.order("listed_at", { ascending: false }).limit(limit);
@@ -353,6 +369,7 @@ export async function getRecommendedProducts(
     ...p,
     id: p.id as string,
     supplier: supplierMap.get(p.supplier_id as string) ?? null,
+    store: shopOf(p),
     pricing: priceMap.get(p.id as string) ?? null,
   })));
 }
@@ -477,13 +494,20 @@ export async function getCatalogueCategories(
     storeId,
   );
 
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    slug: row.slug,
-    imagePath: row.image_path,
-    productCount: counts[row.id] ?? 0,
-  }));
+  const soldOut = await countOutOfStock(supabase, storeId);
+
+  return [
+    ...rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      slug: row.slug,
+      imagePath: row.image_path,
+      productCount: counts[row.id] ?? 0,
+    })),
+    ...(soldOut > 0
+      ? [{ id: OUT_OF_STOCK.id, name: OUT_OF_STOCK.name, slug: OUT_OF_STOCK.slug, imagePath: null, productCount: soldOut }]
+      : []),
+  ];
 }
 
 // ---------------------------------------------------------------------------
@@ -522,6 +546,11 @@ export type ProductListParams = {
 
 export async function getProducts(supabase: SupabaseClient, params: ProductListParams) {
   try {
+    if (params.categorySlug === OUT_OF_STOCK.slug) {
+      const page = await queryProducts(supabase, params, false);
+      // Every shop has this category; Package cards show prices with GST.
+      return { ...page, products: await attachListingExtras(supabase, page.products as (typeof page.products[number] & { id: string })[]) };
+    }
     return await queryProducts(supabase, params, true);
   } catch (error) {
     // Older databases can serve newest-first until the category ranks migration runs.
@@ -550,6 +579,7 @@ async function queryProducts(supabase: SupabaseClient, params: ProductListParams
   } = params;
   const from = (page - 1) * perPage;
   const to = from + perPage - 1;
+  const soldOut = categorySlug === OUT_OF_STOCK.slug;
 
   // Image search ranks by visual distance, so when it is active "relevance"
   // means "in the order the caller supplied" rather than "newest first".
@@ -562,11 +592,12 @@ async function queryProducts(supabase: SupabaseClient, params: ProductListParams
   let qb = supabase
     .from("products")
     .select(
-      "id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, negotiable, supplier_id, category:category_id(name, slug), images:product_images(path, sort)",
+      "id, title, unit, moq, mrp, is_out_of_stock, stock_qty, store:store_id(slug), is_winning, is_hot_selling, negotiable, supplier_id, category:category_id(name, slug), images:product_images(path, sort)",
       { count: "exact" },
     )
     .eq("status", "approved")
-    .eq("is_hidden", false);
+    .eq("is_hidden", false)
+    .eq("is_out_of_stock", soldOut);
 
   if (storeId) {
     qb = qb.eq("store_id", storeId);
@@ -586,7 +617,7 @@ async function queryProducts(supabase: SupabaseClient, params: ProductListParams
   }
 
   let rankColumn: string | undefined;
-  if (categorySlug) {
+  if (categorySlug && !soldOut) {
     const { data: cat } = await supabase
       .from("categories")
       .select("id")
@@ -698,7 +729,7 @@ async function queryProducts(supabase: SupabaseClient, params: ProductListParams
     const { data: rows } = await supabase
       .from("products")
       .select(
-        "id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, negotiable, supplier_id, category:category_id(name, slug), images:product_images(path, sort)",
+        "id, title, unit, moq, mrp, is_out_of_stock, stock_qty, store:store_id(slug), is_winning, is_hot_selling, negotiable, supplier_id, category:category_id(name, slug), images:product_images(path, sort)",
       )
       .eq("status", "approved")
       .eq("is_hidden", false)
@@ -725,6 +756,7 @@ async function queryProducts(supabase: SupabaseClient, params: ProductListParams
       products: orderedRows.map((p) => ({
         ...p,
         supplier: supplierMap.get(p.supplier_id as string) ?? null,
+        store: shopOf(p),
         pricing: fullPriceMap.get(p.id as string) ?? null,
       })),
       total,
@@ -765,6 +797,7 @@ async function queryProducts(supabase: SupabaseClient, params: ProductListParams
       products: pageRows.map((p) => ({
         ...p,
         supplier: supplierMap.get(p.supplier_id as string) ?? null,
+        store: shopOf(p),
         pricing: priceMap.get(p.id as string) ?? null,
       })),
       total: count ?? ranked.length,
@@ -804,6 +837,7 @@ async function queryProducts(supabase: SupabaseClient, params: ProductListParams
     products: rows.map((p) => ({
       ...p,
       supplier: supplierMap.get(p.supplier_id as string) ?? null,
+      store: shopOf(p),
       pricing: priceMap.get(p.id as string) ?? null,
     })),
     total: count ?? 0,
@@ -874,6 +908,7 @@ export async function getProduct(supabase: SupabaseClient, productId: string) {
 // ---------------------------------------------------------------------------
 
 export async function getCategoryBySlug(supabase: SupabaseClient, slug: string) {
+  if (slug === OUT_OF_STOCK.slug) return OUT_OF_STOCK;
   const { data: category } = await supabase
     .from("categories")
     .select("id, name, slug, image_path")
@@ -922,10 +957,12 @@ export async function getMegaMenuCategories(
     storeId,
   );
 
-  return rows.map((category) => ({
-    ...category,
-    product_count: counts[category.id] ?? 0,
-  }));
+  const soldOut = await countOutOfStock(supabase, storeId);
+
+  return [
+    ...rows.map((category) => ({ ...category, product_count: counts[category.id] ?? 0 })),
+    ...(soldOut > 0 ? [{ ...OUT_OF_STOCK, product_count: soldOut }] : []),
+  ];
 }
 
 // ---------------------------------------------------------------------------
@@ -958,11 +995,26 @@ export async function getCategoryProductCounts(
   return counts;
 }
 
+/** One shop's sold-out products, shown as a category of their own. */
+async function countOutOfStock(supabase: SupabaseClient, storeId?: string | null): Promise<number> {
+  if (!storeId) return 0;
+  const { count, error } = await supabase
+    .from("products")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "approved")
+    .eq("is_hidden", false)
+    .eq("is_out_of_stock", true)
+    .eq("store_id", storeId);
+  if (error) console.error("countOutOfStock failed:", error.code);
+  return count ?? 0;
+}
+
 export async function getCategoryProductCount(
   supabase: SupabaseClient,
   categoryId: string,
   storeId?: string | null,
 ): Promise<number> {
+  if (categoryId === OUT_OF_STOCK.id) return countOutOfStock(supabase, storeId);
   if (storeId) {
     // One shop's count (the view counts every open shop together).
     const { count } = await supabase
@@ -970,6 +1022,7 @@ export async function getCategoryProductCount(
       .select("id", { count: "exact", head: true })
       .eq("status", "approved")
       .eq("is_hidden", false)
+      .eq("is_out_of_stock", false)
       .eq("store_id", storeId)
       .or(inEitherCategory([categoryId]));
     return count ?? 0;
@@ -1074,7 +1127,7 @@ export async function getRelatedProducts(
   packageTitle?: string | null,
 ) {
   const select =
-    "id, title, unit, moq, mrp, is_out_of_stock, is_winning, is_hot_selling, supplier_id, images:product_images(path, sort)";
+    "id, title, unit, moq, mrp, is_out_of_stock, stock_qty, store:store_id(slug), is_winning, is_hot_selling, supplier_id, images:product_images(path, sort)";
   if (packageTitle && storeId) {
     // shortcut: the API returns at most 1,000 rows; page this when the store has more products.
     const { data: titles } = await supabase
@@ -1082,6 +1135,7 @@ export async function getRelatedProducts(
       .select("id, title")
       .eq("status", "approved")
       .eq("is_hidden", false)
+      .eq("is_out_of_stock", false)
       .eq("store_id", storeId)
       .neq("id", excludeProductId)
       .order("listed_at", { ascending: false });
@@ -1102,6 +1156,7 @@ export async function getRelatedProducts(
     .select(select)
     .eq("status", "approved")
     .eq("is_hidden", false)
+    .eq("is_out_of_stock", false)
     .or(inEitherCategory([categoryId]))
     .neq("id", excludeProductId)
     .match(storeId ? { store_id: storeId } : {})
@@ -1117,6 +1172,7 @@ export async function getRelatedProducts(
       .select(select)
       .eq("status", "approved")
       .eq("is_hidden", false)
+      .eq("is_out_of_stock", false)
       .not("id", "in", `(${seen.join(",")})`)
       .match(storeId ? { store_id: storeId } : {})
       .order("listed_at", { ascending: false })
@@ -1137,6 +1193,7 @@ export async function getRelatedProducts(
   return rows.map((p) => ({
     ...p,
     supplier: supplierMap.get(p.supplier_id as string) ?? null,
+    store: shopOf(p),
     pricing: priceMap.get(p.id as string) ?? null,
   }));
 }

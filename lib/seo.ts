@@ -54,7 +54,7 @@ export const FAQS: Faq[] = [
   {
     question: "Do I get a GST invoice for my order?",
     answer:
-      "Yes. GST is shown separately at checkout and every order has a GST invoice you can view and download as a PDF from the order page. Product prices on the site are shown before GST.",
+      "Yes. Every order has a GST invoice you can view and download as a PDF from the order page. Core and Select show prices before GST and add it at checkout. Package prices already include GST.",
   },
   {
     question: "How long does delivery take and what does shipping cost?",

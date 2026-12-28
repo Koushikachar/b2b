@@ -12,6 +12,8 @@ import { ORDER_STATUS_LABELS, parseOrderStatus } from "@/lib/orders/lifecycle";
 import { orderAmount } from "@/lib/orders/quotation";
 import { d2hWhatsappLink } from "@/lib/orders/whatsapp-link";
 import { COMPANY } from "@/lib/company";
+import { priceWithGst } from "@/shops/package/sizes-and-prices";
+import { shopForOrder } from "@/shops/shared/slugs";
 import { OrderPlacedDialog } from "./order-placed-dialog";
 
 export const metadata: Metadata = {
@@ -89,7 +91,12 @@ export default async function CheckoutSuccessPage({
                     {item.quantity} {item.unit}
                   </span>
                   <span className="shrink-0 tabular-nums">
-                    {formatRupees(Number(item.unit_price) * item.quantity)}
+                    {formatRupees(
+                      // Package prices have GST in them.
+                      shopForOrder(order.reference) === "ecom-package"
+                        ? priceWithGst(Number(item.unit_price) * item.quantity, item.gst_rate)
+                        : Number(item.unit_price) * item.quantity,
+                    )}
                   </span>
                 </li>
               ))}

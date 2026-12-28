@@ -10,10 +10,8 @@ import {
 } from "@/lib/orders/invoice";
 import { INVOICE_LOGO_PNG_BASE64 } from "@/lib/orders/invoice-logo";
 import { COMPANY } from "@/lib/company";
+import { SHOPS, shopForOrder } from "@/shops/shared/slugs";
 import { buyerCanSeeInvoice } from "@/lib/orders/buyer-invoice";
-
-// Only D2H Core is open for orders today (lib/store-context-types.ts).
-const STORE_NAME = "Direct2Hub Core";
 
 const LOGO = { bytes: Buffer.from(INVOICE_LOGO_PNG_BASE64, "base64"), type: "png" as const };
 
@@ -28,8 +26,6 @@ type ItemRow = {
   quantity: number;
   unit_price: number;
 };
-
-type SellerRow = { gstin: string | null };
 
 const toItem = (row: ItemRow): InvoiceItem => ({
   id: row.id,
@@ -63,7 +59,6 @@ export async function orderInvoiceResponse(
     { data: order, error: orderError },
     { data: items, error: itemsError },
     { data: quotations, error: quoteError },
-    { data: seller, error: sellerError },
     { data: buyer },
   ] = await Promise.all([
     supabase
@@ -81,11 +76,6 @@ export async function orderInvoiceResponse(
       .from("quotations")
       .select("id, version, status, subtotal, delivery_charge, tax_amount, total")
       .eq("order_id", orderId),
-    // GSTIN only: suppliers read their own company row; buyers read it through
-    // the per-order view (no PAN, bank or documents).
-    "supplierId" in scope
-      ? supabase.from("companies").select("gstin").eq("id", scope.supplierId).maybeSingle()
-      : supabase.from("order_supplier_contact").select("gstin").eq("order_id", orderId).maybeSingle(),
     // Buyer GSTIN for "Bill to": the buyer's own profile, or the supplier's per-order view.
     "supplierId" in scope
       ? supabase.from("order_buyer_details").select("gstin, gst_business_name").eq("order_id", orderId).maybeSingle()
@@ -93,8 +83,6 @@ export async function orderInvoiceResponse(
   ]);
   const queryError = orderError ?? itemsError ?? quoteError;
   if (queryError) return failed("order", queryError.code);
-  // A missing GSTIN never blocks the invoice; it is printed when available.
-  if (sellerError) console.error("Invoice seller query failed:", sellerError.code);
   if (!order) return new Response("Not found", { status: 404 });
   if ("buyerId" in scope && !buyerCanSeeInvoice(order as { status: string; payment_status: string })) {
     return new Response("The invoice is available once your payment is confirmed.", { status: 404 });
@@ -128,18 +116,18 @@ export async function orderInvoiceResponse(
     };
   }
 
-  // Every order is sold by DIRECT2HUB PRIVATE LIMITED (only D2H Core is open):
-  // legal name, registered office and CIN come from lib/company.ts; the GSTIN
-  // is the one saved on the business profile.
-  const sellerRow = sellerError ? null : (seller as SellerRow | null);
+  // Every order of every shop is sold by DIRECT2HUB PRIVATE LIMITED: its name,
+  // office, CIN and GSTIN come from lib/company.ts.
+  const shop = shopForOrder(order.reference as string);
   const sellerInfo: InvoiceSeller = {
     name: COMPANY.legalName,
-    gstin: sellerRow?.gstin ?? null,
+    gstin: COMPANY.gstin,
     cin: COMPANY.cin,
     address: COMPANY.office,
     city: null,
     state: null,
     pincode: null,
+    warehouse: shop === "d2h-select" ? COMPANY.selectWarehouse : null,
   };
   const delivery = order.delivery as DeliverySnapshot | null;
   const model = buildInvoiceModel(
@@ -160,7 +148,7 @@ export async function orderInvoiceResponse(
     {
       reference: order.reference as string,
       createdAt: order.created_at as string,
-      storeName: STORE_NAME,
+      storeName: `Direct2Hub ${SHOPS[shop].label}`,
       delivery,
       seller: sellerInfo,
       buyerGst: buyer?.gstin

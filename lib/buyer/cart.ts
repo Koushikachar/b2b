@@ -89,6 +89,23 @@ export function gstForLines(
   return roundCurrency(gst * taxableRatio);
 }
 
+/**
+ * Package shows every amount with GST in it (owner, 2026-12-28): what the
+ * products and the coupon come to that way. `total` is the amount charged, the
+ * same as adding GST on top of the prices without it.
+ */
+export function gstIncludedAmounts(
+  lines: { lineTotal: number; gstRate?: number | null }[],
+  subtotal: number,
+  discount = 0,
+): { products: number; discount: number; gst: number; total: number } {
+  const taxable = subtotal - discount;
+  const gst = gstForLines(lines, subtotal > 0 ? taxable / subtotal : 0);
+  const total = roundCurrency(taxable + gst);
+  const products = roundCurrency(subtotal + gstForLines(lines));
+  return { products, discount: roundCurrency(products - total), gst, total };
+}
+
 /** Price every line and roll up the shared-minimum gate. */
 export function summarizeCart(
   lines: CartLinePricing[],

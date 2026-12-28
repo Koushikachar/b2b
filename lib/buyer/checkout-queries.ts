@@ -177,7 +177,7 @@ export async function getCheckoutOrders(
 
   const { data: items } = await supabase
     .from("order_items")
-    .select("id, order_id, title, variant_label, unit, quantity, unit_price")
+    .select("id, order_id, title, variant_label, unit, quantity, unit_price, gst_rate")
     .in("order_id", orderIds)
     .order("created_at", { ascending: true });
 
@@ -225,4 +225,5 @@ export type OrderResultItem = {
   unit: string;
   quantity: number;
   unit_price: number;
+  gst_rate: number | null;
 };

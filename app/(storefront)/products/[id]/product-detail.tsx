@@ -1,3 +1,4 @@
+import { stockNote } from "@/lib/stock"
 import { Suspense } from "react"
 import { sanitizeRichText } from "@/lib/supplier/sanitize"
 import { formatIndianNumber, formatRupees, stockLabel } from "@/lib/format"
@@ -210,6 +211,7 @@ export function ProductDetail({ product }: { product: Product }) {
                 mrp={mrp}
                 negotiable={product.negotiable}
                 outOfStock={Boolean(product.is_out_of_stock)}
+                stock={stockNote({ ...product, store: product.store_slug ? { slug: product.store_slug } : null })}
                 variants={selectableVariants}
               />
             </div>

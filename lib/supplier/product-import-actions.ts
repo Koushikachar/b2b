@@ -1,5 +1,6 @@
 "use server";
 
+import { isCutSku } from "@/lib/supplier/stock-list";
 import { refreshCatalogue } from "@/lib/supplier/catalogue-cache";
 import { after } from "next/server";
 import { requireUser, getVerifiedSupplierId } from "@/lib/auth/guard";
@@ -183,7 +184,10 @@ export async function importProductsChunk(
     );
     // Guessing "not found" would create duplicates.
     if (found.some((f) => f.error)) return { error: "Could not check existing products. Try again." };
-    for (const { title, data } of found) existingByTitle.set(title, data.filter((row) => isAutomaticSku(row.seller_sku)));
+    // A SKU saved when only 30 or 50 characters fitted is the same product as its full SKU.
+    for (const { title, data } of found) {
+      existingByTitle.set(title, data.filter((row) => isAutomaticSku(row.seller_sku) || skus.some((sku) => isCutSku(row.seller_sku.toUpperCase(), sku))));
+    }
   }
 
   // Pass 2: save.
@@ -413,10 +417,10 @@ export async function findProductsBySku(
   const supplierId = await getVerifiedSupplierId(supabase, user.id);
   if (!supplierId || !Array.isArray(skus) || skus.length === 0) return {};
   const wanted = [...new Set(skus.filter((s) => typeof s === "string").map((s) => s.toUpperCase()))].slice(0, 1000);
-  const { data } = await supabase
-    .from("products")
-    .select("id, seller_sku")
-    .eq("supplier_id", supplierId)
-    .in("seller_sku", wanted);
-  return Object.fromEntries((data ?? []).map((p) => [String(p.seller_sku).toUpperCase(), p.id as string]));
+  // SKUs go in the request's address: 30 of the longest still fit.
+  const found = await Promise.all(
+    Array.from({ length: Math.ceil(wanted.length / 30) }, (_, i) =>
+      supabase.from("products").select("id, seller_sku").eq("supplier_id", supplierId).in("seller_sku", wanted.slice(i * 30, i * 30 + 30))),
+  );
+  return Object.fromEntries(found.flatMap(({ data }) => data ?? []).map((p) => [String(p.seller_sku).toUpperCase(), p.id as string]));
 }

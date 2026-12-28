@@ -5,6 +5,7 @@ import { CardAddButton, FromPrice } from "@/components/storefront/card-add-butto
 import { ProductImage } from "@/components/storefront/product-image"
 import { ShowcaseBadges, hasShowcaseBadge } from "@/components/storefront/showcase-badges"
 import { discountPercent } from "@/lib/format"
+import { stockNote } from "@/lib/stock"
 import { packRupees, type PackPrice } from "@/shops/package/sizes-and-prices"
 
 export type ProductCardData = {
@@ -18,6 +19,9 @@ export type ProductCardData = {
   /** Optional MRP; shown struck through with the discount when higher. */
   mrp?: number | null
   is_out_of_stock?: boolean
+  /** Select: how many are left, from the partner's stock list. */
+  stock_qty?: number | null
+  store?: { slug: string } | null
   /** Package, GST included: the lowest pack and price per box, bag or roll. */
   pack_price?: PackPrice | null
   /** Showcase flags: a "Winning" / "Hot Selling" badge on the card. */
@@ -44,6 +48,18 @@ function coverUrl(product: ProductCardData): string | null {
     height: 640,
     fit: "contain",
   })
+}
+
+/** Select: "100+ in stock", or how few are left. */
+function StockLine({ product }: { product: ProductCardData }) {
+  const note = stockNote(product)
+  if (!note) return null
+  return (
+    <p className={note.low ? "text-xs font-semibold text-brand-800" : "text-xs font-medium text-success"}>
+      {note.label}
+      {note.low ? <span className="block font-normal text-muted-foreground">New batch arriving soon</span> : null}
+    </p>
+  )
 }
 
 /** Price (product-page style), with the MRP struck through and the discount when there is one. */
@@ -132,6 +148,7 @@ export function ProductCard({
               Price on request
             </p>
           )}
+          <StockLine product={product} />
         </div>
       </Link>
 
@@ -174,6 +191,7 @@ function ProductRow({
         ) : (
           <p className="text-sm font-medium text-muted-foreground">Price on request</p>
         )}
+        <StockLine product={product} />
         <p className="text-xs text-muted-foreground">MOQ {product.moq}</p>
         <div className="mt-auto pt-1 sm:max-w-56">
           <CardAddButton productId={product.id} moq={product.moq} outOfStock={soldOut} />

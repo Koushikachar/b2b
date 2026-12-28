@@ -75,6 +75,7 @@ export async function findSimilarProducts(
       .eq("store_id", options.storeId)
       .eq("status", "approved")
       .eq("is_hidden", false)
+      .eq("is_out_of_stock", false)
       .in("id", [...new Set(rows.map((row) => row.product_id))]);
     if (lookupError) throw new ImageSearchUnavailableError(lookupError.message);
     const allowed = new Set((products ?? []).map((product) => product.id));

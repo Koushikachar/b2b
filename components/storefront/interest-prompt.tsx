@@ -5,9 +5,9 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { firstTimeThisSession, usePopupTurn } from "@/components/storefront/use-popup-turn"
 import { saveShopInterest } from "@/lib/buyer/shop-actions"
 import type { ShopSlug } from "@/shops/shared/slugs"
@@ -29,12 +29,12 @@ export function InterestPrompt({ shop, options: offered }: { shop: ShopSlug; opt
   const router = useRouter()
   const quiet = QUIET_PAGES.test(usePathname() ?? "/")
   const [open, setOpen] = useState(false)
-  const [choice, setChoice] = useState("")
+  const [choices, setChoices] = useState<string[]>([])
   const [other, setOther] = useState("")
   const [error, setError] = useState("")
   const [saved, setSaved] = useState(false)
   const [pending, startTransition] = useTransition()
-  const chosen = options.find((option) => option.value === choice)
+  const chosen = options.filter((option) => choices.includes(option.value))
 
   usePopupTurn(DELAY_MS, () => {
     const ask = firstTimeThisSession(`d2h:sells-asked:${shop}`)
@@ -44,7 +44,7 @@ export function InterestPrompt({ shop, options: offered }: { shop: ShopSlug; opt
 
   function save() {
     startTransition(async () => {
-      const result = await saveShopInterest({ shop, choice, other }).catch(() => ({
+      const result = await saveShopInterest({ shop, choices, other }).catch(() => ({
         ok: false,
         message: "Could not save. Check your connection and try again.",
       }))
@@ -63,16 +63,16 @@ export function InterestPrompt({ shop, options: offered }: { shop: ShopSlug; opt
             <div>
               <DialogTitle className="text-xl font-extrabold tracking-tight">Thank you</DialogTitle>
               <DialogDescription className="mt-1">
-                {chosen ? `We will show you more ${chosen.label.toLowerCase()} first.` : "We will use this to choose what we stock next."}
+                {chosen.length > 0 ? `We will show you these first: ${chosen.map((option) => option.label).join(", ")}.` : "We will use this to choose what we stock next."}
               </DialogDescription>
             </div>
             <div className="flex flex-col gap-2">
-              {chosen ? (
-                <Button render={<Link href={chosen.href} onClick={() => setOpen(false)} />} nativeButton={false} size="lg" className="h-11 font-bold">
-                  See {chosen.label}
+              {chosen.map((option) => (
+                <Button key={option.value} render={<Link href={option.href} onClick={() => setOpen(false)} />} nativeButton={false} variant={chosen.length === 1 ? "default" : "outline"} size="lg" className="h-11 font-bold">
+                  See {option.label}
                 </Button>
-              ) : null}
-              <Button variant={chosen ? "ghost" : "default"} className="h-11" onClick={() => setOpen(false)}>
+              ))}
+              <Button variant={chosen.length > 0 ? "ghost" : "default"} className="h-11" onClick={() => setOpen(false)}>
                 Keep browsing
               </Button>
             </div>
@@ -89,28 +89,26 @@ export function InterestPrompt({ shop, options: offered }: { shop: ShopSlug; opt
               <DialogTitle className="text-xl font-extrabold tracking-tight">
                 {shop === "ecom-package" ? "Which packaging do you use most?" : "Which products do you sell most?"}
               </DialogTitle>
-              <DialogDescription className="mt-1">Pick one and we will recommend products for you.</DialogDescription>
+              <DialogDescription className="mt-1">Pick one or more and we will recommend products for you.</DialogDescription>
             </div>
-            <RadioGroup
-              value={choice}
-              onValueChange={(value) => {
-                setChoice(String(value))
-                setError("")
-              }}
-              aria-label="Your main category"
-              className="grid gap-1.5"
-            >
+            <div role="group" aria-label="Your main categories" className="grid gap-1.5">
               {[...options, { value: OTHER, label: "Something else" }].map((option) => (
                 <label
                   key={option.value}
                   className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-border px-3 py-2 text-sm font-medium has-data-checked:border-primary has-data-checked:bg-brand-50"
                 >
-                  <RadioGroupItem value={option.value} />
+                  <Checkbox
+                    checked={choices.includes(option.value)}
+                    onCheckedChange={(checked) => {
+                      setChoices((now) => (checked ? [...now, option.value] : now.filter((value) => value !== option.value)))
+                      setError("")
+                    }}
+                  />
                   {option.label}
                 </label>
               ))}
-            </RadioGroup>
-            {choice === OTHER ? (
+            </div>
+            {choices.includes(OTHER) ? (
               <Input
                 value={other}
                 onChange={(event) => setOther(event.target.value)}
@@ -126,7 +124,7 @@ export function InterestPrompt({ shop, options: offered }: { shop: ShopSlug; opt
               </Alert>
             ) : null}
             <div className="flex flex-col gap-2">
-              <Button type="submit" size="lg" className="h-11 text-base font-bold" disabled={!choice || pending}>
+              <Button type="submit" size="lg" className="h-11 text-base font-bold" disabled={choices.length === 0 || pending}>
                 {pending ? "Saving…" : "Show me products"}
               </Button>
               <Button type="button" variant="ghost" className="h-11" onClick={() => setOpen(false)}>

@@ -67,12 +67,10 @@ async function loadExistingSkus(
 ): Promise<Set<string>> {
   const unique = Array.from(new Set(skus.map((sku) => sku.trim().toUpperCase()).filter(Boolean)));
   const found = new Set<string>();
-  for (const batch of chunk(unique, 150)) {
-    const { data, error } = await supabase
-      .from("products")
-      .select("seller_sku")
-      .eq("supplier_id", supplierId)
-      .in("seller_sku", batch);
+  // SKUs go in the request's address: 30 of the longest still fit.
+  const answers = await Promise.all(chunk(unique, 30).map((batch) =>
+    supabase.from("products").select("seller_sku").eq("supplier_id", supplierId).in("seller_sku", batch)));
+  for (const { data, error } of answers) {
     if (error) throw error;
     for (const row of data ?? []) found.add(row.seller_sku as string);
   }

@@ -62,6 +62,8 @@ export type InvoiceSeller = {
   city: string | null;
   state: string | null;
   pincode: string | null;
+  /** Where the goods leave from, when it is not the office. */
+  warehouse?: string | null;
 };
 
 export type InvoiceHeader = {
@@ -98,6 +100,7 @@ export function sellerLines(seller: InvoiceSeller): string[] {
     ...(seller.gstin ? [`GSTIN: ${seller.gstin}`] : []),
     ...(seller.cin ? [`CIN: ${seller.cin}`] : []),
     ...(address ? [address] : []),
+    ...(seller.warehouse ? [`Warehouse: ${seller.warehouse}`] : []),
   ];
 }
 

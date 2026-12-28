@@ -3,6 +3,7 @@ import { getAuthUser } from "@/lib/auth/session";
 import { getSupplierContext } from "@/lib/auth/guard";
 import { canAccess } from "@/lib/supplier/permissions";
 import { latestAcceptedQuotation } from "@/lib/orders/quotation";
+import { renderOrderItemsXlsx } from "@/lib/orders/order-items-xlsx";
 import { SELECT_LOGO_PNG_BASE64 } from "@/lib/orders/select-logo";
 import {
   renderSupplierBillPdf,
@@ -63,20 +64,31 @@ export async function GET(
 
   // An agreed quotation can change the quantities, as on the invoice.
   const agreed = latestAcceptedQuotation((quotes ?? []) as unknown as QuoteRow[]);
-  const rows = supplierBillRows(
-    agreed
-      ? agreed.items.map(({ item, ...line }) => ({ ...line, product: item?.product ?? null, variant: item?.variant ?? null }))
-      : ((items ?? []) as unknown as SupplierBillItem[]),
-  );
+  const lines = agreed
+    ? agreed.items.map(({ item, ...line }) => ({ ...line, product: item?.product ?? null, variant: item?.variant ?? null }))
+    : ((items ?? []) as unknown as SupplierBillItem[]);
   const reference = order.reference as string;
+  const query = new URL(request.url).searchParams;
+
+  // ?format=xlsx: the same products, SKUs and quantities as an Excel file.
+  if (query.get("format") === "xlsx") {
+    return new Response(new Uint8Array(await renderOrderItemsXlsx(lines, reference)), {
+      headers: {
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": `attachment; filename="${supplierBillFileName(reference).replace(/\.pdf$/, ".xlsx")}"`,
+        "Cache-Control": "private, no-store",
+      },
+    });
+  }
+
   const pdf = await renderSupplierBillPdf(
-    rows,
+    supplierBillRows(lines),
     { reference, createdAt: order.created_at as string, storeName: "Direct2Hub Select" },
     Buffer.from(SELECT_LOGO_PNG_BASE64, "base64"),
   );
 
   // ?download=1 saves the file; otherwise it opens in the browser to view.
-  const download = new URL(request.url).searchParams.get("download") === "1";
+  const download = query.get("download") === "1";
   return new Response(new Uint8Array(pdf), {
     headers: {
       "Content-Type": "application/pdf",

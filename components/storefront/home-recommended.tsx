@@ -6,23 +6,23 @@ import { getSessionUser } from "@/lib/auth/session"
 import { getBuyerInterestCategoryIds } from "@/lib/buyer/queries"
 import { getCachedMegaMenuCategories, getCachedRecommendedProducts } from "@/lib/storefront-cache"
 import { getShopStore } from "@/shops/shared/current-shop"
-import { getInterestAnswer } from "@/shops/shared/interests"
+import { getInterestAnswers } from "@/shops/shared/interests"
 import { SectionHeader } from "@/components/storefront/section-header"
 import { ProductCarousel } from "@/components/storefront/product-carousel"
 import type { ProductCardData } from "@/components/storefront/product-card"
 
 const RANDOM_POOL = 40
 
-/** The category the visitor said they sell most, in the shop they are in. */
-async function answeredCategory() {
+/** The categories the visitor said they sell most, in the shop they are in. */
+async function answeredCategories() {
   const shop = await getShopStore()
-  const answer = await getInterestAnswer(shop.slug)
-  if (!answer) return null
-  return (await getCachedMegaMenuCategories(shop.id)).find((category) => category.slug === answer) ?? null
+  const answers = await getInterestAnswers(shop.slug)
+  if (answers.length === 0) return []
+  return (await getCachedMegaMenuCategories(shop.id)).filter((category) => answers.includes(category.slug))
 }
 
 /**
- * The category the visitor said they sell most, then what they viewed or saved;
+ * The categories the visitor said they sell most, then what they viewed or saved;
  * otherwise random products of this shop. Always real catalogue data. Checkout passes its
  * own `categoryIds` (cart + past orders) and excludes what is already in the cart.
  */
@@ -42,8 +42,8 @@ export async function RecommendedProductsSection({
   limit?: number
 }) {
   let categoryIds = givenCategoryIds
-  const answered = categoryIds ? null : await answeredCategory()
-  if (answered) categoryIds = [answered.id]
+  const answered = categoryIds ? [] : await answeredCategories()
+  if (answered.length > 0) categoryIds = answered.map((category) => category.id)
   if (!categoryIds) {
     const supabase = await createClient()
     const user = await getSessionUser(supabase)
@@ -76,6 +76,8 @@ export async function RecommendedProductsSection({
     images: product.images,
     mrp: product.mrp,
     is_out_of_stock: product.is_out_of_stock,
+    stock_qty: product.stock_qty,
+    store: product.store,
     is_winning: product.is_winning,
     is_hot_selling: product.is_hot_selling,
     pricing: product.pricing
@@ -90,8 +92,8 @@ export async function RecommendedProductsSection({
         title={title}
         subtitle={
           subtitle ??
-          (answered
-            ? `More ${answered.name}, because you sell it most`
+          (answered.length > 0
+            ? `${answered.map((category) => category.name).join(", ")}: because you sell them most`
             : categoryIds.length > 0
               ? "Based on the categories you have viewed and saved"
               : "A new pick every visit")

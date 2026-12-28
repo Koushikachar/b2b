@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { publicTransformedImageUrl } from "@/lib/storage";
-import { amountLines } from "@/lib/orders/amount-lines";
+import { amountLines, gstIncludedLines } from "@/lib/orders/amount-lines";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { PlusSignIcon, Wallet01Icon } from "@hugeicons/core-free-icons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -35,6 +35,8 @@ import type { BuyerAddress } from "@/lib/orders/delivery";
 import { formatDeliveryLine } from "@/lib/orders/delivery";
 import { COMPANY } from "@/lib/company";
 import { formatRupees } from "@/lib/format";
+import { gstIncludedAmounts } from "@/lib/buyer/cart";
+import { priceWithGst } from "@/shops/package/sizes-and-prices";
 import { AddressForm, type AddressDefaults } from "../account/addresses-tab";
 
 const initialState: CheckoutActionState = { ok: false, message: "", orderIds: [] };
@@ -70,6 +72,8 @@ export function CheckoutClient({
   const [useWallet, setUseWallet] = useState(false);
   // Preview only; the server re-reads the balance and applies it per order.
   const walletUse = useWallet ? Math.min(Math.max(walletBalance, 0), preview.grandTotal) : 0;
+
+  const withGst = gstIncludedAmounts(preview.groups.flatMap((group) => group.lines), preview.subtotal, preview.savings);
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
@@ -110,32 +114,37 @@ export function CheckoutClient({
                       {line.title}
                     </Link>
                     <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                      {line.quantity} {packs ? (line.quantity === 1 ? "pack" : "packs") : line.unit} × {formatRupees(line.unitPrice)}
+                      {line.quantity} {packs ? (line.quantity === 1 ? "pack" : "packs") : line.unit} × {formatRupees(packs ? priceWithGst(line.unitPrice, line.gstRate) : line.unitPrice)}
                     </p>
                   </div>
-                  <span className="shrink-0 font-bold tabular-nums">{formatRupees(line.lineTotal)}</span>
+                  <span className="shrink-0 font-bold tabular-nums">{formatRupees(packs ? priceWithGst(line.lineTotal, line.gstRate) : line.lineTotal)}</span>
                 </li>
               ))}
             </ul>
             <div className="mt-3 flex flex-col gap-1 border-t border-border pt-3 text-sm">
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Subtotal</span>
-                <span className="tabular-nums">{formatRupees(group.subtotal)}</span>
+                <span className="text-muted-foreground">{packs ? "Subtotal, GST included" : "Subtotal"}</span>
+                <span className="tabular-nums">
+                  {formatRupees(packs ? gstIncludedAmounts(group.lines, group.subtotal).total : group.subtotal)}
+                </span>
               </div>
               {group.coupon ? (
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Coupon {group.coupon.code}</span>
                   <span className="font-bold text-success tabular-nums">
-                    −{formatRupees(group.coupon.discount)}
+                    −{formatRupees(packs ? gstIncludedAmounts(group.lines, group.subtotal, group.coupon.discount).discount : group.coupon.discount)}
                   </span>
                 </div>
               ) : null}
               {group.couponError ? <p className="text-xs text-warning">{group.couponError}</p> : null}
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">GST</span>
-                <span className="tabular-nums">{formatRupees(group.gst)}</span>
-              </div>
+              {packs ? null : (
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">GST</span>
+                  <span className="tabular-nums">{formatRupees(group.gst)}</span>
+                </div>
+              )}
               <p className="rounded-md bg-success/10 px-2 py-1 text-xs font-medium text-success">
+                {packs ? `The price includes ${formatRupees(group.gst)} GST. ` : null}
                 Eligible businesses can claim 100% GST input credit.
               </p>
               {packs ? (
@@ -243,7 +252,10 @@ export function CheckoutClient({
         <Card className="h-fit rounded-lg p-4 lg:sticky lg:top-32">
           <p className="text-sm font-semibold">Order summary</p>
           <div className="mt-3 flex flex-col gap-1.5 text-sm">
-            {amountLines({ products: preview.subtotal, coupon: preview.savings, wallet: walletUse, gst: preview.gst }).map(
+            {(packs
+              ? gstIncludedLines({ total: preview.grandTotal, coupon: withGst.discount, wallet: walletUse })
+              : amountLines({ products: preview.subtotal, coupon: preview.savings, wallet: walletUse, gst: preview.gst })
+            ).map(
               (line) => (
                 <div key={line.label} className="flex items-center justify-between">
                   <span className="text-muted-foreground">{line.label}</span>

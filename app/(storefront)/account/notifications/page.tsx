@@ -62,6 +62,7 @@ export default async function NotificationsPage() {
       .select("id, title, created_at")
       .eq("status", "approved")
       .eq("is_hidden", false)
+      .eq("is_out_of_stock", false)
       .gte("created_at", newSince)
       .order("created_at", { ascending: false })
       .limit(10),

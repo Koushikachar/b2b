@@ -80,6 +80,8 @@ export function CompanyDetails() {
       <dl className="mt-1 grid gap-1 text-sm sm:grid-cols-[max-content_1fr] sm:gap-x-4">
         <dt className="text-muted-foreground">CIN</dt>
         <dd className="font-mono">{COMPANY.cin}</dd>
+        <dt className="text-muted-foreground">GSTIN</dt>
+        <dd className="font-mono">{COMPANY.gstin}</dd>
         <dt className="text-muted-foreground">Registered office</dt>
         <dd>{COMPANY.office}</dd>
         <dt className="text-muted-foreground">Customer support</dt>
