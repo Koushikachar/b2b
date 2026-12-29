@@ -498,7 +498,10 @@ Audience, Appearance, Plugins, Settings (expandable).
 
 Every route segment owns a `loading.tsx` whose skeleton mirrors the real page —
 same container width, section order, grid columns, card heights and row counts —
-so navigation never reflows when content arrives.
+so navigation never reflows when content arrives. Exception: Select's home,
+Winning and Hot Selling have none, and there is no app-wide one. Their data is
+cached, and swapping placeholders out kept slow phones on a grey page for
+seconds; the top progress bar covers navigation.
 
 - Compose the shared primitives instead of hand-rolling:
   `ProductGridSkeleton`, `OrderListSkeleton`, `OrderDetailSkeleton`,

@@ -7,9 +7,23 @@ const RETRY_MS = 3000
 const GAP_MS = 60_000
 let lastShown = -Infinity
 
+// The visitor's first scroll, tap or key press in this tab. Until then the page
+// is still loading for them: a popup would cover it (Google marks that down)
+// and its blur keeps slow phones busy.
+const FIRST_USE = ["scroll", "pointerdown", "keydown"] as const
+let used: Promise<void> | undefined
+const firstUse = () =>
+  (used ??= new Promise((resolve) => {
+    const done = () => {
+      FIRST_USE.forEach((type) => window.removeEventListener(type, done))
+      resolve()
+    }
+    FIRST_USE.forEach((type) => window.addEventListener(type, done, { passive: true }))
+  }))
+
 /**
- * One popup at a time: calls `show` (true: it opened) once, `delay` ms after the page opens, but
- * waits while another dialog is open, one was shown in the last minute, or the
+ * One popup at a time: calls `show` (true: it opened) once, `delay` ms after the
+ * visitor starts using the page, but waits while another dialog is open, one was shown in the last minute, or the
  * visitor is typing.
  */
 export function usePopupTurn(delay: number, show: () => boolean, enabled = true) {
@@ -20,6 +34,7 @@ export function usePopupTurn(delay: number, show: () => boolean, enabled = true)
   useEffect(() => {
     if (!enabled) return
     let timer: ReturnType<typeof setTimeout>
+    let gone = false
     const attempt = () => {
       const busy =
         performance.now() - lastShown < GAP_MS ||
@@ -28,8 +43,13 @@ export function usePopupTurn(delay: number, show: () => boolean, enabled = true)
       if (busy) timer = setTimeout(attempt, RETRY_MS)
       else if (latest.current()) lastShown = performance.now()
     }
-    timer = setTimeout(attempt, delay)
-    return () => clearTimeout(timer)
+    void firstUse().then(() => {
+      if (!gone) timer = setTimeout(attempt, delay)
+    })
+    return () => {
+      gone = true
+      clearTimeout(timer)
+    }
   }, [delay, enabled])
 }
 

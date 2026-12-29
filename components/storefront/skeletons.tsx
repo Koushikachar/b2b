@@ -907,22 +907,6 @@ export function AddressListSkeleton({ count = 3 }: { count?: number }) {
 // Homepage sections
 // ---------------------------------------------------------------------------
 
-export function HomeBannerActionsSkeleton() {
-  return (
-    <div aria-hidden className="mx-auto w-full max-w-7xl px-4 py-5">
-      {/* Mirrors HomeBannerActions: portrait card + 2×2 tiles. */}
-      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2.5 sm:gap-3">
-        <Skeleton className="rounded-2xl" />
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="min-h-24 rounded-2xl sm:min-h-32" />
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
-
 export function RecentRailSkeleton() {
   return <ProductRailSkeleton titleWidth="w-40" />
 }
@@ -998,32 +982,3 @@ export function TopCategoriesSkeleton() {
   )
 }
 
-export function PromotionalCollectionsSkeleton() {
-  return (
-    <section aria-hidden className="mx-auto w-full max-w-7xl space-y-4 px-4 pt-2 pb-3 md:py-4">
-      <div className="grid grid-cols-4 gap-2.5 md:gap-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="mx-auto aspect-square w-full max-w-20 rounded-full md:aspect-auto md:h-20 md:max-w-none md:rounded-xl" />
-        ))}
-      </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        {[0, 1].map((i) => (
-          <div key={i} className="overflow-hidden rounded-xl border">
-            <Skeleton className="h-14 rounded-none md:h-16" />
-            <div className="grid grid-cols-2 gap-3 p-3 md:p-4">
-              {[0, 1].map((slot) => (
-                <div key={slot} className="space-y-2">
-                  <Skeleton className="aspect-square sm:aspect-[4/3]" />
-                  <Skeleton className="h-10" />
-                  <Skeleton className="h-6 w-2/3" />
-                  <Skeleton className="h-4 w-1/3" />
-                  <Skeleton className="h-9" />
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
-  )
-}

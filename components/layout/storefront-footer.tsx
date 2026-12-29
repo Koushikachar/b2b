@@ -59,7 +59,7 @@ function accountLinks(user: FooterUser): { label: string; href: string }[] {
 
 export function StorefrontFooter({ user }: { user: FooterUser }) {
   return (
-    <footer className="border-t border-border/60 bg-brand-navy text-white">
+    <footer className="below-fold border-t border-border/60 bg-brand-navy text-white">
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-8 sm:grid-cols-4">        <div className="col-span-2">
           <div className="flex items-center gap-2">
             <Logo className="size-7" />

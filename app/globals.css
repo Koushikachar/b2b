@@ -1,4 +1,11 @@
-@import "tailwindcss";
+/* Only the site's own folders: docs, saved pages and tools in the project
+   also contain class names, and every extra rule slows the first paint. */
+@import "tailwindcss" source(none);
+@source "../app";
+@source "../components";
+@source "../shops";
+@source "../lib";
+@source not "../**/*.stories.tsx";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
@@ -225,6 +232,11 @@
 }
 
 /* Horizontal sliders: keep native touch/trackpad scrolling, hide the bar. */
+/* Parts far below the screen: not styled or laid out until the visitor comes near. */
+@utility below-fold {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {

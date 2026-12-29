@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { CarouselItem } from "@/components/ui/carousel"
-import { SHOWCASE_BATCH, type ShowcaseKind } from "@/lib/showcase"
+import { SELECT_ROW_FIRST, SHOWCASE_BATCH, type ShowcaseKind } from "@/lib/showcase"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import { discountPercent } from "@/lib/format"
 import { ProductCard, type ProductCardData } from "./product-card"
@@ -51,7 +51,11 @@ export function ShowcaseItems({ kind, initial, layout, priority = false }: {
 }) {
   const shop = layout === "select" ? "d2h-select" : "d2h-core"
   const [cards, setCards] = useState(initial)
-  const [page, setPage] = useState(initial.length === SHOWCASE_BATCH ? 2 : null)
+  const [page, setPage] = useState(() => {
+    if (initial.length === SHOWCASE_BATCH) return 2
+    // The first batch again: cards already shown are skipped by id.
+    return layout === "select" && initial.length === SELECT_ROW_FIRST ? 1 : null
+  })
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
   const trigger = useRef<HTMLDivElement>(null)
@@ -110,8 +114,7 @@ export function ShowcaseItems({ kind, initial, layout, priority = false }: {
             <Link prefetch={false} href={`/products/${product.id}`} className="group flex flex-1 flex-col gap-1">
               <span className="relative mb-1 block aspect-square overflow-hidden rounded-lg bg-white ring-1 ring-border sm:aspect-[4/3]">
                 <ProductImage src={product.images?.[0] ? publicTransformedImageUrl("product_images", product.images[0].path, { width: 480, height: 480, fit: "contain" }) : null} alt="" sizes="(min-width: 1024px) 280px, (min-width: 768px) 22vw, 44vw" priority={priority && index === 0} />
-                <ShowcaseBadges product={product} iconOnly className="absolute left-2 top-2 sm:hidden" />
-                <ShowcaseBadges product={product} className="absolute left-2 top-2 hidden sm:flex" />
+                <ShowcaseBadges product={product} iconOnPhone className="absolute left-2 top-2" />
               </span>
               <span className="line-clamp-2 min-h-9 text-sm leading-[18px] font-semibold break-words group-hover:underline">{product.title}</span>
               <PriceTag product={product} />

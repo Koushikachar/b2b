@@ -124,8 +124,7 @@ export function ProductCard({
             <span className="absolute top-2 left-2 flex flex-col items-start gap-1">
               {/* Phones: small icon squares so a narrow card's photo stays
                   visible; icon + word from sm up. */}
-              <ShowcaseBadges product={product} iconOnly className="sm:hidden" />
-              <ShowcaseBadges product={product} className="hidden sm:flex" />
+              <ShowcaseBadges product={product} iconOnPhone />
               {soldOut ? (
                 <span className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-card px-2 py-1 text-[11px] leading-none font-semibold text-foreground shadow-xs">
                   <span aria-hidden className="size-1.5 rounded-full bg-destructive" />

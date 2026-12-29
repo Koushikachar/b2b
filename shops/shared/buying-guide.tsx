@@ -5,7 +5,7 @@ import { SectionHeader } from "@/components/storefront/section-header"
 /** Short, visible answers under a shop page: what is sold here and how to buy it. */
 export function BuyingGuide({ title, blocks }: { title: string; blocks: { heading: string; body: ReactNode }[] }) {
   return (
-    <section aria-label={title} className="mx-auto w-full max-w-7xl px-4 py-6 md:py-8">
+    <section aria-label={title} className="below-fold mx-auto w-full max-w-7xl px-4 py-6 md:py-8">
       <SectionHeader title={title} />
       <div className="mt-3 grid gap-3 md:grid-cols-3 md:gap-4">
         {blocks.map((block) => (

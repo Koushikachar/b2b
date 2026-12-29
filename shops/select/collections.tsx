@@ -1,4 +1,5 @@
 import { showcaseCards } from "@/lib/showcase-cards"
+import { SELECT_ROW_FIRST } from "@/lib/showcase"
 import {
   getCachedDealsStoreId,
   getCachedPromoCollections,
@@ -40,9 +41,9 @@ export async function SelectPromotionalCollections() {
       </nav>
       <div className="grid gap-4 md:grid-cols-2">
         <PromoCollectionCard config={WINNING_COLLECTION}
-          products={showcaseCards(collections.winning as unknown as ProductCardData[])} priority />
+          products={showcaseCards(collections.winning.slice(0, SELECT_ROW_FIRST) as unknown as ProductCardData[])} priority />
         <PromoCollectionCard config={HOT_SELLING_COLLECTION}
-          products={showcaseCards(collections.hotSelling as unknown as ProductCardData[])} priority />
+          products={showcaseCards(collections.hotSelling.slice(0, SELECT_ROW_FIRST) as unknown as ProductCardData[])} />
       </div>
       {liveEvent ? <PromoEventCard event={liveEvent} /> : null}
     </section>

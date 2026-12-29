@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   const shop = params.get("shop")
   const kind = params.get("kind") ?? ""
   const page = Number(params.get("page"))
-  if (!isShopSlug(shop) || shop === "ecom-package" || !isShowcaseKind(kind) || !Number.isSafeInteger(page * SHOWCASE_BATCH) || !Number.isInteger(page) || page < 2) {
+  if (!isShopSlug(shop) || shop === "ecom-package" || !isShowcaseKind(kind) || !Number.isSafeInteger(page * SHOWCASE_BATCH) || !Number.isInteger(page) || page < 1) {
     return new Response(null, { status: 400 })
   }
 

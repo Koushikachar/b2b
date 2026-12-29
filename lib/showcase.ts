@@ -1,6 +1,8 @@
 import type { ShowcaseFlag } from "@/lib/storefront"
 
 export const SHOWCASE_BATCH = 12
+/** Select's rows start with these; the rest load at the first swipe. */
+export const SELECT_ROW_FIRST = 6
 
 /**
  * Home-page showcase tabs. A supplier switches a product into one from the

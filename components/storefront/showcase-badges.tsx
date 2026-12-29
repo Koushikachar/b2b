@@ -18,38 +18,20 @@ export function hasShowcaseBadge(product: Flags): boolean {
 /**
  * "Winning" / "Hot Selling" badges for a product in those showcases (both when
  * in both), side by side. "sm": product cards; "lg": the product page, beside
- * the title. `iconOnly`: crown / fire squares (phone cards); the word stays for
- * screen readers and as a tooltip.
+ * the title. `iconOnPhone`: crown / fire squares on phones, icon and word from
+ * sm up; screen readers always get the word.
  */
 export function ShowcaseBadges({
   product,
   size = "sm",
-  iconOnly = false,
+  iconOnPhone = false,
   className,
 }: {
   product: Flags
   size?: "sm" | "lg"
-  iconOnly?: boolean
+  iconOnPhone?: boolean
   className?: string
 }) {
-  if (iconOnly) {
-    const shown = BADGES.filter((badge) => product[badge.flag])
-    if (shown.length === 0) return null
-    return (
-      <span className={cn("flex items-center gap-1", className)}>
-        {shown.map((badge) => (
-          <span
-            key={badge.flag}
-            title={badge.short}
-            className={cn("inline-flex size-5 items-center justify-center rounded-sm text-white shadow-xs", badge.tone)}
-          >
-            <HugeiconsIcon icon={badge.icon} strokeWidth={2.2} aria-hidden className="size-3" />
-            <span className="sr-only">{badge.short}</span>
-          </span>
-        ))}
-      </span>
-    )
-  }
   const shown = BADGES.filter((badge) => product[badge.flag])
   if (shown.length === 0) return null
   return (
@@ -57,10 +39,12 @@ export function ShowcaseBadges({
       {shown.map((badge) => (
         <span
           key={badge.flag}
+          title={iconOnPhone ? badge.short : undefined}
           className={cn(
-            "inline-flex items-center gap-1 rounded-sm leading-none font-bold whitespace-nowrap text-white shadow-xs",
+            "inline-flex items-center rounded-sm leading-none font-bold whitespace-nowrap text-white shadow-xs",
             badge.tone,
-            size === "sm" ? "px-1.5 py-1 text-micro" : "px-2 py-1.5 text-sm",
+            iconOnPhone ? "size-5 justify-center sm:size-auto sm:gap-1 sm:px-1.5 sm:py-1 sm:text-micro" : "gap-1",
+            iconOnPhone ? null : size === "sm" ? "px-1.5 py-1 text-micro" : "px-2 py-1.5 text-sm",
           )}
         >
           <HugeiconsIcon
@@ -69,7 +53,7 @@ export function ShowcaseBadges({
             aria-hidden
             className={size === "sm" ? "size-3" : "size-4"}
           />
-          {size === "sm" ? badge.short : badge.long}
+          <span className={iconOnPhone ? "sr-only sm:not-sr-only" : undefined}>{size === "sm" ? badge.short : badge.long}</span>
         </span>
       ))}
     </span>

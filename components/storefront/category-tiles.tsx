@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { SoftLink } from "@/components/storefront/soft-link"
 import { publicTransformedImageUrl } from "@/lib/storage"
+import { OUT_OF_STOCK } from "@/lib/stock"
 import { cn } from "@/lib/utils"
 import { ProductImage } from "@/components/storefront/product-image"
 
@@ -95,7 +96,7 @@ export function CategoryTile({
  * "Shop by category" row inside the catalogue: tapping a tile filters the
  * product list below in place (same URL contract as the sidebar), the chosen
  * tile is highlighted, and "Clear" removes the category filter. Categories with
- * products come first, most-stocked first.
+ * products come first, most-stocked first; "Out of stock" is last.
  */
 export function CategoryFilterRail({
   categories,
@@ -110,6 +111,7 @@ export function CategoryFilterRail({
 }) {
   const sorted = [...categories].sort(
     (a, b) =>
+      Number(a.slug === OUT_OF_STOCK.slug) - Number(b.slug === OUT_OF_STOCK.slug) ||
       Number(b.product_count > 0) - Number(a.product_count > 0) ||
       b.product_count - a.product_count ||
       a.name.localeCompare(b.name)

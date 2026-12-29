@@ -13,13 +13,6 @@ import { DEFAULT_OG_IMAGE, SELECT_MIN_ORDER } from "@/lib/seo"
 import type { CatalogueSearchParams } from "@/lib/catalogue"
 import { AllProductsSection } from "@/components/storefront/home-sections"
 import { SearchMegaMenuSection } from "@/components/storefront/search-mega-menu-section"
-import {
-  CatalogueSkeleton,
-  SearchHeroSkeleton,
-  PromotionalCollectionsSkeleton,
-  RecommendedProductsSkeleton,
-  TopCategoriesSkeleton,
-} from "@/components/storefront/skeletons"
 
 export const metadata: Metadata = {
   // absolute: the brand already leads, so skip the "| Direct2Hub" suffix.
@@ -43,21 +36,15 @@ export default async function SelectPage({
     <div className="min-h-full bg-white">
       <h1 className="sr-only">Direct2Hub Select — wholesale products for online sellers in India</h1>
 
-      <Suspense fallback={<SearchHeroSkeleton />}>
-        <SearchMegaMenuSection />
-      </Suspense>
+      {/* The top of the page has no Suspense: its data is cached, and swapping
+          placeholders for it kept slow phones on a grey page for seconds. */}
+      <SearchMegaMenuSection />
 
-      <Suspense fallback={null}>
-        <HomeHeroSection slot="select_hero" />
-      </Suspense>
+      <HomeHeroSection slot="select_hero" />
 
-      <Suspense fallback={<PromotionalCollectionsSkeleton />}>
-        <SelectPromotionalCollections />
-      </Suspense>
+      <SelectPromotionalCollections />
 
-      <Suspense fallback={<TopCategoriesSkeleton />}>
-        <TopCategoriesSection />
-      </Suspense>
+      <TopCategoriesSection />
 
       <Suspense fallback={null}>
         <RecentlyViewedSection />
@@ -68,13 +55,15 @@ export default async function SelectPage({
       </Suspense>
 
       {/* Real customer delivery videos, the same as on Core; hidden until any are uploaded. */}
-      <Suspense fallback={null}>
+      <div className="below-fold">
         <DeliveryVideosSection />
-      </Suspense>
+      </div>
 
-      <Suspense fallback={<RecommendedProductsSkeleton />}>
-        <RecommendedProductsSection storeId={selectStoreId} />
-      </Suspense>
+      <div className="below-fold">
+        <Suspense fallback={null}>
+          <RecommendedProductsSection storeId={selectStoreId} />
+        </Suspense>
+      </div>
 
       {/* Above the product list: that one keeps loading, so nothing under it is ever seen. */}
       <BuyingGuide
@@ -106,17 +95,7 @@ export default async function SelectPage({
         ]}
       />
 
-      <Suspense
-        fallback={
-          <section className="border-y border-border bg-muted/60">
-            <div className="mx-auto w-full max-w-[1440px] px-4 py-4 sm:py-5">
-              <CatalogueSkeleton />
-            </div>
-          </section>
-        }
-      >
-        <AllProductsSection searchParams={sp} storeId={selectStoreId} basePath="/select" shopSlug="d2h-select" />
-      </Suspense>
+      <AllProductsSection searchParams={sp} storeId={selectStoreId} basePath="/select" shopSlug="d2h-select" />
     </div>
   )
 }

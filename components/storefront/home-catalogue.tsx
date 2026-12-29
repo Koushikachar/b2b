@@ -122,8 +122,9 @@ export function HomeCatalogue({
   }
 
   return (
-    <div ref={ref}>
-      <CatalogueSkeleton />
+    // The placeholder is about 400 elements: built only once the visitor is near.
+    <div ref={ref} className="min-h-120">
+      {requested ? <CatalogueSkeleton /> : null}
     </div>
   )
 }
