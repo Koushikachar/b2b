@@ -35,7 +35,7 @@ export function ProductReadiness({
     { ok: titleLength >= 10, label: "Title — at least 10 characters" },
     { ok: descriptionLength >= DESCRIPTION_MIN_TEXT_CHARS, label: `Description — at least ${DESCRIPTION_MIN_TEXT_CHARS} characters of text` },
     { ok: totalImages >= MIN_PRODUCT_IMAGES, label: `Gallery — ${MIN_PRODUCT_IMAGES}+ images (${Math.min(totalImages, MAX_PRODUCT_IMAGES)}/${MAX_PRODUCT_IMAGES})` },
-    { ok: price > 0, label: "Selling price set" },
+    { ok: price > 0, label: "Base price set" },
   ];
   const done = checks.filter((c) => c.ok).length;
 

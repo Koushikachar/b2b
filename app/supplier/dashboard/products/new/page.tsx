@@ -5,6 +5,7 @@ import { LOGIN_PATH } from "@/lib/auth/paths";
 import { getSupplierContext } from "@/lib/auth/guard";
 import { getDashboardStore } from "@/lib/supplier/dashboard-store";
 import { getCachedActiveCategories } from "@/lib/storefront-cache";
+import { COMPANY_MARGINS, shopMargin } from "@/lib/pricing";
 import { ProductForm } from "../product-form";
 
 export default async function NewSupplierProductPage() {
@@ -17,12 +18,18 @@ export default async function NewSupplierProductPage() {
   if (!ctx.verified) redirect("/supplier/dashboard");
 
   // Cached category list; new products belong to the store the dashboard is switched to.
-  const [categories, { store }] = await Promise.all([getCachedActiveCategories(), getDashboardStore()]);
+  const [categories, { store }, { data: company, error: marginError }] = await Promise.all([
+    getCachedActiveCategories(),
+    getDashboardStore(),
+    supabase.from("companies").select(COMPANY_MARGINS).eq("id", ctx.companyId).maybeSingle(),
+  ]);
+  if (marginError) throw marginError;
   const options = categories.map(({ id, name }) => ({ id, name }));
 
   return (
     <ProductForm
       packageStore={store?.slug === "ecom-package"}
+      marginPct={shopMargin(company, store)}
       key={store?.id}
       mode="create"
       categories={options}

@@ -21,6 +21,7 @@ import {
   plainTextLength,
 } from "@/lib/supplier/rich-text";
 import { PRODUCT_GST_RATES, PRODUCT_UNITS, discountPercent } from "@/lib/supplier/products";
+import { customerPrice } from "@/lib/pricing";
 import type { CategoryOption, FieldErrorHelpers } from "./product-form-types";
 
 const RichTextEditor = dynamic(
@@ -39,38 +40,11 @@ function toKg(raw: string, unit: WeightUnit): string {
   return String(Number((n * KG_PER_UNIT[unit]).toFixed(6)));
 }
 
-/** Live "₹199 → ₹50 · 75% off" preview of how the price reads to buyers. */
-function PricePreview({ mrp, price }: { mrp: string; price: string }) {
-  const mrpValue = Number(mrp);
-  const priceValue = Number(price);
-  if (!(priceValue > 0)) return null;
-  const off = discountPercent(mrpValue > 0 ? mrpValue : null, priceValue);
-  const rupees = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-
-  return (
-    <div
-      aria-live="polite"
-      className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-lg border border-brand-100 bg-brand-50 px-3 py-2.5 sm:col-span-2"
-    >
-      <span className="text-xs font-medium text-muted-foreground">Buyers see:</span>
-      {off > 0 ? (
-        <span className="text-sm text-muted-foreground line-through tabular-nums">{rupees(mrpValue)}</span>
-      ) : null}
-      <span className="text-lg font-bold text-primary tabular-nums">{rupees(priceValue)}</span>
-      <span className="text-xs text-muted-foreground">+ GST</span>
-      {off > 0 ? (
-        <span className="rounded-sm bg-success/10 px-1.5 py-0.5 text-xs font-semibold text-success tabular-nums">
-          {off}% off
-        </span>
-      ) : mrpValue > 0 ? (
-        <span className="text-xs text-destructive">MRP should be higher than the selling price to show a discount.</span>
-      ) : null}
-    </div>
-  );
-}
+const rupees = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 export function ProductInformationSection({
   packageStore = false,
+  marginPct,
   categories,
   invalidFor,
   errorFor,
@@ -79,6 +53,8 @@ export function ProductInformationSection({
   skuDuplicate,
 }: {
   packageStore?: boolean;
+  /** This shop's margin: buy price = base price + margin. */
+  marginPct: number;
   categories: CategoryOption[];
   invalidFor: FieldErrorHelpers["invalidFor"];
   errorFor: FieldErrorHelpers["errorFor"];
@@ -87,6 +63,9 @@ export function ProductInformationSection({
   skuDuplicate?: boolean | null;
 }) {
   const v = (key: string): string => formValues.get(key) ?? "";
+  const buyPrice = customerPrice(Number(v("price_per_unit")), marginPct);
+  const mrpValue = Number(v("mrp"));
+  const mrpOff = discountPercent(mrpValue > 0 ? mrpValue : null, buyPrice);
   const descriptionLength = plainTextLength(v("description"));
   // Weight: typed value + unit, converted to kg for the hidden field. Saved
   // products start in kg (carton_weight_input is unset until the first edit).
@@ -238,18 +217,31 @@ export function ProductInformationSection({
         <FieldLegend>Pricing</FieldLegend>
         <FieldGroup className="grid gap-7 sm:grid-cols-2">
           <Field>
-            <FieldLabel htmlFor="mrp">MRP (optional)</FieldLabel>
-            <Input id="mrp" name="mrp" type="number" min={0.01} step="0.01" inputMode="decimal" aria-invalid={invalidFor("mrp")} value={v("mrp")} onChange={(e) => onValueChange("mrp", e.target.value)} placeholder="199" />
-            <FieldDescription>Original price. Shown crossed out with the discount %.</FieldDescription>
-            {errorFor("mrp")}
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="price_per_unit">{packageStore ? "Price per pack" : "Selling price"}</FieldLabel>
+            <FieldLabel htmlFor="price_per_unit">Base price</FieldLabel>
             <Input id="price_per_unit" name="price_per_unit" required type="number" min={0.01} step="0.01" inputMode="decimal" aria-invalid={invalidFor("price_per_unit")} value={v("price_per_unit")} onChange={(e) => onValueChange("price_per_unit", e.target.value)} placeholder="50" />
-            <FieldDescription>{packageStore ? "Enter the price for the whole pack. A separate GST rate adds tax on top." : "Price per unit, before GST."}</FieldDescription>
+            <FieldDescription>{packageStore ? "Your price for the whole pack, before margin and GST." : "Your price per unit, before margin and GST."}</FieldDescription>
             {priceError ? <FieldError>{priceError}</FieldError> : errorFor("price_per_unit")}
           </Field>
-          {!packageStore && <PricePreview mrp={v("mrp")} price={v("price_per_unit")} />}
+          <Field>
+            <FieldLabel htmlFor="buy_price">Buy price</FieldLabel>
+            {/* Shown only: the shop's margin sets it, so it is not submitted. */}
+            <output id="buy_price" htmlFor="price_per_unit" className="flex h-9 items-center rounded-lg border border-brand-100 bg-brand-50 px-3 text-base font-bold text-primary tabular-nums">
+              {buyPrice > 0 ? rupees(buyPrice) : "—"}
+            </output>
+            <FieldDescription>What buyers pay: base price + {marginPct}% margin. GST is extra.</FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="mrp">MRP (optional)</FieldLabel>
+            <Input id="mrp" name="mrp" type="number" min={0.01} step="0.01" inputMode="decimal" aria-invalid={invalidFor("mrp")} value={v("mrp")} onChange={(e) => onValueChange("mrp", e.target.value)} placeholder="199" />
+            <FieldDescription>
+              {mrpOff > 0
+                ? `Shown crossed out: ${mrpOff}% off.`
+                : mrpValue > 0 && buyPrice > 0
+                  ? "MRP should be higher than the buy price to show a discount."
+                  : "Original price. Shown crossed out with the discount %."}
+            </FieldDescription>
+            {errorFor("mrp")}
+          </Field>
           <Field>
             <FieldLabel htmlFor="unit">Selling unit (optional)</FieldLabel>
             <NativeSelect id="unit" name="unit" aria-invalid={invalidFor("unit")} value={v("unit")} onChange={(e) => onValueChange("unit", e.target.value)}>

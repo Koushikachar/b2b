@@ -101,6 +101,7 @@ export function ProductForm({
   description,
   storeId,
   packageStore = false,
+  marginPct,
 }: {
   mode: "create" | "edit"
   product?: ExistingProduct
@@ -109,6 +110,7 @@ export function ProductForm({
   description: string
   storeId?: string
   packageStore?: boolean
+  marginPct: number
 }) {
   const boundAction =
     mode === "create"
@@ -863,6 +865,7 @@ export function ProductForm({
           <div className="flex min-w-0 flex-col gap-4">
             <ProductInformationSection
               packageStore={packageStore}
+              marginPct={marginPct}
               categories={categories}
               invalidFor={invalidFor}
               errorFor={errorFor}

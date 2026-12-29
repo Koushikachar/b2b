@@ -8,6 +8,7 @@ import { getSupplierContext } from "@/lib/auth/guard";
 import { getCachedActiveCategories } from "@/lib/storefront-cache";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { COMPANY_MARGINS, shopMargin } from "@/lib/pricing";
 import { ProductForm, type ExistingProduct } from "../../product-form";
 
 export default async function EditSupplierProductPage({
@@ -59,7 +60,7 @@ export default async function EditSupplierProductPage({
   }
 
   // Images, variants, base prices and categories are independent reads.
-  const [{ data: images }, { data: variants }, { data: basePrices, error: basePricesError }, categories, mrpResult] =
+  const [{ data: images }, { data: variants }, { data: basePrices, error: basePricesError }, categories, mrpResult, { data: company, error: marginError }] =
     await Promise.all([
       supabase.from("product_images").select("id, path").eq("product_id", id).order("sort"),
       supabase
@@ -77,11 +78,13 @@ export default async function EditSupplierProductPage({
       categoriesPromise,
       // Separate read: tolerates a database without the `mrp` column yet.
       supabase.from("products").select("mrp").eq("id", id).maybeSingle(),
+      supabase.from("companies").select(COMPANY_MARGINS).eq("id", companyId).maybeSingle(),
     ]);
   const mrp = mrpResult.error ? null : (mrpResult.data?.mrp as number | null) ?? null;
 
   // Never fall through to a zero base price here: the form would prefill 0 and
   // the supplier's real price would look like a mistake.
+  if (marginError) throw marginError;
   if (basePricesError) {
     console.error(
       "supplier_prices lookup failed:",
@@ -145,6 +148,7 @@ export default async function EditSupplierProductPage({
   return (
     <ProductForm
       packageStore={store?.slug === "ecom-package"}
+      marginPct={shopMargin(company, store)}
       storeId={store.id}
       // Remount from the saved data after each save (the form stays open).
       key={id + ":" + String(product.updated_at ?? "")}

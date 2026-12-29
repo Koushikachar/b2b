@@ -156,7 +156,7 @@ export function VariantsSection({
                 className={`hidden border-b border-border bg-muted/40 px-3 py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase md:grid ${ROW_GRID}`}
               >
                 <span>Variant</span>
-                <span>Price ₹</span>
+                <span>Base price ₹</span>
                 <span>Stock</span>
                 <span>MOQ</span>
                 <span>SKU (optional)</span>
@@ -167,8 +167,8 @@ export function VariantsSection({
                     <p id={`variant-${i}-label`} className="col-span-2 truncate text-sm font-semibold md:col-span-1">
                       {v.label}
                     </p>
-                    <VariantCell label="Price ₹">
-                      <Input id={`variant-${i}-price`} aria-label={`${v.label} price`} required type="number" min={0.01} step="0.01" inputMode="decimal" aria-invalid={invalidFor(`variant-${i}-price`)} value={v.price || ""} onChange={(e) => onUpdateVariant(i, { price: Number(e.target.value) })} placeholder="0.00" />
+                    <VariantCell label="Base price ₹">
+                      <Input id={`variant-${i}-price`} aria-label={`${v.label} base price`} required type="number" min={0.01} step="0.01" inputMode="decimal" aria-invalid={invalidFor(`variant-${i}-price`)} value={v.price || ""} onChange={(e) => onUpdateVariant(i, { price: Number(e.target.value) })} placeholder="0.00" />
                     </VariantCell>
                     <VariantCell label="Stock">
                       <Input id={`variant-${i}-stock`} aria-label={`${v.label} stock`} type="number" min={0} step="1" inputMode="numeric" aria-invalid={invalidFor(`variant-${i}-stock`)} value={v.stock_qty} onChange={(e) => onUpdateVariant(i, { stock_qty: Number(e.target.value) })} />
