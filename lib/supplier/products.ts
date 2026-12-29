@@ -9,7 +9,7 @@ import {
 } from "@/lib/supplier/rich-text";
 
 export const PRODUCT_UNITS = ["pcs", "kg", "box", "mtr", "ltr", "pack"] as const;
-export const PRODUCT_GST_RATES = [0, 5, 12, 18, 28] as const;
+export const PRODUCT_GST_RATES = [0, 3, 5, 12, 18, 28] as const;
 export const PRODUCT_STATUSES = ["draft", "pending", "approved", "rejected"] as const;
 
 export const MAX_PRODUCT_IMAGES = 20;
