@@ -49,7 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     allProducts(supabase),
     packagePaths(),
     supabase.from("categories").select("slug").eq("is_active", true).limit(500),
-    supabase.from("storefront_suppliers").select("id").limit(1000),
+    supabase.from("storefront_supplier_directory").select("id").gt("product_count", 0).limit(1000),
   ]);
 
   return [

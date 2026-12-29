@@ -1,18 +1,20 @@
 "use client"
 
-import { useEffect, useRef, useSyncExternalStore } from "react"
+import { useEffect, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import Script from "next/script"
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? ""
-const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY ?? ""
-const POSTHOG_HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com"
+// Public by design: every visitor's browser receives it. Never records localhost.
+const CLARITY_ID = process.env.NODE_ENV === "production" ? "100he0ocxre" : ""
 // Seller and admin dashboards are never tracked or recorded.
 const UNTRACKED = /^\/(supplier|admin)(\/|$)/
 const untracked = () => typeof window !== "undefined" && UNTRACKED.test(window.location.pathname)
 const STORAGE_KEY = "d2h:analytics-consent"
 type Consent = "granted" | "denied" | null
+type ClarityQueue = ((...args: unknown[]) => void) & { q?: unknown[][] }
+type ClarityWindow = Window & { clarity?: ClarityQueue }
 
 // Consent lives in localStorage; a tiny external store keeps every reader in
 // sync and renders nothing on the server (no hydration mismatch).
@@ -39,49 +41,36 @@ function subscribe(listener: () => void) {
 }
 
 /**
- * Google Analytics and PostHog, loaded only after the visitor accepts. Without
- * NEXT_PUBLIC_GA_ID or NEXT_PUBLIC_POSTHOG_KEY nothing renders: the site's own cookies (sign-in) are
+ * Google Analytics and Microsoft Clarity, loaded only after the visitor accepts. Without
+ * NEXT_PUBLIC_GA_ID and a Clarity project nothing renders: the site's own cookies (sign-in) are
  * strictly necessary and need no banner.
  */
 export function AnalyticsConsent() {
   const consent = useSyncExternalStore(subscribe, readConsent, () => "denied" as Consent)
   const pathname = usePathname()
-  const pausedRecording = useRef(false)
 
-  // PostHog: what shoppers do on the site. Loaded only after "Accept". Typed
-  // text (OTP, password, mobile, GST, address) and anything marked
-  // data-private is hidden in recordings; nobody is named. Seller and admin
-  // pages are skipped completely.
+  // Clarity: recordings and heatmaps of what shoppers do. Loaded only after
+  // "Accept". Clarity hides typed text itself, and data-clarity-mask hides
+  // names, addresses and GST. Seller and admin pages: never started there, and
+  // stopped for the rest of the visit when a shopper opens one.
   useEffect(() => {
-    if (consent !== "granted" || !POSTHOG_KEY) return
-    const skip = UNTRACKED.test(pathname ?? "")
-    void import("posthog-js").then(({ default: posthog }) => {
-      if (!posthog.__loaded) {
-        if (skip) return
-        posthog.init(POSTHOG_KEY, {
-          api_host: POSTHOG_HOST,
-          defaults: "2025-11-30",
-          person_profiles: "identified_only",
-          session_recording: {
-            maskAllInputs: true,
-            maskTextSelector: "[data-private], [data-private] *",
-          },
-          // Anything sent while on a seller or admin page is dropped.
-          before_send: (event) => (untracked() ? null : event),
-        })
-        return
-      }
-      if (skip && posthog.sessionRecordingStarted()) {
-        pausedRecording.current = true
-        posthog.stopSessionRecording()
-      } else if (!skip && pausedRecording.current) {
-        pausedRecording.current = false
-        posthog.startSessionRecording()
-      }
-    })
+    if (consent !== "granted" || !CLARITY_ID) return
+    const w = window as ClarityWindow
+    if (UNTRACKED.test(pathname ?? "")) {
+      w.clarity?.("stop")
+      return
+    }
+    if (w.clarity) return
+    const queue: ClarityQueue = (...args) => void (queue.q ??= []).push(args)
+    w.clarity = queue
+    queue("consentv2", { ad_Storage: "denied", analytics_Storage: "granted" })
+    const script = document.createElement("script")
+    script.async = true
+    script.src = `https://www.clarity.ms/tag/${CLARITY_ID}`
+    document.head.appendChild(script)
   }, [consent, pathname])
 
-  if (!GA_ID && !POSTHOG_KEY) return null
+  if (!GA_ID && !CLARITY_ID) return null
 
   return (
     <>

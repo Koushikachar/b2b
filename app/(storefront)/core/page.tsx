@@ -31,7 +31,7 @@ import {
 // "trending": that section was removed from the site.
 const HOME_TITLE = "Direct2Hub – All-in-One Ecommerce Enablement Platform"
 const HOME_DESCRIPTION =
-  "Direct2Hub, the all-in-one ecommerce enablement platform. Source winning and hot selling products across 13 categories, with GST invoices and 5–7 day delivery."
+  "Direct2Hub, the all-in-one ecommerce enablement platform. Buy winning and hot selling products at wholesale prices, with GST invoices and 5–7 day delivery."
 
 export const metadata: Metadata = {
   // absolute: the brand already leads, so skip the "| Direct2Hub" suffix.

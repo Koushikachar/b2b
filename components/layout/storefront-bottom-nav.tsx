@@ -66,7 +66,7 @@ export function StorefrontBottomNav({
   const storeActive = isStorefrontTabActive("store", pathname)
   const cartActive = pathname === "/cart"
   const accountActive = isStorefrontTabActive("account", pathname)
-  // "More" opens More Services, which also carries search + catalogue links.
+  // "Services" opens More Services, which also carries search + catalogue links.
   const moreActive =
     pathname === "/services" ||
     isStorefrontTabActive("products", pathname, hasSearch) ||
@@ -131,7 +131,7 @@ export function StorefrontBottomNav({
           aria-current={moreActive ? "page" : undefined}
           className={itemClass(moreActive)}
         >
-          <ItemContent icon={Menu01Icon} label="More" active={moreActive} />
+          <ItemContent icon={Menu01Icon} label="Services" active={moreActive} />
         </Link>
       </nav>
     </div>

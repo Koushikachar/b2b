@@ -11,14 +11,14 @@ import { PackageCategoryRow } from "@/shops/package/home"
 import { localPackagePreview, previewingPackage } from "@/shops/package/local-preview"
 
 export const metadata: Metadata = {
-  title: "Browse All Products",
+  title: "Wholesale Products Online in India",
   description:
-    "Browse products with live pricing and MOQs from Indian suppliers. Filter by category, price, MOQ and availability.",
+    "Browse wholesale products with live prices and low minimum quantities for shops, resellers and online stores in India. Filter by category and price.",
   alternates: { canonical: "/products" },
   openGraph: {
-    title: "Browse All Products",
+    title: "Wholesale Products Online in India",
     description:
-      "Browse products with live pricing and MOQs from Indian suppliers. Filter by category, price, MOQ and availability.",
+      "Browse wholesale products with live prices and low minimum quantities for shops, resellers and online stores in India. Filter by category and price.",
     url: "/products",
     images: [DEFAULT_OG_IMAGE],
   },

@@ -14,6 +14,7 @@ import { ProductGridSkeleton } from "@/components/storefront/skeletons";
 import { createClient } from "@/lib/supabase/server";
 import { fetchCustomerPriceMap } from "@/lib/storefront";
 import { publicTransformedImageUrl } from "@/lib/storage";
+import { getCachedSupplierDirectory } from "@/lib/storefront-cache";
 import { DEFAULT_OG_IMAGE } from "@/lib/seo";
 
 type StorePageProps = {
@@ -44,7 +45,7 @@ const getStorefrontSupplier = cache(async (companyId: string) => {
 
 export async function generateMetadata({ params }: StorePageProps): Promise<Metadata> {
   const { companyId } = await params;
-  const store = await getStorefrontSupplier(companyId);
+  const [store, directory] = await Promise.all([getStorefrontSupplier(companyId), getCachedSupplierDirectory()]);
   if (!store) return {};
   const location = [store.city, store.state].filter(Boolean).join(", ");
   const title = `${store.business_name} — Supplier Store`;
@@ -52,6 +53,7 @@ export async function generateMetadata({ params }: StorePageProps): Promise<Meta
     title,
     description: `Shop products from ${store.business_name}${location ? `, ${location}` : ""} — a supplier with live pricing and MOQs.`,
     alternates: { canonical: `/store/${companyId}` },
+    ...(directory.some((supplier) => supplier.id === companyId) ? {} : { robots: { index: false, follow: true } }),
     openGraph: {
       title,
       description: `Shop products from ${store.business_name}${location ? `, ${location}` : ""} — a supplier with live pricing and MOQs.`,

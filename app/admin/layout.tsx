@@ -44,7 +44,7 @@ export default async function AdminLayout({
   await requireAdminMfa(supabase);
 
   return (
-    <SidebarProvider>
+    <SidebarProvider data-clarity-mask="true">
       <Suspense>
         <AdminSidebar
           pendingCount={0}

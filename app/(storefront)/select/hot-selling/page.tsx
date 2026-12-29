@@ -7,7 +7,8 @@ type Props = { searchParams: Promise<{ page?: string }> }
 export async function generateMetadata({ searchParams }: Props) {
   const page = listingPage((await searchParams).page)
   return {
-    title: listingTitle(SHOWCASES["hot-selling"].title + " - Direct2Hub Select", page),
+    title: { absolute: listingTitle(SHOWCASES["hot-selling"].selectSeoTitle, page) },
+    description: `Buy ${SHOWCASES["hot-selling"].title.toLowerCase()} at wholesale prices for your online store. Live prices, low MOQs and GST invoices, with delivery across India.`,
     alternates: { canonical: listingPath("/select/hot-selling", page) },
   }
 }

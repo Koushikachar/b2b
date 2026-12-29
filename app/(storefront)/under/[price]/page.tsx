@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!limit) return { robots: { index: false, follow: false } }
   return {
     title: { absolute: `Products Under ₹${limit} for Online Sellers – Direct2Hub` },
-    description: `Products priced up to ₹${limit} each, ready to ship from Direct2Hub. Live prices, low MOQs, GST invoices and 5–7 day delivery across India.`,
+    description: `Wholesale products up to ₹${limit} each, ready to ship from Direct2Hub. Live prices, low MOQs, GST invoices and 5–7 day delivery across India.`,
     alternates: { canonical: `/under/${limit}` },
   }
 }

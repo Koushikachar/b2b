@@ -13,7 +13,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (!isShowcaseKind(kind)) return { robots: { index: false, follow: false } }
   return {
     title: { absolute: listingTitle(SHOWCASES[kind].seoTitle, page) },
-    description: `${SHOWCASES[kind].title} on Direct2Hub: ${SHOWCASES[kind].pitch.replace(/\.$/, "").toLowerCase()}. Live prices, low MOQs, GST invoices and 5–7 day delivery.`,
+    description: `${SHOWCASES[kind].title} on Direct2Hub: ${SHOWCASES[kind].pitch.replace(/\.$/, "").toLowerCase()}. Wholesale prices, low MOQs, GST invoices and 5–7 day delivery.`,
     alternates: { canonical: listingPath(`/collections/${kind}`, page) },
   }
 }

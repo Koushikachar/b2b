@@ -509,6 +509,8 @@ export const getCachedSupplierDirectory = unstable_cache(
     const { data, error } = await client
       .from("storefront_supplier_directory")
       .select("id, business_name, city, state, logo_path, created_at, product_count, category_names")
+      // A supplier without products has nothing to show visitors or Google.
+      .gt("product_count", 0)
       .limit(1000);
 
     if (!error) {

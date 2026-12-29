@@ -64,7 +64,7 @@ export default async function SupplierDashboardLayout({
   }
 
   return (
-    <SidebarProvider>
+    <SidebarProvider data-clarity-mask="true">
       <Suspense>
         <SupplierSidebar
           user={{

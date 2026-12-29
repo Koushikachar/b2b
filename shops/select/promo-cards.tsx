@@ -35,7 +35,7 @@ export function PriceShortcut({ config, products }: {
 }) {
   const photos = products.filter((product) => product.images?.length).slice(0, 2)
   return (
-    <Link href={config.href} aria-label={config.title}
+    <Link href={config.href} prefetch={false} aria-label={config.title}
       className="group relative mx-auto flex aspect-square w-full max-w-20 items-center justify-center rounded-full border border-brand-200 bg-brand-50 text-brand-navy shadow-xs before:absolute before:inset-[3px] before:rounded-full before:border before:border-dashed before:border-brand-300 md:before:hidden outline-offset-2 transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-ring md:aspect-auto md:h-20 md:max-w-none md:justify-between md:overflow-hidden md:rounded-xl md:border md:px-4">
       <span className="flex flex-col items-center gap-0.5 md:items-start">
         <span className="text-[10px] font-bold uppercase tracking-widest text-brand-800 md:text-xs">Under</span>

@@ -10,6 +10,7 @@ function table(name: string) {
   const q = {
     select: () => q,
     eq: () => q,
+    gt: () => q,
     order: () => q,
     limit: () => q,
     range: (a: number, b: number) => ((from = a), (to = Math.min(b, a + 999)), q),

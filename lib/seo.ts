@@ -7,16 +7,19 @@ import { stripHtml } from "@/lib/supplier/rich-text"
 
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`
 
+/** Select's stores.min_order_value, for texts; the cart itself reads the database. */
+export const SELECT_MIN_ORDER = rupees(4000)
+
 /**
  * Share image for pages that set their own openGraph: Next.js replaces the
  * whole openGraph object, which drops app/opengraph-image unless it is listed
  * again (those pages showed no picture when shared on WhatsApp / social).
  */
 export const DEFAULT_OG_IMAGE = {
-  url: "/opengraph-image",
+  url: "/opengraph-image.jpg",
   width: 1200,
   height: 630,
-  alt: "Direct2Hub — All-in-one ecommerce enablement platform",
+  alt: "Direct2Hub — wholesale products for online sellers",
 }
 
 export type Faq = { question: string; answer: string }
@@ -31,6 +34,11 @@ export const FAQS: Faq[] = [
     question: "Who can buy from Direct2Hub?",
     answer:
       "Ecommerce sellers, retail shop owners, resellers, dropshippers and small business owners can buy from Direct2Hub. Create a free account with your email or Google account and start ordering.",
+  },
+  {
+    question: "Can I buy products at wholesale prices from Direct2Hub?",
+    answer:
+      "Yes. Direct2Hub sells to resellers, shop owners and online sellers at wholesale prices. Every product shows its price per piece and its minimum quantity, and every order comes with a GST invoice.",
   },
   {
     question: "What is Direct2Hub Core?",
@@ -49,7 +57,7 @@ export const FAQS: Faq[] = [
   },
   {
     question: "What is the minimum order value on Direct2Hub?",
-    answer: `The minimum cart value is ${rupees(MIN_CART_VALUE)} per order. Each product also shows its own minimum order quantity (MOQ), and many products can be ordered from a single piece, so you can mix several products to reach ${rupees(MIN_CART_VALUE)}.`,
+    answer: `The minimum order is ${rupees(MIN_CART_VALUE)} in Core and ${SELECT_MIN_ORDER} in Select. Package has no minimum order value. Each product also shows its own minimum order quantity (MOQ), and many products can be ordered from a single piece, so you can mix several products to reach the minimum.`,
   },
   {
     question: "Do I get a GST invoice for my order?",
@@ -269,10 +277,12 @@ export function llmsTxt(siteUrl: string, categories: { name: string; slug: strin
   return [
     `# ${COMPANY.brand}`,
     "",
-    `> ${COMPANY.brand} is an all-in-one ecommerce enablement platform for Indian sellers (${COMPANY.legalName}, Kundapura, Karnataka). Ecommerce sellers, resellers and retailers source products from suppliers with live prices, a ${rupees(MIN_CART_VALUE)} minimum cart value, GST invoices, 5–7 day delivery via ${COMPANY.shippingPartner}, and free delivery damage protection on eligible shipments.`,
+    `> ${COMPANY.brand} is an all-in-one ecommerce enablement platform for Indian sellers (${COMPANY.legalName}, Kundapura, Karnataka). Ecommerce sellers, resellers and retailers source products from suppliers with live wholesale prices, a minimum order of ${rupees(MIN_CART_VALUE)} in Core and ${SELECT_MIN_ORDER} in Select, GST invoices, 5–7 day delivery via ${COMPANY.shippingPartner}, and free delivery damage protection on eligible shipments.`,
     "",
     "## Key pages",
     link("All products", "/products", "full catalogue with prices and MOQs"),
+    link("Winning products", "/select/winning", "seller-picked products that sell well"),
+    link("Hot selling products", "/select/hot-selling", "products moving fast now"),
     link("Categories", "/categories"),
     link("FAQ", "/faq", "minimum order, GST invoices, delivery, payment, returns"),
     link("Services", "/services"),

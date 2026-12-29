@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useState, type SyntheticEvent } from "react"
+import { useEffect, useRef, useState, type SyntheticEvent } from "react"
+import { getImageProps } from "next/image"
 import { DELIVERY_INTERVAL, deliverySlot, deliveryWindow, type DeliveryVideo } from "@/lib/delivery-videos"
 import { publicImageUrl } from "@/lib/storage"
 import { CarouselContent, CarouselItem } from "@/components/ui/carousel"
@@ -13,6 +14,10 @@ function pauseOtherVideos(event: SyntheticEvent<HTMLDivElement>) {
     if (video !== playing && !video.paused) video.pause()
   }
 }
+
+/** The cover picture at card size, not the full camera frame. */
+const posterUrl = (path: string) =>
+  getImageProps({ src: publicImageUrl("delivery_videos", path), alt: "", width: 170, height: 302 }).props.src
 
 export function DeliveryVideoTrack({ videos: pool, supplierId, initialSlot }: {
   videos: DeliveryVideo[]
@@ -33,6 +38,20 @@ export function DeliveryVideoTrack({ videos: pool, supplierId, initialSlot }: {
     return () => clearTimeout(timer)
   }, [playing, pool.length])
 
+  // A video cover has no lazy loading of its own, so 20 of them held back the page's first photos.
+  const firstVideo = useRef<HTMLVideoElement>(null)
+  const [near, setNear] = useState(false)
+  useEffect(() => {
+    if (!firstVideo.current) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      setNear(true)
+      observer.disconnect()
+    }, { rootMargin: "400px" })
+    observer.observe(firstVideo.current)
+    return () => observer.disconnect()
+  }, [])
+
   const videos = deliveryWindow(pool, slot, supplierId)
   return (
     <CarouselContent
@@ -48,8 +67,9 @@ export function DeliveryVideoTrack({ videos: pool, supplierId, initialSlot }: {
       {videos.map((video, i) => (
         <CarouselItem key={video.video_path} className="basis-35 pl-2.5 sm:basis-42.5">
           <video
+            ref={i === 0 ? firstVideo : undefined}
             src={publicImageUrl("delivery_videos", video.video_path)}
-            poster={video.poster_path ? publicImageUrl("delivery_videos", video.poster_path) : undefined}
+            poster={near && video.poster_path ? posterUrl(video.poster_path) : undefined}
             controls
             playsInline
             preload="none"

@@ -63,7 +63,7 @@ export default function PrivacyPage() {
           body: (
             <p>
               We use essential cookies to keep you signed in, your cart working, and to remember which shop you are in and your answer to the question above. Analytics
-              (Google Analytics and PostHog, which shows how pages are used) loads only if you accept
+              (Google Analytics and Microsoft Clarity, which records how pages are used, with typed text hidden) loads only if you accept
               it in the cookie banner; you can change this by clearing the site&apos;s data in your
               browser. When something breaks we send an error report to Sentry, without your name,
               contact details or IP address.

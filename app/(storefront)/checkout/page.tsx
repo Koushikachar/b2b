@@ -74,7 +74,7 @@ export default async function CheckoutPage() {
         </Card>
       ) : (
         <div className="mt-4 flex flex-col gap-4">
-          <div data-private>
+          <div data-clarity-mask="true">
             <CheckoutGst gstin={profile.gstin} businessName={profile.gstBusinessName} noGstin={profile.noGstin} />
           </div>
           <CheckoutClient

@@ -21,8 +21,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const limit = parsePriceLimit((await params).price)
   if (!limit) return {}
   return {
-    title: `Under ₹${limit} — Direct2Hub Select`,
-    description: `Products priced up to ₹${limit}, from suppliers.`,
+    title: { absolute: `Wholesale Products Under ₹${limit} | Direct2Hub Select` },
+    description: `Wholesale products up to ₹${limit} each for resellers and online stores in India. Live prices, low minimum quantities and a GST invoice with every order.`,
     alternates: { canonical: `/select/under/${limit}` },
   }
 }

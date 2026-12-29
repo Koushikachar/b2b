@@ -78,7 +78,7 @@ describe("faqJsonLd", () => {
   })
 
   it("answers the minimum order question with the real cart minimum", () => {
-    expect(FAQS.find((f) => /minimum order/i.test(f.question))?.answer).toMatch(/₹3,000/)
+    expect(FAQS.find((f) => /minimum order/i.test(f.question))?.answer).toMatch(/₹3,000 in Core and ₹4,000 in Select/)
   })
 })
 

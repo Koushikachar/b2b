@@ -5,7 +5,8 @@ import { categorySeoDescription, categorySeoTitle } from "../lib/category-seo";
 import { SHOWCASES } from "../lib/showcase";
 
 // Owner, 2026-12-09: Direct2Hub is an all-in-one ecommerce enablement
-// platform, not a "wholesale marketplace". Search and AI engines read these.
+// platform, not a "wholesale marketplace". Owner, 2026-12-29: be found for
+// wholesale searches, so products and prices may be called wholesale.
 const SITE = "https://direct2hub.in";
 
 describe("brand positioning in search and AI text", () => {
@@ -16,7 +17,7 @@ describe("brand positioning in search and AI text", () => {
     expect(FAQS[0].answer).toMatch(/all-in-one ecommerce enablement platform/i);
   });
 
-  it("never calls the site wholesale", () => {
+  it("never calls the site a wholesale marketplace", () => {
     const text = [
       llmsTxt(SITE, [{ name: "Kitchen & Dining", slug: "kitchen-dining" }]),
       JSON.stringify(siteJsonLd(SITE)),
@@ -27,6 +28,6 @@ describe("brand positioning in search and AI text", () => {
       categorySeoDescription("Kitchen & Dining"),
       JSON.stringify(SHOWCASES),
     ].join("\n");
-    expect(text).not.toMatch(/wholesale/i);
+    expect(text).not.toMatch(/wholesale (marketplace|platform)/i);
   });
 });

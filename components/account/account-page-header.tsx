@@ -35,9 +35,9 @@ export function AccountPageHeader({
 
 /** Standard width/padding wrapper for account sub-pages. */
 export function AccountPage({ children }: { children: ReactNode }) {
-  // data-private: names, numbers, addresses and GST are hidden in recordings.
+  // data-clarity-mask: names, numbers, addresses and GST are hidden in recordings.
   return (
-    <div data-private className="mx-auto w-full max-w-3xl px-4 py-5">
+    <div data-clarity-mask="true" className="mx-auto w-full max-w-3xl px-4 py-5">
       {children}
     </div>
   )

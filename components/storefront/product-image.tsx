@@ -50,6 +50,7 @@ export function ProductImage({
       quality={75}
       unoptimized={unoptimized}
       loading={priority ? "eager" : undefined}
+      fetchPriority={priority ? "high" : undefined}
       sizes={sizes}
       className={`${fit === "contain" ? "bg-white object-contain" : "object-cover"} transition-transform duration-300 group-hover:scale-[1.03]`}
       onError={() => setFailed(true)}

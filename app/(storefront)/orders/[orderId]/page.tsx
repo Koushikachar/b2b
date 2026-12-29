@@ -443,7 +443,7 @@ export default async function BuyerOrderPage({
         </Card>
 
         {/* Delivery address (hidden in recordings) ------------------------------ */}
-        <Card data-private className="h-fit rounded-lg p-4">
+        <Card data-clarity-mask="true" className="h-fit rounded-lg p-4">
           <p className="text-sm font-semibold">Delivery address</p>
           {delivery ? (
             <div className="mt-2 text-sm">
