@@ -8,8 +8,7 @@ import { FrequentlyBoughtSection } from "@/components/storefront/frequently-boug
 import { DeliveryVideosSection } from "@/components/storefront/delivery-videos"
 import { RecentlyViewedSection } from "@/components/storefront/home-recently-viewed"
 import { RecommendedProductsSection } from "@/components/storefront/home-recommended"
-import { BuyingGuide, GuideLink } from "@/shops/shared/buying-guide"
-import { DEFAULT_OG_IMAGE, SELECT_MIN_ORDER } from "@/lib/seo"
+import { DEFAULT_OG_IMAGE } from "@/lib/seo"
 import type { CatalogueSearchParams } from "@/lib/catalogue"
 import { AllProductsSection } from "@/components/storefront/home-sections"
 import { SearchMegaMenuSection } from "@/components/storefront/search-mega-menu-section"
@@ -56,7 +55,10 @@ export default async function SelectPage({
 
       {/* Real customer delivery videos, the same as on Core; hidden until any are uploaded. */}
       <div className="below-fold">
-        <DeliveryVideosSection />
+        {/* Suspense: this row starts up on its own, not in one long step with the page. */}
+        <Suspense fallback={null}>
+          <DeliveryVideosSection />
+        </Suspense>
       </div>
 
       <div className="below-fold">
@@ -64,36 +66,6 @@ export default async function SelectPage({
           <RecommendedProductsSection storeId={selectStoreId} />
         </Suspense>
       </div>
-
-      {/* Above the product list: that one keeps loading, so nothing under it is ever seen. */}
-      <BuyingGuide
-        title="Wholesale products for online sellers in India"
-        blocks={[
-          {
-            heading: "Products that sell",
-            body: (
-              <>
-                Start with <GuideLink href="/select/winning">winning products</GuideLink>, picked by sellers because they
-                sell well, or <GuideLink href="/select/hot-selling">hot selling products</GuideLink> that are moving fast now.
-              </>
-            ),
-          },
-          {
-            heading: "Wholesale prices you can see",
-            body: (
-              <>
-                Every product shows its price per piece and its minimum quantity. Browse all{" "}
-                <GuideLink href="/select/under/99">products under ₹99</GuideLink> or shop{" "}
-                <GuideLink href="/categories">by category</GuideLink>.
-              </>
-            ),
-          },
-          {
-            heading: "Easy to order",
-            body: `Mix products until your cart reaches ${SELECT_MIN_ORDER}, the minimum for a Select order. GST is added at checkout, every order comes with a GST invoice, and we deliver across India.`,
-          },
-        ]}
-      />
 
       <AllProductsSection searchParams={sp} storeId={selectStoreId} basePath="/select" shopSlug="d2h-select" />
     </div>

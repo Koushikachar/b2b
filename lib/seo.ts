@@ -8,7 +8,7 @@ import { stripHtml } from "@/lib/supplier/rich-text"
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`
 
 /** Select's stores.min_order_value, for texts; the cart itself reads the database. */
-export const SELECT_MIN_ORDER = rupees(4000)
+const SELECT_MIN_ORDER = rupees(4000)
 
 /**
  * Share image for pages that set their own openGraph: Next.js replaces the

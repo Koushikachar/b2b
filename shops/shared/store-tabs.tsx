@@ -75,9 +75,9 @@ export function StoreTabs({ selectOpen = true, packageOpen = false }: { selectOp
   const pathname = usePathname() ?? "/"
   return (
     <nav aria-label="Stores inside Direct2Hub" className="store-tabs border-b border-border">
-      <span aria-hidden className="store-tabs-blob -top-40 left-[5%] size-80 bg-brand-200" />
-      <span aria-hidden className="store-tabs-blob -bottom-36 left-[45%] size-64 bg-brand-100" />
-      <span aria-hidden className="store-tabs-blob -top-32 right-[4%] size-56 bg-brand-300" />
+      <span aria-hidden className="store-tabs-blob -top-40 left-[5%] size-80 text-brand-200" />
+      <span aria-hidden className="store-tabs-blob -bottom-36 left-[45%] size-64 text-brand-100" />
+      <span aria-hidden className="store-tabs-blob -top-32 right-[4%] size-56 text-brand-300" />
       <ul className="mx-auto grid w-full max-w-7xl grid-cols-4 gap-2 px-4 py-2.5 sm:gap-3 sm:py-3">
         {STORE_TABS.map((shownTab, i) => {
           // Select in testing: "Soon" for everyone but its preview accounts.
