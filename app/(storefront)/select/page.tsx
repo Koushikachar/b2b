@@ -76,18 +76,7 @@ export default async function SelectPage({
         <RecommendedProductsSection storeId={selectStoreId} />
       </Suspense>
 
-      <Suspense
-        fallback={
-          <section className="border-y border-border bg-muted/60">
-            <div className="mx-auto w-full max-w-[1440px] px-4 py-4 sm:py-5">
-              <CatalogueSkeleton />
-            </div>
-          </section>
-        }
-      >
-        <AllProductsSection searchParams={sp} storeId={selectStoreId} basePath="/select" shopSlug="d2h-select" />
-      </Suspense>
-
+      {/* Above the product list: that one keeps loading, so nothing under it is ever seen. */}
       <BuyingGuide
         title="Wholesale products for online sellers in India"
         blocks={[
@@ -116,6 +105,18 @@ export default async function SelectPage({
           },
         ]}
       />
+
+      <Suspense
+        fallback={
+          <section className="border-y border-border bg-muted/60">
+            <div className="mx-auto w-full max-w-[1440px] px-4 py-4 sm:py-5">
+              <CatalogueSkeleton />
+            </div>
+          </section>
+        }
+      >
+        <AllProductsSection searchParams={sp} storeId={selectStoreId} basePath="/select" shopSlug="d2h-select" />
+      </Suspense>
     </div>
   )
 }
