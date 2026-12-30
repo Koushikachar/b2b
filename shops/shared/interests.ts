@@ -4,6 +4,7 @@ import { cookies } from "next/headers"
 import { OUT_OF_STOCK } from "@/lib/stock"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import { getCachedMegaMenuCategories } from "@/lib/storefront-cache"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { getPackageTiles } from "@/shops/package/home"
 import { getShopStoreBySlug } from "@/shops/shared/current-shop"
 import type { ShopSlug } from "@/shops/shared/slugs"
@@ -53,4 +54,21 @@ export async function getInterestOptions(shop: ShopSlug): Promise<InterestOption
 /** What this visitor answered in this shop: options and/or "other"; empty when not answered yet. */
 export async function getInterestAnswers(shop: ShopSlug): Promise<string[]> {
   return ((await cookies()).get(interestCookie(shop))?.value ?? "").split(",").filter(Boolean)
+}
+
+/** Answered in this browser, or by this customer on any other phone or computer: not asked again. */
+export async function hasAnsweredInterest(shop: ShopSlug, buyerId: string | null): Promise<boolean> {
+  if ((await getInterestAnswers(shop)).length > 0) return true
+  if (!buyerId) return false
+  const store = await getShopStoreBySlug(shop)
+  // Customers may not read the table, so the server looks up this one customer's row.
+  const { data, error } = await createAdminClient()
+    .from("shop_interests")
+    .select("choice")
+    .eq("store_id", store.id)
+    .eq("buyer_id", buyerId)
+    .limit(1)
+  if (error) console.error("hasAnsweredInterest failed:", error.code)
+  // Unknown counts as answered: better not to ask than to ask someone twice.
+  return Boolean(error) || (data ?? []).length > 0
 }

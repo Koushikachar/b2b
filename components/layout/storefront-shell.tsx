@@ -16,6 +16,7 @@ import { StorefrontFooter } from "@/components/layout/storefront-footer"
 import { StorefrontBottomNav } from "@/components/layout/storefront-bottom-nav"
 import { MobileSearchBar } from "@/components/layout/mobile-search-bar"
 import { WhatsAppButton } from "@/components/storefront/whatsapp-button"
+import { SavePendingInterest } from "@/components/storefront/save-pending-interest"
 import type { InterestChoice } from "@/components/storefront/interest-prompt"
 import { StoreTabs } from "@/shops/shared/store-tabs"
 import { StorefrontSession } from "@/components/storefront/storefront-session"
@@ -122,6 +123,7 @@ export function StorefrontShell({
       }
     >
       <StorefrontSession />
+      {user ? <SavePendingInterest /> : null}
       <ScrollAnchorRestore />
       {user ? <SignupBonus accountKey={user.id} onSettled={onBonusSettled} /> : <GuestSignupPrompt />}
       {askPhone && bonusSettled ? <PhoneRequiredPrompt phone={user?.phone ?? null} /> : null}
@@ -152,7 +154,7 @@ export function StorefrontShell({
       <WhatsAppButton shop={searchShop} />
       {/* The options belong to the layout's shop: wait until the page is in that shop. */}
       {askInterest || asked === searchShop ? (
-        <InterestPrompt key={searchShop} shop={searchShop} options={interestOptions} />
+        <InterestPrompt key={searchShop} shop={searchShop} options={interestOptions} signedIn={Boolean(user)} />
       ) : null}
       {!hideBottomNav && (
         <StorefrontBottomNav user={user} cartCount={liveCartCount} shopHome={shopHome} />

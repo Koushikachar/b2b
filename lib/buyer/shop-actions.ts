@@ -5,7 +5,6 @@ import { z } from "zod";
 import { getAuthUser } from "@/lib/auth/session";
 import { EPHEMERAL_SESSION_PREFIX } from "@/lib/storefront/session-cookie";
 import { getStorefrontSessionId } from "@/lib/storefront/events";
-import { STORE_COOKIE_NAME } from "@/lib/store-context-types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { canSeeShopSlug, getShopStoreBySlug } from "@/shops/shared/current-shop";
@@ -29,6 +28,8 @@ export async function saveShopInterest(input: z.input<typeof interestSchema>): P
   const { shop, other } = parsed.data;
   const choices = [...new Set(parsed.data.choices)];
   if (!(await canSeeShopSlug(shop))) return { ok: false, message: "This shop is not open yet." };
+  const user = await getAuthUser(await createClient());
+  if (!user) return { ok: false, message: "Log in to save your answer." };
   const options = await getInterestOptions(shop);
   if (!choices.every((choice) => choice === OTHER_INTEREST || options.some((option) => option.value === choice))) {
     return { ok: false, message: "Choose answers from the list." };
@@ -40,7 +41,7 @@ export async function saveShopInterest(input: z.input<typeof interestSchema>): P
   const visitorId = await getStorefrontSessionId();
   // No visitor cookie means a crawler or a blocked browser: nothing to count.
   if (!visitorId.startsWith(EPHEMERAL_SESSION_PREFIX)) {
-    const [user, store] = await Promise.all([getAuthUser(await createClient()), getShopStoreBySlug(shop)]);
+    const store = await getShopStoreBySlug(shop);
     const { error } = await createAdminClient()
       .from("shop_interests")
       .upsert(
@@ -49,7 +50,7 @@ export async function saveShopInterest(input: z.input<typeof interestSchema>): P
           store_id: store.id,
           choice,
           other_text: choice === OTHER_INTEREST ? other || null : null,
-          buyer_id: user?.id ?? null,
+          buyer_id: user.id,
         })),
       );
     if (error) console.error("saveShopInterest failed:", error.code);
