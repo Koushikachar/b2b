@@ -5,6 +5,9 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, Download01Icon } from "@hugeicons/core-free-icons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { TrafficChart } from "@/components/dashboard/lazy-charts";
+import { buildTrafficSeries } from "@/lib/supplier/traffic-analytics";
 import {
   Empty,
   EmptyDescription,
@@ -91,6 +94,12 @@ export default async function SupplierAudiencePage({
     label: `${option.label} (${filterAudienceByType(ofTab, parseAudienceType(option.value)).length})`,
     href: `${BASE}?${new URLSearchParams({ ...(q && { q }), ...(tab !== "all" && { tab }), range, ...(option.value && { type: option.value }) })}`,
   }));
+  // One customer is counted once, on the day they were added; the graph follows the filters below.
+  const window = resolveRangeBounds(range, new Date());
+  const growth = buildTrafficSeries({
+    views: visible.map((row) => ({ created_at: row.created_at, session_id: row.id })),
+    ...window,
+  }).map(({ label, visitors }) => ({ label, customers: visitors }));
   const filtered = Boolean(q || type || tab !== "all" || range !== "lifetime");
   const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -172,6 +181,20 @@ export default async function SupplierAudiencePage({
           );
         })}
       </nav>
+
+      {visible.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>New customers</CardTitle>
+            <CardDescription>
+              {visible.length} customer{visible.length === 1 ? "" : "s"}, by the day they were added.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <TrafficChart data={growth} dataKey="customers" label="Customers" color="var(--primary)" />
+          </CardContent>
+        </Card>
+      ) : null}
 
       {loadError || !customers ? (
         <Alert variant="destructive">

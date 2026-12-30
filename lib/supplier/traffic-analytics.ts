@@ -16,6 +16,7 @@ import {
   type ChartGranularity,
 } from "@/lib/supplier/analytics";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
+import { isCustomerVisit, mergeVisitors } from "@/lib/supplier/visitors";
 import { changePct, type DeltaMetric } from "@/lib/supplier/sales-analytics";
 
 export type TrafficPoint = {
@@ -35,6 +36,8 @@ export type TrafficAnalytics = {
   range: DashboardRange;
   totalViews: DeltaMetric;
   totalVisitors: DeltaMetric;
+  /** Visitors who were signed in; the others are guests. */
+  customerVisitors: number;
   avgViewsPerDay: DeltaMetric;
   returningVisitors: {
     count: number;
@@ -49,6 +52,7 @@ export type TrafficAnalytics = {
 
 type ViewEventRow = {
   session_id: string;
+  buyer_id: string | null;
   device: string | null;
   source: string | null;
   created_at: string;
@@ -121,7 +125,7 @@ function windowedViews(
   return fetchAllRows<ViewEventRow>(label, (offset, limit) => {
     let query = supabase
       .from("storefront_events")
-      .select("session_id, device, source, created_at")
+      .select("session_id, buyer_id, device, source, created_at")
       .eq("supplier_id", supplierId)
       .match(inStore)
       .eq("event", "view")
@@ -135,17 +139,19 @@ function windowedViews(
   });
 }
 
+type SeenRow = { session_id: string; buyer_id: string | null };
+
 function sessionsBefore(
   supabase: SupabaseClient,
   supplierId: string,
   before: Date,
   label: string,
   inStore: { store_id?: string },
-): Promise<{ session_id: string }[]> {
-  return fetchAllRows<{ session_id: string }>(label, (offset, limit) =>
+): Promise<SeenRow[]> {
+  return fetchAllRows<SeenRow>(label, (offset, limit) =>
     supabase
       .from("storefront_events")
-      .select("session_id")
+      .select("session_id, buyer_id")
       .eq("supplier_id", supplierId)
       .match(inStore)
       .not("session_id", "like", EPHEMERAL_SESSION_LIKE)
@@ -175,7 +181,7 @@ export async function getTrafficAnalytics(
   const prevFrom = previous?.from ?? null;
   const prevTo = previous?.to ?? null;
 
-  const [views, prevViews, priorSessions, prevPriorSessions] = await Promise.all([
+  const [rawViews, rawPrevViews, rawPrior, rawPrevPrior] = await Promise.all([
     windowedViews(supabase, supplierId, from, to, "Traffic analytics views", inStore),
     prevFrom && prevTo
       ? windowedViews(
@@ -189,7 +195,7 @@ export async function getTrafficAnalytics(
       : Promise.resolve([] as ViewEventRow[]),
     from
       ? sessionsBefore(supabase, supplierId, from, "Traffic analytics prior sessions", inStore)
-      : Promise.resolve([] as { session_id: string }[]),
+      : Promise.resolve([] as SeenRow[]),
     prevFrom
       ? sessionsBefore(
           supabase,
@@ -198,9 +204,12 @@ export async function getTrafficAnalytics(
           "Traffic analytics previous prior sessions",
           inStore,
         )
-      : Promise.resolve([] as { session_id: string }[]),
+      : Promise.resolve([] as SeenRow[]),
   ]);
 
+  const [views, prevViews, priorSessions, prevPriorSessions] = mergeVisitors<SeenRow>(
+    rawViews, rawPrevViews, rawPrior, rawPrevPrior,
+  ) as [ViewEventRow[], ViewEventRow[], SeenRow[], SeenRow[]];
   const priorSessionIds = new Set(priorSessions.map((row) => row.session_id));
   const prevPriorSessionIds = new Set(
     prevPriorSessions.map((row) => row.session_id),
@@ -275,6 +284,7 @@ export async function getTrafficAnalytics(
     range,
     totalViews: { value: cur.views, changePct: hasPrevious ? changePct(cur.views, prev.views) : null },
     totalVisitors: { value: cur.visitors, changePct: hasPrevious ? changePct(cur.visitors, prev.visitors) : null },
+    customerVisitors: new Set(views.map((v) => v.session_id).filter(isCustomerVisit)).size,
     avgViewsPerDay: {
       value: Math.round((cur.views / daysInWindow) * 10) / 10,
       changePct: hasPrevious ? changePct(cur.views / daysInWindow, prev.views / prevDaysInWindow) : null,

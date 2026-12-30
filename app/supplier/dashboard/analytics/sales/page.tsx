@@ -189,7 +189,7 @@ export default async function SalesAnalyticsPage({
                   Store conversion rate
                 </CardTitle>
                 <CardDescription>
-                  {analytics.conversionPct}% of sessions ordered
+                  {analytics.conversionPct}% of visitors ordered
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
@@ -235,7 +235,7 @@ export default async function SalesAnalyticsPage({
               <CardHeader>
                 <CardTitle>Sales by traffic source</CardTitle>
                 <CardDescription>
-                  Where ordering sessions came from.
+                  Where the visitors who ordered came from.
                 </CardDescription>
               </CardHeader>
               <CardContent>

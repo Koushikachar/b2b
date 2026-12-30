@@ -28,6 +28,18 @@ export type TopProduct = {
   revenue: number;
 };
 
+/** One line of the "all products sold" list. */
+export type SoldProduct = {
+  productId: string;
+  title: string;
+  sku: string | null;
+  category: string;
+  units: number;
+  orders: number;
+  revenue: number;
+  lastSoldAt: string;
+};
+
 export type CategoryShare = {
   label: string;
   sales: number;
@@ -39,6 +51,7 @@ export type ProductAnalytics = {
   totalUnits: number;
   unitsSeries: { label: string; units: number }[];
   topProducts: TopProduct[];
+  soldProducts: SoldProduct[];
   topCategories: CategoryShare[];
 };
 
@@ -205,14 +218,16 @@ export async function getProductAnalytics(
   }
   items = effectiveItems;
 
-  const byProduct = new Map<string, { units: number; revenue: number }>();
+  const byProduct = new Map<string, { units: number; revenue: number; orders: Set<string>; lastSoldAt: string }>();
   const datedUnits: { created_at: string; quantity: number }[] = [];
   for (const item of items) {
     const createdAt = createdByOrder.get(item.order_id);
     if (!createdAt) continue;
-    const entry = byProduct.get(item.product_id) ?? { units: 0, revenue: 0 };
+    const entry = byProduct.get(item.product_id) ?? { units: 0, revenue: 0, orders: new Set<string>(), lastSoldAt: "" };
     entry.units += item.quantity;
     entry.revenue += item.quantity * item.unit_price;
+    entry.orders.add(item.order_id);
+    if (createdAt > entry.lastSoldAt) entry.lastSoldAt = createdAt;
     byProduct.set(item.product_id, entry);
     datedUnits.push({ created_at: createdAt, quantity: item.quantity });
   }
@@ -222,19 +237,21 @@ export async function getProductAnalytics(
     .slice(0, TOP_PRODUCTS_LIMIT);
 
   let topProducts: TopProduct[] = [];
+  let soldProducts: SoldProduct[] = [];
   let topCategories: CategoryShare[] = [];
   if (ranked.length > 0 || items.length > 0) {
     const productIds = [...new Set(items.map((item) => item.product_id))];
     const products = await fetchAllRows<{
       id: string;
       title: string;
+      seller_sku: string | null;
       category_id: string | null;
     }>(
       "Product analytics products",
       (offset, limit) =>
         supabase
           .from("products")
-          .select("id, title, category_id")
+          .select("id, title, seller_sku, category_id")
           .in("id", productIds)
           .order("id", { ascending: true })
           .range(offset, limit),
@@ -288,6 +305,20 @@ export async function getProductAnalytics(
       revenue: stats.revenue,
     }));
 
+    soldProducts = [...byProduct.entries()].map(([productId, stats]) => {
+      const product = productMap.get(productId);
+      return {
+        productId,
+        title: product?.title ?? "Unlisted product",
+        sku: product?.seller_sku ?? null,
+        category: (product?.category_id && names.get(product.category_id)) || "Uncategorised",
+        units: stats.units,
+        orders: stats.orders.size,
+        revenue: stats.revenue,
+        lastSoldAt: stats.lastSoldAt,
+      };
+    });
+
     const categorySales = new Map<string, number>();
     for (const item of items) {
       const categoryId = productMap.get(item.product_id)?.category_id;
@@ -313,6 +344,7 @@ export async function getProductAnalytics(
     totalUnits: datedUnits.reduce((sum, r) => sum + r.quantity, 0),
     unitsSeries: series.map((p) => ({ label: p.label, units: p.units })),
     topProducts,
+    soldProducts,
     topCategories,
   };
 }

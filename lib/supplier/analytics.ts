@@ -1,5 +1,6 @@
 // Supplier dashboard analytics: date-range resolution, trend bucketing (pure,
 // unit-tested) and the server-side metrics query over orders + storefront_events.
+import { mergeVisitors } from "@/lib/supplier/visitors";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { latestAcceptedQuotation } from "@/lib/orders/quotation";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
@@ -171,6 +172,7 @@ export type TrendPoint = {
 
 type OrderRow = { created_at: string; subtotal: number };
 type EventRow = { created_at: string; session_id: string; event: string };
+type EventRowWithBuyer = EventRow & { buyer_id: string | null };
 
 export type ChartGranularity = "hour" | "day" | "month";
 
@@ -403,10 +405,10 @@ export async function getDashboardMetrics(
       if (fromISO) query = query.gte("payment_confirmed_at", fromISO);
       return query;
     }),
-    fetchAllRows<EventRow>("Dashboard events", (offset, limit) => {
+    fetchAllRows<EventRowWithBuyer>("Dashboard events", (offset, limit) => {
       let query = supabase
         .from("storefront_events")
-        .select("session_id, event, created_at")
+        .select("session_id, buyer_id, event, created_at")
         .eq("supplier_id", supplierId)
         .match(inStore)
         .not("session_id", "like", EPHEMERAL_SESSION_LIKE)
@@ -446,7 +448,7 @@ export async function getDashboardMetrics(
   );
 
   const liveOrders = orders.filter((order) => order.status !== "cancelled");
-  const events = eventRows.filter(
+  const events = mergeVisitors(eventRows)[0].filter(
     (event) => event.event === "view" || event.event === "cart" || event.event === "order",
   );
 

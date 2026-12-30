@@ -425,7 +425,7 @@ export default async function SupplierOverviewPage({
               <KpiStat
                 label="Store conversion"
                 value={`${metrics.conversionPct}%`}
-                caption={`${metrics.sessions} session${metrics.sessions === 1 ? "" : "s"} · orders ÷ visits`}
+                caption={`${metrics.sessions} visitor${metrics.sessions === 1 ? "" : "s"} · who ordered ÷ all`}
                 icon={ChartAverageIcon}
               />
             </Link>
@@ -499,7 +499,7 @@ export default async function SupplierOverviewPage({
               <CardHeader>
                 <CardTitle>Conversion</CardTitle>
                 <CardDescription>
-                  Ordering sessions ÷ all store sessions ·{" "}
+                  Visitors who ordered ÷ all visitors ·{" "}
                   {DASHBOARD_RANGE_LABELS[range].toLowerCase()}
                 </CardDescription>
               </CardHeader>

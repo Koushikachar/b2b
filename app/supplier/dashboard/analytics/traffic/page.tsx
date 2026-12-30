@@ -24,7 +24,7 @@ import {
 import { getTrafficAnalytics } from "@/lib/supplier/traffic-analytics";
 import { getDashboardStore } from "@/lib/supplier/dashboard-store";
 import { DashboardRangeFilter } from "@/components/dashboard/dashboard-range-filter";
-import { MetricCard } from "@/components/dashboard/metric-card";
+import { InfoTip, MetricCard } from "@/components/dashboard/metric-card";
 import { TrafficChart } from "@/components/dashboard/lazy-charts";
 import { ShareBars } from "@/components/dashboard/share-bars";
 
@@ -82,7 +82,7 @@ export default async function TrafficAnalyticsPage({
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <MetricCard
               label="Average store views per day"
-              info="Storefront product views divided by days in the selected period."
+              info="Shop home and product pages opened, divided by the days in the selected period."
               value={
                 analytics.totalViews.value === 0 ? (
                   <span className="text-base font-medium text-muted-foreground">
@@ -117,7 +117,7 @@ export default async function TrafficAnalyticsPage({
               <CardHeader>
                 <CardTitle>Store views</CardTitle>
                 <CardDescription>
-                  {analytics.totalViews.value} views
+                  {analytics.totalViews.value} pages opened (shop home and products)
                   {analytics.totalViews.changePct !== null
                     ? ` · ${analytics.totalViews.changePct >= 0 ? "+" : ""}${analytics.totalViews.changePct}% vs previous`
                     : ""}
@@ -147,9 +147,12 @@ export default async function TrafficAnalyticsPage({
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>Visitors</CardTitle>
+                <CardTitle className="flex items-center gap-1.5">
+                  Visitors
+                  <InfoTip label="Visitors" info="Different people. A signed-in customer counts once, on every phone and computer. Someone who comes on two days is in both days of the graph and once in the total." />
+                </CardTitle>
                 <CardDescription>
-                  {analytics.totalVisitors.value} visitors
+                  {analytics.totalVisitors.value} people: {analytics.customerVisitors} signed-in customers, {analytics.totalVisitors.value - analytics.customerVisitors} guests
                   {analytics.totalVisitors.changePct !== null
                     ? ` · ${analytics.totalVisitors.changePct >= 0 ? "+" : ""}${analytics.totalVisitors.changePct}% vs previous`
                     : ""}
@@ -178,8 +181,8 @@ export default async function TrafficAnalyticsPage({
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Sessions by source</CardTitle>
-                <CardDescription>Where store sessions started.</CardDescription>
+                <CardTitle>Visitors by source</CardTitle>
+                <CardDescription>Where visitors came from.</CardDescription>
               </CardHeader>
               <CardContent>
                 {analytics.sourceShares.length === 0 ? (

@@ -28,6 +28,7 @@ import { getDashboardStore } from "@/lib/supplier/dashboard-store";
 import { DashboardRangeFilter } from "@/components/dashboard/dashboard-range-filter";
 import { InfoTip } from "@/components/dashboard/metric-card";
 import { TrafficChart } from "@/components/dashboard/lazy-charts";
+import { SoldProducts } from "@/components/dashboard/sold-products";
 import { ShareBars } from "@/components/dashboard/share-bars";
 
 const PRODUCTS_BASE = "/supplier/dashboard/analytics/products";
@@ -214,6 +215,18 @@ export default async function ProductsAnalyticsPage({
               )}
             </CardContent>
           </Card>
+
+          {analytics.soldProducts.length > 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>All products sold</CardTitle>
+                <CardDescription>Every product in the paid orders of this period. Search it, or change the order.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <SoldProducts products={analytics.soldProducts} />
+              </CardContent>
+            </Card>
+          ) : null}
         </>
       )}
     </div>

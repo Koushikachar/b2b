@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { isShopHome, shopForPath } from "@/shops/shared/slugs";
 import {
   STOREFRONT_DEVICE_COOKIE,
   STOREFRONT_SESSION_COOKIE,
@@ -19,18 +21,22 @@ function readCookie(name: string): string | null {
 
 /**
  * Ensures every storefront visitor (signed in or anonymous) carries a stable
- * `b2b_sid` cookie for the tab lifetime. Server actions read it to attribute
- * append-only analytics events to sessions. Renders nothing.
+ * `b2b_sid` cookie, so one browser stays one visitor. Server actions read it to attribute
+ * append-only analytics events. Also counts each opened
+ * shop home and product page. Renders nothing.
  */
 export function StorefrontSession() {
+  const pathname = usePathname();
   useEffect(() => {
     if (!readCookie(STOREFRONT_SESSION_COOKIE)) {
       const sessionId =
         typeof crypto.randomUUID === "function"
           ? crypto.randomUUID()
           : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      // Session cookie (no max-age): lasts until the tab closes.
-      document.cookie = `${STOREFRONT_SESSION_COOKIE}=${encodeURIComponent(sessionId)}; path=/; SameSite=Lax`;
+      // One year: someone who comes back tomorrow is the same visitor.
+      document.cookie = `${STOREFRONT_SESSION_COOKIE}=${encodeURIComponent(sessionId)}; path=/; max-age=31536000; SameSite=Lax`;
+    }
+    if (!readCookie(STOREFRONT_SOURCE_COOKIE)) {
       // Acquisition source, captured once per session from the referrer.
       const source = classifyTrafficSource(document.referrer);
       document.cookie = `${STOREFRONT_SOURCE_COOKIE}=${source}; path=/; SameSite=Lax`;
@@ -39,6 +45,14 @@ export function StorefrontSession() {
       document.cookie = `${STOREFRONT_DEVICE_COOKIE}=${device}; path=/; SameSite=Lax`;
     }
   }, []);
+
+  useEffect(() => {
+    // From the browser, not from the page's render: a guest has no visitor id on the first
+    // render, and a page is rendered again when it refreshes itself.
+    const product = pathname?.match(/^\/products\/([0-9a-f-]{36})$/)?.[1];
+    if (product) navigator.sendBeacon?.(`/api/shop-view?product=${product}`);
+    else if (isShopHome(pathname)) navigator.sendBeacon?.(`/api/shop-view?shop=${shopForPath(pathname ?? "")}`);
+  }, [pathname]);
 
   return null;
 }

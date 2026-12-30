@@ -1,6 +1,7 @@
 // Supplier sales analytics: current-vs-previous window comparison, regional /
 // source / category breakdowns. Pure helpers are unit-tested; the server
 // query folds orders + order_items + storefront_events in memory.
+import { mergeVisitors } from "@/lib/supplier/visitors";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { EPHEMERAL_SESSION_LIKE } from "@/lib/storefront/session-cookie";
 import {
@@ -174,7 +175,7 @@ export async function getSalesAnalytics(
     "id, status, subtotal, gst_amount, buyer_id, region, created_at:payment_confirmed_at, quotations(id, status, version, total)";
   const EVENT_COLUMNS = "session_id, event, source, buyer_id, created_at";
 
-  const [orders, prevOrders, currentEvents, buyerCounts] = await Promise.all([
+  const [orders, prevOrders, rawEvents, buyerCounts] = await Promise.all([
     windowedQuery<SalesOrderRow>(
       supabase,
       "orders",
@@ -222,6 +223,7 @@ export async function getSalesAnalytics(
           .range(offset, limit),
     ),
   ]);
+  const [currentEvents] = mergeVisitors(rawEvents);
 
   const events = currentEvents.filter(
     (event) => event.event === "view" || event.event === "cart" || event.event === "order",
