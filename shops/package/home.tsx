@@ -105,7 +105,7 @@ export function PackagePromises() {
     <ul aria-label="With every order" className="flex flex-wrap items-center justify-center gap-x-8 gap-y-1 bg-brand-navy px-4 py-2 text-xs font-semibold text-white sm:text-sm">
       <li>GST included in every price</li>
       <li>Free delivery across India</li>
-      <li className="max-sm:hidden">Same day dispatch before 2 PM</li>
+      <li className="max-sm:hidden">Order before 12 PM, ships today</li>
       <li className="max-lg:hidden">Your logo printed from 500 boxes</li>
     </ul>
   )

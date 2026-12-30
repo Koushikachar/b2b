@@ -24,6 +24,8 @@ export default async function NewSupplierProductPage() {
     supabase.from("companies").select(COMPANY_MARGINS).eq("id", ctx.companyId).maybeSingle(),
   ]);
   if (marginError) throw marginError;
+  // Dropship has no products of its own: it follows Select.
+  if (store?.slug === "dropshopping") redirect("/supplier/dashboard/products");
   const options = categories.map(({ id, name }) => ({ id, name }));
 
   return (

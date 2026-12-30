@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { addToCart, type BuyerActionState } from "@/lib/buyer/cart-actions";
 import { announceCartCount } from "@/lib/cart-count-event";
-import { formatRupees, parseQuantityInput } from "@/lib/buyer/cart";
+import { parseQuantityInput } from "@/lib/buyer/cart";
+import { formatRupees } from "@/lib/format";
 import { setCartLine, useCartLine } from "@/lib/cart-lines-store";
 import { CartStepper } from "@/components/storefront/card-add-button";
 import { packRupees, priceWithGst } from "@/shops/package/sizes-and-prices";
@@ -66,7 +67,7 @@ export function AddToCartForm({
   // Package has no minimum quantity and no minimum cart value.
   const terms = gstIncluded
     ? "No minimum order"
-    : `MOQ: ${effectiveMoq} ${unit}${effectiveMoq > 1 ? "s" : ""} · Minimum cart value ${formatRupees(minOrderValue)}`;
+    : `MOQ: ${effectiveMoq} ${unit}${effectiveMoq > 1 ? "s" : ""}${minOrderValue > 0 ? ` · Minimum cart value ${formatRupees(minOrderValue)}` : " · No minimum cart value"}`;
 
   // The price makes the phone bar's buttons longer, so their text is smaller.
   const barText = gstIncluded ? "px-2 text-sm" : "text-base";

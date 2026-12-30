@@ -17,7 +17,7 @@ import { VariantGallery, VariantSelectionProvider, type SelectableVariant } from
 // The packaging partner delivers these orders, so dispatch and delivery times are the partner's.
 const SERVICES = [
   { icon: DeliveryBox01Icon, title: "Free delivery", text: "Anywhere in India" },
-  { icon: TruckDeliveryIcon, title: "Same day dispatch", text: "Orders before 2 PM ship today" },
+  { icon: TruckDeliveryIcon, title: "Same day dispatch", text: "Orders before 12 PM ship today" },
   { icon: ShieldCheckIcon, title: "Damage protection", text: "Tell us within 48 hours" },
   { icon: Invoice01Icon, title: "GST invoice", text: "With every order" },
 ]

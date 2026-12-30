@@ -8,6 +8,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination"
 
+import { SHOPS } from "@/shops/shared/slugs"
 import { SHOWCASES, type ShowcaseKind } from "@/lib/showcase"
 import { listingJsonLd } from "@/lib/seo"
 import { serializeJsonLd } from "@/lib/json-ld"
@@ -18,27 +19,29 @@ import { listingPath } from "@/lib/listing-page"
 
 const PER_PAGE = 48
 
-export async function ShowcasePage({ kind, page, select = false }: {
+export async function ShowcasePage({ kind, page, shop = "d2h-core" }: {
   kind: ShowcaseKind
   page: number
-  select?: boolean
+  shop?: "d2h-core" | "d2h-select" | "dropshopping"
 }) {
+  const core = shop === "d2h-core"
+  const { home, label } = SHOPS[shop]
   const config = SHOWCASES[kind]
-  const storeId = await getCachedStoreId(select ? "d2h-select" : "d2h-core")
+  const storeId = await getCachedStoreId(shop)
   if (!storeId) notFound()
   const { total, products } = await getShowcasePage(config.flag, storeId, PER_PAGE, page)
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE))
   if (page > totalPages) notFound()
-  const pageHref = (p: number) => listingPath((select ? "/select/" : "/collections/") + kind, p)
+  const pageHref = (p: number) => listingPath((core ? "/collections/" : `${home}/`) + kind, p)
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-5">
-      <Breadcrumbs items={[{ label: select ? "Select" : "Home", href: select ? "/select" : "/core" }, { label: config.title }]} />
+      <Breadcrumbs items={[{ label: core ? "Home" : label, href: home }, { label: config.title }]} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(listingJsonLd({
             siteUrl: SITE_URL,
             path: pageHref(page),
             name: config.title,
-            crumbs: [{ name: select ? "Select" : "Home", path: select ? "/select" : "/core" }, { name: config.title, path: pageHref(page) }],
+            crumbs: [{ name: core ? "Home" : label, path: home }, { name: config.title, path: pageHref(page) }],
             products: products.map((p) => ({ id: p.id as string, title: p.title as string })),
           })) }}
       />

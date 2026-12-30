@@ -6,6 +6,12 @@ export function formatRupees(value: number): string {
   return `₹${value.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 }
 
+/** Money in a shop: rupees, or credits in Dropship (1 credit = ₹1). */
+export function formatMoney(value: number, credits: boolean): string {
+  if (!credits) return formatRupees(value);
+  return `${formatRupees(value).slice(1)} ${value === 1 ? "credit" : "credits"}`;
+}
+
 /** Plain Indian grouping without the symbol (chart axes, compact labels). */
 export function formatIndianNumber(value: number): string {
   return value.toLocaleString("en-IN", { maximumFractionDigits: 0 });

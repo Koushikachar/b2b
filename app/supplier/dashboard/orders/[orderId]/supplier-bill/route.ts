@@ -42,7 +42,7 @@ export async function GET(
         .select("reference, created_at, store:store_id!inner(slug)")
         .eq("id", orderId)
         .eq("supplier_id", ctx.companyId)
-        .eq("store.slug", "d2h-select")
+        .in("store.slug", ["d2h-select", "dropshopping"])
         .maybeSingle(),
       supabase
         .from("order_items")

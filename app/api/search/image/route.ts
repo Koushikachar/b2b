@@ -99,7 +99,8 @@ export async function POST(request: NextRequest) {
     // The request-scoped client: the storefront grid is public, so anonymous
     // buyers search under their anon grant on the SECURITY DEFINER RPC.
     const supabase = await createClient();
-    const search = await findSimilarProducts(supabase, embedding, { storeId: (await getShopStore()).id });
+    const shop = await getShopStore();
+    const search = await findSimilarProducts(supabase, embedding, { storeId: shop.id, copies: shop.slug === "dropshopping" });
 
     console.log(
       `[image-search] embed ${embeddingMs}ms, rpc ${search.rpcMs}ms, ${search.imageMatches} image matches, ${search.results.length} products`,

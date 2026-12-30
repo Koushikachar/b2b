@@ -36,6 +36,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
+import { formatMoney } from "@/lib/format";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { ViewToggle, useProductView } from "@/components/storefront/view-toggle";
 import {
@@ -95,6 +96,11 @@ function StockToggle({ productId, title, inStock }: { productId: string; title: 
       </span>
     </label>
   );
+}
+
+/** Dropship: stock is counted in Select. */
+function StockText({ inStock }: { inStock: boolean }) {
+  return <span className={inStock ? "text-sm text-success" : "text-sm text-destructive"}>{inStock ? "In stock" : "Out of stock"}</span>;
 }
 
 function ProductRowMenu({
@@ -278,11 +284,15 @@ export function ProductTable({
   products,
   baseHref,
   verified,
+  mirrored = false,
 }: {
   products: ProductRow[];
   baseHref: string;
   verified: boolean;
+  /** Dropship: the list follows Select, so it is for looking only, with prices in credits. */
+  mirrored?: boolean;
 }) {
+  const price = (value: number) => (mirrored ? formatMoney(value, true) : `₹${value.toLocaleString("en-IN")}`);
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkPending, startBulk] = useTransition();
@@ -374,6 +384,7 @@ export function ProductTable({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img loading="lazy" decoding="async" src={p.cover} alt="" className="h-full w-full object-cover" />
                 ) : null}
+                {mirrored ? null : (
                 <span className="absolute top-2 left-2 rounded-sm bg-card/90 p-1">
                   <Checkbox
                     checked={selected.includes(p.id)}
@@ -381,7 +392,9 @@ export function ProductTable({
                     aria-label={`Select ${p.title}`}
                   />
                 </span>
+                )}
                 <span className="absolute top-1.5 right-1.5 rounded-md bg-card/90">
+                  {mirrored ? null : (
                   <ProductRowMenu
                     productId={p.id}
                     title={p.title}
@@ -390,6 +403,7 @@ export function ProductTable({
                     verified={verified}
                     baseHref={baseHref}
                   />
+                  )}
                 </span>
               </div>
               <div className="flex flex-1 flex-col gap-1.5 p-2.5">
@@ -397,7 +411,7 @@ export function ProductTable({
                   {p.title}
                 </Link>
                 <p className="text-sm">
-                  <span className="font-medium tabular-nums">₹{p.price.toLocaleString("en-IN")}</span>
+                  <span className="font-medium tabular-nums">{price(p.price)}</span>
                   <span className="text-muted-foreground"> / {p.unit}</span>
                 </p>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -409,7 +423,7 @@ export function ProductTable({
                   ) : null}
                 </div>
                 <div className="mt-auto pt-1">
-                  <StockToggle productId={p.id} title={p.title} inStock={p.inStock} />
+                  {mirrored ? <StockText inStock={p.inStock} /> : <StockToggle productId={p.id} title={p.title} inStock={p.inStock} />}
                 </div>
               </div>
             </li>
@@ -423,7 +437,7 @@ export function ProductTable({
               <Checkbox
                 checked={allChecked}
                 indeterminate={someChecked}
-                disabled={products.length === 0}
+                disabled={mirrored || products.length === 0}
                 onCheckedChange={toggleAll}
                 aria-label="Select all products on this page"
               />
@@ -442,6 +456,7 @@ export function ProductTable({
                 <Checkbox
                   checked={selected.includes(p.id)}
                   onCheckedChange={() => toggleOne(p.id)}
+                  disabled={mirrored}
                   aria-label={`Select ${p.title}`}
                 />
               </TableCell>
@@ -478,7 +493,7 @@ export function ProductTable({
               </TableCell>
               <TableCell className="whitespace-nowrap">
                 <span className="tabular-nums font-medium">
-                  ₹{p.price.toLocaleString("en-IN")}
+                  {price(p.price)}
                 </span>
                 <span className="text-muted-foreground"> / {p.unit}</span>
                 {p.moq != null ? (
@@ -488,7 +503,7 @@ export function ProductTable({
                 ) : null}
               </TableCell>
               <TableCell>
-                <StockToggle productId={p.id} title={p.title} inStock={p.inStock} />
+                {mirrored ? <StockText inStock={p.inStock} /> : <StockToggle productId={p.id} title={p.title} inStock={p.inStock} />}
               </TableCell>
               <TableCell>
                 <div className="flex items-center gap-2">
@@ -502,6 +517,7 @@ export function ProductTable({
               </TableCell>
               <TableCell>
                 <div className="flex justify-end">
+                  {mirrored ? null : (
                   <ProductRowMenu
                     productId={p.id}
                     title={p.title}
@@ -510,6 +526,7 @@ export function ProductTable({
                     verified={verified}
                     baseHref={baseHref}
                   />
+                  )}
                 </div>
               </TableCell>
             </TableRow>

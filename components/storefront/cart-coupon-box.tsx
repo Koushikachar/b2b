@@ -6,7 +6,8 @@ import { Cancel01Icon, Ticket01Icon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
-import { formatRupees } from "@/lib/format"
+import { formatMoney } from "@/lib/format"
+import { useCredits } from "@/components/layout/storefront-data"
 import {
   clearCartCoupon,
   quoteCoupon,
@@ -40,6 +41,7 @@ export function CartCouponBox({
   savedCode: string | null
   onDiscountChange: (supplierId: string, applied: AppliedCoupon | null) => void
 }) {
+  const credits = useCredits()
   const [code, setCode] = useState("")
   const [applied, setApplied] = useState<AppliedCoupon | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -150,7 +152,7 @@ export function CartCouponBox({
           </span>
           <span className="flex shrink-0 items-center gap-2">
             <span className="text-sm font-bold text-success tabular-nums">
-              −{formatRupees(applied.discount)}
+              −{formatMoney(applied.discount, credits)}
             </span>
             <button
               type="button"

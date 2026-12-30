@@ -173,7 +173,7 @@ export default function TermsPage() {
           body: (
             <>
               <p>Packaging is sold by the pack. The pack size and the price with GST are shown before you add it to the cart. There is no minimum order value.</p>
-              <p>Orders placed before 2 PM are normally dispatched the same day and usually arrive in 3 to 10 business days, depending on the location.</p>
+              <p>Orders placed before 12 PM are normally dispatched the same day and usually arrive in 3 to 10 business days, depending on the location.</p>
               <p>Boxes with your logo and boxes in your own size are made after you approve the design, so they take longer and cannot be cancelled once production has started.</p>
               <p>You confirm that you have the right to use any logo or design you send us for printing.</p>
               <p>Sizes are length x width x height, and small differences are normal in corrugated board. Order a sample first if the fit is important.</p>

@@ -35,6 +35,9 @@ export default async function ImportProductsPage({
 
   const [categories, { store }] = await Promise.all([getCachedActiveCategories(), getDashboardStore()]);
 
+  // Dropship has no products of its own: it follows Select.
+  if (store?.slug === "dropshopping") redirect("/supplier/dashboard/products");
+
   // Cached active categories already carry id, name and slug (ImportCategory).
   const categoryOptions: ImportCategory[] = categories;
 

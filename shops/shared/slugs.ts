@@ -5,10 +5,20 @@
 export const SHOPS = {
   "d2h-core": { label: "Core", home: "/core", orderPrefix: "DCORE" },
   "d2h-select": { label: "Select", home: "/select", orderPrefix: "DSELECT" },
+  // Every Select product with Dropship's own margin, paid with credits.
+  dropshopping: { label: "Dropship", home: "/dropship", orderPrefix: "DDROPSHIP" },
   "ecom-package": { label: "Package", home: "/package", orderPrefix: "DPACKAGE" },
 } as const;
 
 export type ShopSlug = keyof typeof SHOPS;
+
+/** The shop that sells for credits (1 credit = ₹1) instead of rupees. */
+export const CREDIT_SHOP = "dropshopping" satisfies ShopSlug;
+
+/** Shops that sell Select's stock: same partner, warehouse and stock counts. */
+export function sellsSelectStock(slug: string | null | undefined): boolean {
+  return slug === "d2h-select" || slug === CREDIT_SHOP;
+}
 export type ShopHome = (typeof SHOPS)[ShopSlug]["home"];
 export const SHOP_SLUGS = Object.keys(SHOPS) as ShopSlug[];
 

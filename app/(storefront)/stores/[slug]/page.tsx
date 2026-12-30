@@ -27,6 +27,7 @@ import { canSeeShop } from "@/shops/shared/current-shop"
 import { getCachedHomeCategories, getCachedProducts, getCachedStoreId } from "@/lib/storefront-cache"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import { formatRupees } from "@/lib/format"
+import { SHOPS, isShopSlug } from "@/shops/shared/slugs"
 import { WHATSAPP_NUMBER } from "@/lib/site"
 import { whatsappContactLink } from "@/lib/orders/whatsapp-link"
 import { Breadcrumbs } from "@/components/layout/breadcrumbs"
@@ -42,6 +43,11 @@ export function generateStaticParams() {
   return STORE_PROGRAMMES.filter((store) => store.slug === "d2h-core").map((store) => ({ slug: store.slug }))
 }
 
+const TITLES: Record<string, string> = {
+  "d2h-select": "Trending Wholesale Products",
+  dropshopping: "Dropship Products for Online Sellers",
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const store = getStoreProgramme((await params).slug)
   // Unknown store: the page 404s after streaming starts (status stays 200),
@@ -49,7 +55,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!store) return { robots: { index: false, follow: false } }
   return {
     // Owner, 2026-12-09: no "wholesale"; Direct2Hub is an ecommerce enablement platform.
-    title: { absolute: `Direct2Hub ${store.name} – ${store.slug === "d2h-select" ? "Trending Wholesale Products" : "Ready-to-Ship Products Online"}` },
+    title: { absolute: `Direct2Hub ${store.name} – ${TITLES[store.slug] ?? "Ready-to-Ship Products Online"}` },
     description: store.summary,
     alternates: { canonical: `/stores/${store.slug}` },
     openGraph: { title: store.name, description: store.summary, url: `/stores/${store.slug}`, images: [DEFAULT_OG_IMAGE] },
@@ -92,7 +98,8 @@ export default async function StoreProgrammePage({ params }: Props) {
   if (store.slug !== "d2h-core" && !(await canSeeShop(storeId))) notFound()
 
   const catalogue = await getCachedProducts({ perPage: 1, sort: "newest", storeId })
-  const isSelect = store.slug === "d2h-select"
+  const home = isShopSlug(store.slug) ? SHOPS[store.slug].home : "/core"
+  const minimum = store.minOrderValue > 0 ? formatRupees(store.minOrderValue) : "None"
   const whatsapp = whatsappContactLink(
     WHATSAPP_NUMBER,
     `Hi, I have a question about ${store.name}.`,
@@ -100,14 +107,14 @@ export default async function StoreProgrammePage({ params }: Props) {
 
   const stats: { icon: IconSvgElement; value: string; label: string }[] = [
     { icon: Package01Icon, value: catalogue.total > 0 ? catalogue.total.toLocaleString("en-IN") : "—", label: "Products" },
-    { icon: ShoppingCart01Icon, value: formatRupees(store.minOrderValue), label: "Minimum Order Value" },
+    { icon: ShoppingCart01Icon, value: minimum, label: "Minimum Order Value" },
     { icon: UserGroupIcon, ...store.audience },
     { icon: Settings02Icon, value: "Direct2Hub", label: store.managedLabel },
   ]
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-5">
-      <Breadcrumbs desktopOnly items={[{ label: "Home", href: isSelect ? "/select" : "/core" }, { label: "Stores", href: "/stores" }, { label: store.name }]} />
+      <Breadcrumbs desktopOnly items={[{ label: "Home", href: home }, { label: "Stores", href: "/stores" }, { label: store.name }]} />
 
       {/* Hero */}
       <header className="overflow-hidden rounded-2xl border border-brand-100 bg-gradient-to-br from-brand-50 via-card to-brand-100">
@@ -150,9 +157,9 @@ export default async function StoreProgrammePage({ params }: Props) {
             <p className="relative mt-1 text-sm font-medium">{store.heroSubtitle}</p>
             <ul className="relative mt-4 grid grid-cols-3 gap-2">
               {[
-                { icon: Package01Icon, label: isSelect ? store.highlights[0] : "Curated Products" },
-                { icon: FlashIcon, label: isSelect ? store.highlights[1] : "Fast Fulfilment" },
-                { icon: ShieldCheckIcon, label: isSelect ? store.highlights[2] : "Buyer Protection" },
+                { icon: Package01Icon, label: store.slug !== "d2h-core" ? store.highlights[0] : "Curated Products" },
+                { icon: FlashIcon, label: store.slug !== "d2h-core" ? store.highlights[1] : "Fast Fulfilment" },
+                { icon: ShieldCheckIcon, label: store.slug !== "d2h-core" ? store.highlights[2] : "Buyer Protection" },
               ].map((f) => (
                 <li key={f.label} className="flex flex-col items-center gap-1.5">
                   <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -204,7 +211,7 @@ export default async function StoreProgrammePage({ params }: Props) {
             id="products"
             title="Product Catalogue"
             action={
-              <Link href={isSelect ? "/select" : "/products"} className="inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap text-primary hover:underline">
+              <Link href={store.slug === "d2h-core" ? "/products" : home} className="inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap text-primary hover:underline">
                 View All Products
                 <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} className="size-4" />
               </Link>
@@ -251,7 +258,7 @@ export default async function StoreProgrammePage({ params }: Props) {
                 { icon: Location01Icon, label: "Warehouse", value: store.warehouse },
                 { icon: DeliveryBox01Icon, label: "Fulfilment", value: "Managed and fulfilled by Direct2Hub" },
                 { icon: Layers01Icon, label: "Product Range", value: `${catalogue.total > 0 ? `${catalogue.total.toLocaleString("en-IN")} products` : "Products"} across multiple categories` },
-                { icon: ShoppingCart01Icon, label: "Minimum Order Value", value: formatRupees(store.minOrderValue) },
+                { icon: ShoppingCart01Icon, label: "Minimum Order Value", value: minimum },
               ].map((row) => (
                 <div key={row.label} className="flex gap-3">
                   <HugeiconsIcon icon={row.icon} strokeWidth={1.8} className="mt-0.5 size-5 shrink-0 text-foreground/70" />

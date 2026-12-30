@@ -1,7 +1,8 @@
+import { SHOPS, isShopSlug } from "@/shops/shared/slugs"
 import { stockNote } from "@/lib/stock"
 import { Suspense } from "react"
 import { sanitizeRichText } from "@/lib/supplier/sanitize"
-import { formatIndianNumber, formatRupees, stockLabel } from "@/lib/format"
+import { formatIndianNumber, formatMoney, stockLabel } from "@/lib/format"
 import { d2hWhatsappLink } from "@/lib/orders/whatsapp-link"
 import { getCachedRelatedProducts } from "@/lib/storefront-cache"
 import { publicTransformedImageUrl } from "@/lib/storage"
@@ -167,6 +168,7 @@ export function ProductDetail({ product }: { product: Product }) {
     Boolean(product.packaging_details)
 
   // Use the product's own shop even on a direct link.
+  const money = (value: number) => formatMoney(value, product.store_slug === "dropshopping")
   const whatsappHref = d2hWhatsappLink({ productTitle: product.title, storeSlug: product.store_slug })
 
   // Personalized buy box streams in separately (own Suspense below) so the
@@ -235,7 +237,7 @@ export function ProductDetail({ product }: { product: Product }) {
             <ProductStoreCard supplier={supplier} storeSlug={product.store_slug ?? null} />
           )}
 
-          <ProductServiceOptions whatsappHref={whatsappHref} shopName={product.store_slug === "d2h-select" ? "Select" : "Core"} />
+          <ProductServiceOptions whatsappHref={whatsappHref} shopName={isShopSlug(product.store_slug) ? SHOPS[product.store_slug].label : "Core"} />
 
           {/* Quantity pricing */}
           {slabs.length > 0 && (
@@ -255,7 +257,7 @@ export function ProductDetail({ product }: { product: Product }) {
                           {slab.min_qty}+ {product.unit}s
                         </TableCell>
                         <TableCell className="text-right text-sm font-bold tabular-nums text-foreground">
-                          {formatRupees(slab.price)}
+                          {money(slab.price)}
                           <span className="ml-1 text-xs font-normal text-muted-foreground">
                             / {product.unit}
                           </span>
@@ -372,7 +374,7 @@ export function ProductDetail({ product }: { product: Product }) {
                                 <TableCell className="font-medium">{v.label}</TableCell>
                                 <TableCell className="font-semibold">
                                   {v.customer_price != null
-                                    ? formatRupees(v.customer_price)
+                                    ? money(v.customer_price)
                                     : "—"}
                                 </TableCell>
                                 <TableCell>{v.moq ?? product.moq}+</TableCell>

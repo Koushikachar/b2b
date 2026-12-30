@@ -1,3 +1,4 @@
+import { sellsSelectStock } from "@/shops/shared/slugs";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -331,8 +332,8 @@ export default async function SupplierOrderDetailPage({
             <HugeiconsIcon icon={Download01Icon} strokeWidth={2} />
             Download
           </Button>
-          {/* Select only: names, SKUs and quantities to hand to the product's supplier. */}
-          {orderRow.store?.slug === "d2h-select" ? (
+          {/* Select and Dropship: names, SKUs and quantities to hand to the product's supplier. */}
+          {sellsSelectStock(orderRow.store?.slug) ? (
             <>
               <Button
                 render={

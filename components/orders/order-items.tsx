@@ -8,7 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatRupees } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 
 export type OrderItemView = {
   id: string;
@@ -58,7 +58,8 @@ function ItemMeta({ item }: { item: OrderItemView }) {
  * Order line items. Table on desktop, stacked cards on mobile. Prices are
  * rendered from the stored snapshot — the browser never recalculates totals.
  */
-export function OrderItems({ items }: { items: OrderItemView[] }) {
+export function OrderItems({ items, credits = false }: { items: OrderItemView[]; /** Dropship: prices in credits. */ credits?: boolean }) {
+  const money = (value: number) => formatMoney(value, credits);
   return (
     <>
       <Table className="hidden md:table">
@@ -85,10 +86,10 @@ export function OrderItems({ items }: { items: OrderItemView[] }) {
                 {item.quantity}
               </TableCell>
               <TableCell className="text-right tabular-nums">
-                {formatRupees(item.unitPrice)}
+                {money(item.unitPrice)}
               </TableCell>
               <TableCell className="text-right font-semibold tabular-nums">
-                {formatRupees(item.unitPrice * item.quantity)}
+                {money(item.unitPrice * item.quantity)}
               </TableCell>
             </TableRow>
           ))}
@@ -103,10 +104,10 @@ export function OrderItems({ items }: { items: OrderItemView[] }) {
               <ItemMeta item={item} />
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span className="tabular-nums">
-                  {item.quantity} {item.unit} × {formatRupees(item.unitPrice)}
+                  {item.quantity} {item.unit} × {money(item.unitPrice)}
                 </span>
                 <span className="font-semibold text-foreground tabular-nums">
-                  {formatRupees(item.unitPrice * item.quantity)}
+                  {money(item.unitPrice * item.quantity)}
                 </span>
               </div>
             </div>

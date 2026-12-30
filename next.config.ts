@@ -34,7 +34,7 @@ const nextConfig: NextConfig = {
     // Only public browsing paths. Keep payment, auth and API callbacks on their original hosts.
     const paths = ["/", "/faq", "/about", "/products/:path*", "/categories", "/category/:slug",
       "/collections/:kind", "/suppliers", "/store/:id", "/stores/:path*", "/core", "/select/:path*",
-      "/package/:path*", "/under/:price", "/events/:path*", "/services", "/contact", "/privacy", "/terms"]
+      "/package/:path*", "/dropship/:path*", "/under/:price", "/events/:path*", "/services", "/contact", "/privacy", "/terms"]
     const toMainHost = paths.map((source) => ({
       source,
       has: [{ type: "host" as const, value: "(?:www[.]direct2hub[.]in|(?:www[.])?direct2hub[.]com)" }],
@@ -48,6 +48,17 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
+      // Buying credits: Razorpay's window opens the bank's page and hears back from it.
+      {
+        source: "/dropship/credits",
+        headers: [
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+          {
+            key: "Permissions-Policy",
+            value: 'camera=(self), geolocation=(self), microphone=(), payment=(self "https://checkout.razorpay.com" "https://api.razorpay.com"), usb=(), interest-cohort=()',
+          },
+        ],
+      },
       ...PRIVATE_PREFIXES.flatMap((prefix) => [
         { source: prefix, headers: NOINDEX },
         { source: `${prefix}/:path*`, headers: NOINDEX },

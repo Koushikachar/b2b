@@ -39,7 +39,7 @@ function cardModel(supplier: StoreCardSupplier, storeSlug: string | null): CardM
       logo: { src: programme.logo, programme: true },
       badge: { icon: CubeIcon, label: programme.badge },
       stats: [
-        { icon: ShoppingCart01Icon, value: formatRupees(programme.minOrderValue), label: "Min. Order" },
+        { icon: ShoppingCart01Icon, value: programme.minOrderValue > 0 ? formatRupees(programme.minOrderValue) : "None", label: "Min. Order" },
         { icon: UserGroupIcon, ...programme.audience },
       ],
     }

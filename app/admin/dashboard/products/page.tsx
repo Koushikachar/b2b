@@ -60,6 +60,7 @@ export default async function AdminProductsPage({
     .from("products")
     .select(`id, title, unit, moq, status, submitted_at, supplier:supplier_id(business_name, ${COMPANY_MARGINS}), store:store_id(id, slug)` as const)
     .eq("status", activeTabValue)
+    .is("source_product_id", null)
     .order("submitted_at", { ascending: true, nullsFirst: true });
   if (q) query = query.ilike("title", `%${q}%`);
 
@@ -69,7 +70,8 @@ export default async function AdminProductsPage({
         supabase
           .from("products")
           .select("id", { count: "exact", head: true })
-          .eq("status", t.key),
+          .eq("status", t.key)
+          .is("source_product_id", null),
       ),
     ),
     query,

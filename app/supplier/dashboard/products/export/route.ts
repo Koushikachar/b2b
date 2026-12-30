@@ -61,6 +61,7 @@ export async function GET() {
             "id, seller_sku, title, description, mrp, stock_qty, unit, gst_rate, hsn_code, carton_units, carton_dimensions, carton_weight_kg, negotiable, is_winning, is_hot_selling, seo_title, seo_description, seo_image_path, youtube_url, packaging_details, warranty_return, categories(name), product_images(path, sort), product_variants(id, label, attrs, seller_sku, stock_qty, sort)",
           )
           .eq("supplier_id", ctx.companyId)
+          .is("source_product_id", null)
           .order("created_at", { ascending: true })
           .range(from, to) as unknown as PromiseLike<{ data: ProductRow[] | null; error: { message: string } | null }>,
     );

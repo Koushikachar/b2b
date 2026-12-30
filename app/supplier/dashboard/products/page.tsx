@@ -131,6 +131,7 @@ export default async function SupplierProductsPage({
   const { store } = await getDashboardStore();
   // PostgREST filter for this store. Unassigned products (store_id null, e.g.
   // after a store is removed) show under D2H Core so they are never lost.
+  const mirrored = store?.slug === "dropshopping";
   const storeFilter = store
     ? store.slug === "d2h-core"
       ? `store_id.eq.${store.id},store_id.is.null`
@@ -284,7 +285,9 @@ export default async function SupplierProductsPage({
             All products{store ? <span className="text-muted-foreground"> · {store.slug === "ecom-package" ? "Direct2Hub Package" : store.name}</span> : null}
           </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {verified
+            {mirrored
+              ? `Every Select product, with Dropship's ${shopMargin(company, store)}% margin. Add and change products in Select; Dropship follows by itself.`
+              : verified
               ? "Manage listings, track approvals and fix returns."
               : "Product tools unlock once your business is verified."}
           </p>
@@ -292,6 +295,10 @@ export default async function SupplierProductsPage({
         {verified ? (
           <div className="flex flex-wrap gap-2">
             <AnnounceDialog />
+            {mirrored ? (
+              <Button render={<Link href={`${BASE}/margin`} />} nativeButton={false}>Change margin</Button>
+            ) : (
+            <>
             <Button variant="outline" render={<Link href={`${BASE}/import`} />} nativeButton={false}>
               <HugeiconsIcon icon={Upload01Icon} strokeWidth={2} />
               Import
@@ -306,6 +313,8 @@ export default async function SupplierProductsPage({
               <HugeiconsIcon icon={Add01Icon} strokeWidth={2} />
               Add new product
             </Button>
+            </>
+            )}
           </div>
         ) : null}
       </div>
@@ -373,7 +382,7 @@ export default async function SupplierProductsPage({
                       ? "Create your first draft to get started."
                       : "Products unlock once your business is verified."}
                   </EmptyDescription>
-                  {verified ? (
+                  {verified && !mirrored ? (
                     <Button
                       render={<Link href={`${BASE}/new`} />}
                       nativeButton={false}
@@ -392,6 +401,7 @@ export default async function SupplierProductsPage({
                 products={rows}
                 baseHref={BASE}
                 verified={verified}
+                mirrored={mirrored}
               />
               <div className="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm tabular-nums text-muted-foreground">

@@ -4,6 +4,7 @@ import { createContext, useContext, useState, type ComponentProps, type ReactNod
 import { ProductGallery, type GalleryImage } from "@/components/storefront/product-gallery"
 import { Badge } from "@/components/ui/badge"
 import { discountPercent } from "@/lib/format"
+import { Money } from "@/components/layout/storefront-data"
 import type { StockNote } from "@/lib/stock"
 import { cn } from "@/lib/utils"
 
@@ -58,10 +59,6 @@ export function VariantGallery({ variants, ...gallery }: Omit<ComponentProps<typ
   return <ProductGallery {...gallery} showIndex={index} />
 }
 
-function rupees(n: number): string {
-  return `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`
-}
-
 /** Attribute → values in first-seen order; legacy variants without attrs get "Option". */
 export function attributeGroups(variants: SelectableVariant[]): { name: string; values: string[] }[] {
   const groups = new Map<string, string[]>()
@@ -96,7 +93,7 @@ export function ProductPricePanel({
   mrp: number | null
   negotiable: boolean
   outOfStock: boolean
-  /** Select: the partner's stock count in words. */
+  /** Select and Dropship: the partner's stock count in words. */
   stock?: StockNote | null
   variants: SelectableVariant[]
 }) {
@@ -126,13 +123,13 @@ export function ProductPricePanel({
       <div>
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
           <span className="text-3xl font-bold tracking-tight text-primary tabular-nums sm:text-[2rem]">
-            {price != null ? rupees(price) : "Price on request"}
+            {price != null ? <Money value={price} /> : "Price on request"}
           </span>
           {off > 0 && mrp != null ? (
             <>
               <span className="text-lg text-muted-foreground line-through tabular-nums">
                 <span className="sr-only">MRP </span>
-                {rupees(mrp)}
+                <Money value={mrp} />
               </span>
               <span className="rounded-full bg-primary px-2.5 py-0.5 text-sm font-bold text-primary-foreground tabular-nums">
                 −{off}%
@@ -146,7 +143,7 @@ export function ProductPricePanel({
         ) : null}
         {off > 0 && mrp != null && price != null ? (
           <p className="mt-2 text-sm font-semibold text-success tabular-nums">
-            You save {rupees(Number((mrp - price).toFixed(2)))}
+            You save <Money value={Number((mrp - price).toFixed(2))} />
           </p>
         ) : null}
       </div>

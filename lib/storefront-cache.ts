@@ -386,10 +386,10 @@ export const getCachedStoreId = unstable_cache(
 /**
  * D2H Select's store id: deals (Under ₹X, Winning, Hot selling) only ever
  * show Select products. D2H Core and Select are separate stores, so there is
- * no fallback to other stores' products.
+ * no fallback to other stores' products. Dropship has the same deals on its copies.
  */
-export function getCachedDealsStoreId(): Promise<string | null> {
-  return getCachedStoreId("d2h-select");
+export function getCachedDealsStoreId(shop: "d2h-select" | "dropshopping" = "d2h-select"): Promise<string | null> {
+  return getCachedStoreId(shop);
 }
 
 /**

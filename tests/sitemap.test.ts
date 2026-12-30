@@ -10,6 +10,7 @@ function table(name: string) {
   const q = {
     select: () => q,
     eq: () => q,
+    is: () => q,
     gt: () => q,
     order: () => q,
     limit: () => q,

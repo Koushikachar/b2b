@@ -50,7 +50,7 @@ export class ImageSearchUnavailableError extends Error {
 export async function findSimilarProducts(
   supabase: SupabaseClient,
   embedding: readonly number[],
-  options: { storeId?: string; threshold?: number; matchCount?: number } = {},
+  options: { storeId?: string; /** The shop holds copies (products.source_product_id): Dropship. */ copies?: boolean; threshold?: number; matchCount?: number } = {},
 ): Promise<ProductImageSearchResult> {
   const startedAt = Date.now();
 
@@ -71,15 +71,19 @@ export async function findSimilarProducts(
   if (options.storeId && rows.length) {
     const { data: products, error: lookupError } = await supabase
       .from("products")
-      .select("id")
+      .select("id, source_product_id")
       .eq("store_id", options.storeId)
       .eq("status", "approved")
       .eq("is_hidden", false)
       .eq("is_out_of_stock", false)
-      .in("id", [...new Set(rows.map((row) => row.product_id))]);
+      .in(options.copies ? "source_product_id" : "id", [...new Set(rows.map((row) => row.product_id))]);
     if (lookupError) throw new ImageSearchUnavailableError(lookupError.message);
-    const allowed = new Set((products ?? []).map((product) => product.id));
-    rows = rows.filter((row) => allowed.has(row.product_id));
+    // Dropship sells copies of Select's products and shares their photo index.
+    const allowed = new Map((products ?? []).map((product) => [options.copies ? product.source_product_id : product.id, product.id as string]));
+    rows = rows.flatMap((row) => {
+      const id = allowed.get(row.product_id);
+      return id ? [{ ...row, product_id: id }] : [];
+    });
   }
 
   return {

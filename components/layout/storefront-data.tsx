@@ -2,11 +2,22 @@
 
 import { createContext, useContext, type ReactNode } from "react"
 
-import type { ShopSlug } from "@/shops/shared/slugs"
+import { formatMoney } from "@/lib/format"
+import { CREDIT_SHOP, type ShopSlug } from "@/shops/shared/slugs"
 
 export const SearchShopContext = createContext<ShopSlug>("d2h-core")
 export function useSearchShop() {
   return useContext(SearchShopContext)
+}
+
+/** The shop being browsed sells for credits, not rupees (Dropship). */
+export function useCredits(): boolean {
+  return useSearchShop() === CREDIT_SHOP
+}
+
+/** A price of the shop being browsed. */
+export function Money({ value }: { value: number }) {
+  return formatMoney(value, useCredits())
 }
 
 export type StorefrontCategory = {

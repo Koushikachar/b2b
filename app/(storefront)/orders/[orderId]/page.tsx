@@ -26,7 +26,7 @@ import { TrackParcelLink } from "@/components/orders/track-parcel-link";
 import { OrderLiveRefresh } from "@/components/orders/order-live-refresh";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/session";
-import { formatRupees } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { COMPANY } from "@/lib/company";
 import { parseOrderStatus } from "@/lib/orders/lifecycle";
 import { getOrderItemImages } from "@/lib/orders/item-images";
@@ -201,6 +201,8 @@ export default async function BuyerOrderPage({
   }
   const orderRow = order as unknown as OrderRow;
   const status = parseOrderStatus(orderRow.status) ?? "new";
+  const credits = shopForOrder(orderRow.reference) === "dropshopping";
+  const money = (value: number) => formatMoney(value, credits);
   const paid = orderRow.payment_status === "paid";
   const delivery = orderRow.delivery;
 
@@ -379,6 +381,7 @@ export default async function BuyerOrderPage({
         </CardHeader>
         <CardContent className="px-0!">
           <OrderItems
+            credits={credits}
             items={orderItems.map((item) => ({
               id: item.id,
               title: item.title,
@@ -409,29 +412,29 @@ export default async function BuyerOrderPage({
             ).map((line) => (
               <Row
                 key={line.label}
-                label={line.label}
-                value={line.amount < 0 ? `− ${formatRupees(-line.amount)}` : formatRupees(line.amount)}
+                label={credits && line.label === "Direct2Hub wallet" ? "Paid with credits" : line.label}
+                value={line.amount < 0 ? `− ${money(-line.amount)}` : money(line.amount)}
               />
             ))}
             <div className="flex items-center justify-between border-t border-border pt-2">
-              <span className="font-medium">Total</span>
-              <span className="font-bold tabular-nums">{formatRupees(totalAmount)}</span>
+              <span className="font-medium">{credits ? "Left to pay" : "Total"}</span>
+              <span className="font-bold tabular-nums">{money(totalAmount)}</span>
             </div>
             {gstInPrice && gst > 0 ? (
-              <p className="text-xs text-muted-foreground">The price includes {formatRupees(gst)} GST, shown on your invoice.</p>
+              <p className="text-xs text-muted-foreground">The price includes {money(gst)} GST, shown on your invoice.</p>
             ) : null}
             {Number(orderRow.paid_amount) > 0 && !paid ? (
               <>
-                <Row label="Already paid" value={formatRupees(Number(orderRow.paid_amount))} />
+                <Row label="Already paid" value={money(Number(orderRow.paid_amount))} />
                 <Row
                   label="Still to pay"
-                  value={formatRupees(Math.max(0, Math.round((totalAmount - Number(orderRow.paid_amount)) * 100) / 100))}
+                  value={money(Math.max(0, Math.round((totalAmount - Number(orderRow.paid_amount)) * 100) / 100))}
                 />
               </>
             ) : null}
             {Number(orderRow.refund_due) > 0 ? (
               <p className="rounded-md bg-success/10 px-2 py-1.5 text-xs font-medium text-success">
-                The seller will send you {formatRupees(Number(orderRow.refund_due))} back for the products they removed.
+                The seller will send you {money(Number(orderRow.refund_due))} back for the products they removed.
               </p>
             ) : null}
             <p className="text-xs text-muted-foreground">

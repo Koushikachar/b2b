@@ -5,6 +5,7 @@ import { CardAddButton, FromPrice } from "@/components/storefront/card-add-butto
 import { ProductImage } from "@/components/storefront/product-image"
 import { ShowcaseBadges, hasShowcaseBadge } from "@/components/storefront/showcase-badges"
 import { discountPercent } from "@/lib/format"
+import { Money } from "@/components/layout/storefront-data"
 import { stockNote } from "@/lib/stock"
 import { packRupees, type PackPrice } from "@/shops/package/sizes-and-prices"
 
@@ -35,10 +36,6 @@ export type ProductCardData = {
   } | null
 }
 
-function formatPrice(price: number): string {
-  return `₹${price.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
-}
-
 function coverUrl(product: ProductCardData): string | null {
   const images = product.images
   if (!images || images.length === 0) return null
@@ -50,7 +47,7 @@ function coverUrl(product: ProductCardData): string | null {
   })
 }
 
-/** Select: "100+ in stock", or how few are left. */
+/** Select and Dropship: "100+ in stock", or how few are left. */
 function StockLine({ product }: { product: ProductCardData }) {
   const note = stockNote(product)
   if (!note) return null
@@ -81,11 +78,11 @@ function PriceLine({ price, mrp, pack }: { price: number; mrp: number | null; pa
     <div className="flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
       <FromPrice />
       <span className="text-lg font-bold tracking-tight text-foreground">
-        {formatPrice(price)}
+        <Money value={price} />
       </span>
       {off > 0 && mrp != null ? (
         <span className="flex w-full items-baseline gap-1.5 text-xs">
-          <span className="text-muted-foreground line-through">{formatPrice(mrp)}</span>
+          <span className="text-muted-foreground line-through"><Money value={mrp} /></span>
           <span className="font-semibold text-success">{off}% off</span>
         </span>
       ) : null}

@@ -118,7 +118,42 @@ export const D2H_SELECT: StoreProgramme = {
   href: "/stores/d2h-select",
 }
 
-export const STORE_PROGRAMMES: StoreProgramme[] = [D2H_CORE, D2H_SELECT]
+/** Dropship: Select's products and warehouse, with Dropship's own prices in credits and no minimum order. */
+export const D2H_DROPSHIP: StoreProgramme = {
+  ...D2H_SELECT,
+  slug: "dropshopping",
+  name: "Dropship",
+  logo: "/stores/store-dropship.webp",
+  summary: "Products for dropshipping sellers, paid with credits, with no minimum order.",
+  heroTitle: "Dropship",
+  heroSubtitle: "Direct2Hub's own store for dropshipping sellers",
+  about: "Dropship offers trending products for online sellers with no minimum order. You pay with credits, and Direct2Hub packs and ships each order from our warehouse in Rajkot, Gujarat.",
+  minOrderValue: 0,
+  audience: { value: "Dropshippers", label: "No Minimum Order" },
+  highlights: ["No Minimum Order", "Pay With Credits", "Direct Fulfilment"],
+  whyChoose: [
+    { title: "No Minimum Order", body: "Order what your customer bought, even one product." },
+    { title: "Pay With Credits", body: "Buy credits once and use them on any Dropship order." },
+    { title: "Trending Products", body: "The same products as our Select store." },
+    { title: "Direct2Hub-Managed Fulfilment", body: "Direct2Hub packs and ships your orders from Rajkot." },
+  ],
+  ordering: [
+    { title: "Minimum order value", body: "None." },
+    { title: "How to order", body: "Add products to your cart, choose the delivery address and place the order." },
+    { title: "Payment", body: "Prices are in credits. 1 credit = ₹1. The order is paid from your credits when you place it." },
+    { title: "GST invoice", body: "Add your GSTIN under My Account → GST Details to receive a GST invoice in rupees." },
+  ],
+  policies: [
+    D2H_SELECT.policies[0],
+    { title: "Cancellations", body: "Message us before the order ships. When an order is cancelled, its credits return to your balance." },
+  ],
+  orderProgress: D2H_SELECT.orderProgress.map((step) =>
+    step.title === "Confirmed" ? { ...step, body: "Stock is confirmed. The order is already paid with your credits." } : step,
+  ),
+  href: "/stores/dropshopping",
+}
+
+export const STORE_PROGRAMMES: StoreProgramme[] = [D2H_CORE, D2H_SELECT, D2H_DROPSHIP]
 
 /** What the Stores page shows of a shop. */
 export type StoreCardInfo = Pick<StoreProgramme, "slug" | "name" | "logo" | "badge" | "minOrderValue" | "audience" | "highlights" | "href">

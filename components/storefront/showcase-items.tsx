@@ -6,6 +6,7 @@ import { CarouselItem } from "@/components/ui/carousel"
 import { SELECT_ROW_FIRST, SHOWCASE_BATCH, type ShowcaseKind } from "@/lib/showcase"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import { discountPercent } from "@/lib/format"
+import { Money } from "@/components/layout/storefront-data"
 import { ProductCard, type ProductCardData } from "./product-card"
 import { CardAddButton } from "./card-add-button"
 import { ProductImage } from "./product-image"
@@ -14,10 +15,6 @@ import { ShowcaseBadges } from "./showcase-badges"
 // Phones show ~2.4 cards (the next one peeks); beside the desktop tile, 4-5.
 const ITEM = "basis-[42%] pl-3 sm:basis-1/3 md:basis-1/4 xl:basis-1/5"
 const SIZES = "(min-width: 1280px) 190px, (min-width: 768px) 24vw, (min-width: 640px) 32vw, 40vw"
-
-function formatPrice(price: number): string {
-  return `₹${price.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`
-}
 
 /** Price, then MRP struck through and the discount (same wording as product cards). */
 function PriceTag({ product }: { product: ProductCardData }) {
@@ -29,12 +26,12 @@ function PriceTag({ product }: { product: ProductCardData }) {
   const off = discountPercent(mrp, price)
   return (
     <span className="flex flex-wrap items-baseline gap-x-1.5 leading-tight tabular-nums">
-      <span className="text-lg font-extrabold tracking-tight text-foreground">{formatPrice(price)}</span>
+      <span className="text-lg font-extrabold tracking-tight text-foreground"><Money value={price} /></span>
       {off > 0 && mrp != null ? (
         <>
           <span className="text-xs text-muted-foreground line-through">
             <span className="sr-only">MRP </span>
-            {formatPrice(mrp)}
+            <Money value={mrp} />
           </span>
           <span className="text-xs font-bold text-success">{off}% off</span>
         </>
@@ -43,13 +40,13 @@ function PriceTag({ product }: { product: ProductCardData }) {
   )
 }
 
-export function ShowcaseItems({ kind, initial, layout, priority = false }: {
+export function ShowcaseItems({ kind, initial, layout, shop = layout === "select" ? "d2h-select" : "d2h-core", priority = false }: {
   kind: ShowcaseKind
   initial: ProductCardData[]
   layout: "grid" | "list" | "select"
+  shop?: "d2h-core" | "d2h-select" | "dropshopping"
   priority?: boolean
 }) {
-  const shop = layout === "select" ? "d2h-select" : "d2h-core"
   const [cards, setCards] = useState(initial)
   const [page, setPage] = useState(() => {
     if (initial.length === SHOWCASE_BATCH) return 2

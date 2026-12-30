@@ -34,7 +34,7 @@ import type { CheckoutPreview } from "@/lib/buyer/checkout-queries";
 import type { BuyerAddress } from "@/lib/orders/delivery";
 import { formatDeliveryLine } from "@/lib/orders/delivery";
 import { COMPANY } from "@/lib/company";
-import { formatRupees } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { gstIncludedAmounts } from "@/lib/buyer/cart";
 import { priceWithGst } from "@/shops/package/sizes-and-prices";
 import { AddressForm, type AddressDefaults } from "../account/addresses-tab";
@@ -47,6 +47,7 @@ export function CheckoutClient({
   addressDefaults,
   walletBalance,
   packs = false,
+  credits = false,
 }: {
   preview: CheckoutPreview;
   addresses: BuyerAddress[];
@@ -56,7 +57,10 @@ export function CheckoutClient({
   walletBalance: number;
   /** Package: sold by the pack and delivered free by the packaging partner, not Vyoma Route. */
   packs?: boolean;
+  /** Dropship: prices are credits and the whole order is paid from the buyer's balance. */
+  credits?: boolean;
 }) {
+  const money = (value: number) => formatMoney(value, credits);
   const router = useRouter();
   // One request id per checkout attempt: retries after a timeout or double
   // click reuse it, so the server never creates duplicate orders.
@@ -71,7 +75,8 @@ export function CheckoutClient({
 
   const [useWallet, setUseWallet] = useState(false);
   // Preview only; the server re-reads the balance and applies it per order.
-  const walletUse = useWallet ? Math.min(Math.max(walletBalance, 0), preview.grandTotal) : 0;
+  const missing = credits ? Math.round((preview.grandTotal - Math.max(walletBalance, 0)) * 100) / 100 : 0;
+  const walletUse = useWallet && !credits ? Math.min(Math.max(walletBalance, 0), preview.grandTotal) : 0;
 
   const withGst = gstIncludedAmounts(preview.groups.flatMap((group) => group.lines), preview.subtotal, preview.savings);
 
@@ -114,10 +119,10 @@ export function CheckoutClient({
                       {line.title}
                     </Link>
                     <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                      {line.quantity} {packs ? (line.quantity === 1 ? "pack" : "packs") : line.unit} × {formatRupees(packs ? priceWithGst(line.unitPrice, line.gstRate) : line.unitPrice)}
+                      {line.quantity} {packs ? (line.quantity === 1 ? "pack" : "packs") : line.unit} × {money(packs ? priceWithGst(line.unitPrice, line.gstRate) : line.unitPrice)}
                     </p>
                   </div>
-                  <span className="shrink-0 font-bold tabular-nums">{formatRupees(packs ? priceWithGst(line.lineTotal, line.gstRate) : line.lineTotal)}</span>
+                  <span className="shrink-0 font-bold tabular-nums">{money(packs ? priceWithGst(line.lineTotal, line.gstRate) : line.lineTotal)}</span>
                 </li>
               ))}
             </ul>
@@ -125,14 +130,14 @@ export function CheckoutClient({
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">{packs ? "Subtotal, GST included" : "Subtotal"}</span>
                 <span className="tabular-nums">
-                  {formatRupees(packs ? gstIncludedAmounts(group.lines, group.subtotal).total : group.subtotal)}
+                  {money(packs ? gstIncludedAmounts(group.lines, group.subtotal).total : group.subtotal)}
                 </span>
               </div>
               {group.coupon ? (
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Coupon {group.coupon.code}</span>
                   <span className="font-bold text-success tabular-nums">
-                    −{formatRupees(packs ? gstIncludedAmounts(group.lines, group.subtotal, group.coupon.discount).discount : group.coupon.discount)}
+                    −{money(packs ? gstIncludedAmounts(group.lines, group.subtotal, group.coupon.discount).discount : group.coupon.discount)}
                   </span>
                 </div>
               ) : null}
@@ -140,11 +145,11 @@ export function CheckoutClient({
               {packs ? null : (
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">GST</span>
-                  <span className="tabular-nums">{formatRupees(group.gst)}</span>
+                  <span className="tabular-nums">{money(group.gst)}</span>
                 </div>
               )}
               <p className="rounded-md bg-success/10 px-2 py-1 text-xs font-medium text-success">
-                {packs ? `The price includes ${formatRupees(group.gst)} GST. ` : null}
+                {packs ? `The price includes ${money(group.gst)} GST. ` : null}
                 Eligible businesses can claim 100% GST input credit.
               </p>
               {packs ? (
@@ -169,12 +174,12 @@ export function CheckoutClient({
                     </p>
                   </div>
                 </div>
-                <span className="shrink-0 font-bold text-success tabular-nums">{formatRupees(0)} Free</span>
+                <span className="shrink-0 font-bold text-success tabular-nums">{money(0)} Free</span>
               </div>
               )}
               <div className="flex items-center justify-between">
                 <span className="font-semibold">Total</span>
-                <span className="font-bold tabular-nums">{formatRupees(group.grandTotal)}</span>
+                <span className="font-bold tabular-nums">{money(group.grandTotal)}</span>
               </div>
             </div>
           </Card>
@@ -260,26 +265,45 @@ export function CheckoutClient({
                 <div key={line.label} className="flex items-center justify-between">
                   <span className="text-muted-foreground">{line.label}</span>
                   {line.amount < 0 ? (
-                    <span className="font-bold text-success tabular-nums">−{formatRupees(-line.amount)}</span>
+                    <span className="font-bold text-success tabular-nums">−{money(-line.amount)}</span>
                   ) : (
-                    <span className="tabular-nums">{formatRupees(line.amount)}</span>
+                    <span className="tabular-nums">{money(line.amount)}</span>
                   )}
                 </div>
               ),
             )}
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">{packs ? "Delivery" : "Damage protection"}</span>
-              <span className="shrink-0 font-bold text-success tabular-nums">{formatRupees(0)} Free</span>
+              <span className="shrink-0 font-bold text-success tabular-nums">{money(0)} Free</span>
             </div>
           </div>
           <div className="mt-2 flex items-center justify-between border-t border-border pt-2 text-sm">
             <span className="font-semibold">Total</span>
             <span className="text-base font-bold tabular-nums">
-              {formatRupees(Math.max(0, preview.grandTotal - walletUse))}
+              {money(Math.max(0, preview.grandTotal - walletUse))}
             </span>
           </div>
 
-          {walletBalance > 0 ? (
+          {credits ? (
+            <div className="mt-3 rounded-lg border border-brand-200 bg-linear-to-r from-brand-50 to-card p-3 text-sm">
+              <p className="flex items-center gap-1 font-semibold">
+                <HugeiconsIcon icon={Wallet01Icon} strokeWidth={2} className="size-4 text-primary" />
+                Your balance: {money(Math.max(walletBalance, 0))}
+              </p>
+              {missing > 0 ? (
+                <>
+                  <p role="status" className="mt-1 text-xs text-muted-foreground">
+                    You need {money(missing)} more for this order.
+                  </p>
+                  <Button className="mt-2 w-full" variant="outline" nativeButton={false} render={<a href="/dropship/credits" />}>
+                    Buy credits
+                  </Button>
+                </>
+              ) : (
+                <p className="mt-1 text-xs text-muted-foreground">After this order: {money(-missing)}</p>
+              )}
+            </div>
+          ) : walletBalance > 0 ? (
             <label className="mt-3 flex cursor-pointer items-start gap-2 rounded-lg border border-brand-200 bg-linear-to-r from-brand-50 to-card p-3 text-sm">
               <Checkbox
                 checked={useWallet}
@@ -289,7 +313,7 @@ export function CheckoutClient({
               <span className="min-w-0">
                 <span className="flex items-center gap-1 font-semibold">
                   <HugeiconsIcon icon={Wallet01Icon} strokeWidth={2} className="size-4 text-primary" />
-                  Use Direct2Hub wallet ({formatRupees(walletBalance)})
+                  Use Direct2Hub wallet ({money(walletBalance)})
                 </span>
                 <span className="block text-xs text-muted-foreground">Optional — keep it for later if you like.</span>
               </span>
@@ -322,18 +346,20 @@ export function CheckoutClient({
               type="submit"
               size="lg"
               className="w-full"
-              disabled={pending || !selectedId || !preview.meetsMinimum}
+              disabled={pending || !selectedId || !preview.meetsMinimum || missing > 0}
             >
               {pending ? "Placing order…" : "Place order"}
             </Button>
           </form>
 
           <p className="mt-3 text-xs text-muted-foreground">
-            No online payment. After we review your order, we contact you to arrange payment.
+            {credits
+              ? "Placing the order pays for it with your credits. If the order is cancelled, the credits come back."
+              : "No online payment. After we review your order, we contact you to arrange payment."}
           </p>
           {!preview.meetsMinimum ? (
             <p className="mt-2 text-xs text-muted-foreground">
-              Add {formatRupees(preview.shortfall)} more to reach the {formatRupees(preview.minOrderValue)} minimum.
+              Add {money(preview.shortfall)} more to reach the {money(preview.minOrderValue)} minimum.
             </p>
           ) : null}
           {preview.unavailableCount > 0 ? (

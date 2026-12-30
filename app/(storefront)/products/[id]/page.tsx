@@ -53,7 +53,8 @@ export async function generateMetadata({
   return {
     title: productPageTitle(title),
     description,
-    alternates: { canonical: `/products/${id}` },
+    // A Dropship product is a copy: search engines keep the Select page.
+    alternates: { canonical: `/products/${(product.source_product_id as string | null) ?? id}` },
     openGraph: {
       title,
       description,

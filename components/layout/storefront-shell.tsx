@@ -52,6 +52,7 @@ export function StorefrontShell({
   shopHome = "/core",
   selectOpen = true,
   packageOpen = false,
+  dropshipOpen = false,
   packagePreview = false,
   interestOptions = [],
   children,
@@ -67,6 +68,7 @@ export function StorefrontShell({
   /** Select is open to this person (everyone, or its preview accounts while in testing). */
   selectOpen?: boolean
   packageOpen?: boolean
+  dropshipOpen?: boolean
   packagePreview?: boolean
   /** Answers to offer in the "what do you sell" question; empty once answered. */
   interestOptions?: InterestChoice[]
@@ -125,8 +127,8 @@ export function StorefrontShell({
       {askPhone && bonusSettled ? <PhoneRequiredPrompt phone={user?.phone ?? null} /> : null}
       {askDetails ? <DetailsPrompt suggestedName={user?.metaName ?? ""} askEmail={!user?.email} /> : null}
       {askBusinessType ? <BusinessTypePrompt /> : null}
-      {isShopHome(pathname) || /^\/(select|package)\//.test(pathname ?? "") ? (
-        <StoreTabs packageOpen={packageOpen} selectOpen={selectOpen} />
+      {isShopHome(pathname) || /^\/(select|dropship|package)\//.test(pathname ?? "") ? (
+        <StoreTabs packageOpen={packageOpen} selectOpen={selectOpen} dropshipOpen={dropshipOpen} />
       ) : null}
       <SearchShopContext.Provider value={searchShop}>
         <StorefrontHeader

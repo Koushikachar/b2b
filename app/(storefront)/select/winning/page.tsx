@@ -14,5 +14,5 @@ export async function generateMetadata({ searchParams }: Props) {
 }
 
 export default async function SelectCollection({ searchParams }: Props) {
-  return <ShowcasePage select kind="winning" page={listingPage((await searchParams).page)} />
+  return <ShowcasePage shop="d2h-select" kind="winning" page={listingPage((await searchParams).page)} />
 }

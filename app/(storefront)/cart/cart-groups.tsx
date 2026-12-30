@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import {
-  formatRupees,
   gstIncludedAmounts,
   type CartSupplierGroup,
 } from "@/lib/buyer/cart"
+import { formatMoney } from "@/lib/format"
+import { useCredits } from "@/components/layout/storefront-data"
 import { priceWithGst } from "@/shops/package/sizes-and-prices"
 import {
   CartCouponBox,
@@ -45,6 +46,8 @@ export function CartGroups({
   /** Package: every line is a pack, with no minimum quantity. */
   packs?: boolean
 }) {
+  const credits = useCredits()
+  const money = (value: number) => formatMoney(value, credits)
   const [applied, setApplied] = useState<Record<string, AppliedCoupon>>({})
 
   const onDiscountChange = useCallback(
@@ -127,7 +130,7 @@ export function CartGroups({
                         {line.title}
                       </Link>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {formatRupees(packs ? priceWithGst(line.unitPrice, line.gstRate) : line.unitPrice)} / {packs ? "pack, GST included" : `${line.unit} · MOQ: ${line.moq}`}
+                        {money(packs ? priceWithGst(line.unitPrice, line.gstRate) : line.unitPrice)} / {packs ? "pack, GST included" : `${line.unit} · MOQ: ${line.moq}`}
                       </p>
                       {line.stockQty > 0 && line.quantity > line.stockQty && (
                         <p className="mt-0.5 text-xs text-muted-foreground">
@@ -147,7 +150,7 @@ export function CartGroups({
                           moq={line.moq}
                         />
                         <p className="text-sm font-bold tabular-nums">
-                          {formatRupees(packs ? priceWithGst(line.lineTotal, line.gstRate) : line.lineTotal)}
+                          {money(packs ? priceWithGst(line.lineTotal, line.gstRate) : line.lineTotal)}
                         </p>
                       </div>
                     </div>
@@ -182,7 +185,7 @@ export function CartGroups({
           <div className="mt-3 flex items-center justify-between text-sm">
             <span className="text-muted-foreground">Subtotal</span>
             <span className="font-bold tabular-nums">
-              {formatRupees(shown.subtotal)}
+              {money(shown.subtotal)}
             </span>
           </div>
           {savings > 0 && (
@@ -190,13 +193,13 @@ export function CartGroups({
               <div className="mt-1.5 flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Coupon savings</span>
                 <span className="font-bold text-success tabular-nums">
-                  −{formatRupees(shown.savings)}
+                  −{money(shown.savings)}
                 </span>
               </div>
               <div className="mt-1.5 flex items-center justify-between text-sm">
                 <span className="font-semibold">Total</span>
                 <span className="font-bold tabular-nums">
-                  {formatRupees(shown.total)}
+                  {money(shown.total)}
                 </span>
               </div>
             </>
@@ -223,8 +226,8 @@ export function CartGroups({
               </p>
             ) : (
               <p className="mt-2 text-xs text-muted-foreground">
-                Add {formatRupees(shortfall)} more to reach the{" "}
-                {formatRupees(minOrderValue)} minimum.
+                Add {money(shortfall)} more to reach the{" "}
+                {money(minOrderValue)} minimum.
               </p>
             )}
           </div>
@@ -237,11 +240,11 @@ export function CartGroups({
             </Link>
           ) : (
             <Button disabled size="lg" className="mt-4 w-full">
-              {`Checkout · min ${formatRupees(minOrderValue)}`}
+              {`Checkout · min ${money(minOrderValue)}`}
             </Button>
           )}
           <p className="mt-2 text-center text-[11px] text-muted-foreground">
-            {packs ? "GST is already included. Nothing is added at checkout." : "Prices include applicable slabs and are confirmed at checkout."}
+            {packs ? "GST is already included. Nothing is added at checkout." : credits ? "GST is added at checkout. You pay with credits." : "Prices include applicable slabs and are confirmed at checkout."}
           </p>
         </Card>
       </section>

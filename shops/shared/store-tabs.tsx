@@ -20,12 +20,12 @@ type StoreTab = {
   href: string | null
 }
 
-/** The store brands inside Direct2Hub. Core and Select are live; the rest are "Soon". */
+/** The store brands inside Direct2Hub. A closed shop shows "Soon". */
 const STORE_TABS: StoreTab[] = [
   { id: "core", slug: "d2h-core", name: "Core", fullName: "Direct2Hub Core", icon: { src: "/stores/store-core-64.webp", width: 59 }, href: "/core" },
   { id: "select", slug: "d2h-select", name: "Select", fullName: "Direct2Hub Select", icon: { src: "/stores/store-select-64.webp", width: 90 }, href: "/select" },
   { id: "package", slug: "ecom-package", name: "Package", fullName: "Direct2Hub Package", icon: { src: "/stores/store-package-64.webp", width: 62 }, href: "/package" },
-  { id: "dropship", name: "Dropship", fullName: "Dropship", icon: { src: "/stores/store-dropship-64.webp", width: 95 }, href: null },
+  { id: "dropship", slug: "dropshopping", name: "Dropship", fullName: "Direct2Hub Dropship", icon: { src: "/stores/store-dropship-64.webp", width: 95 }, href: "/dropship" },
 ]
 
 function isActiveTab(tab: StoreTab, pathname: string): boolean {
@@ -71,7 +71,7 @@ function CardBody({ tab, soon }: { tab: StoreTab; soon: boolean }) {
 }
 
 /** Store brand switcher shown above every storefront page. */
-export function StoreTabs({ selectOpen = true, packageOpen = false }: { selectOpen?: boolean; packageOpen?: boolean }) {
+export function StoreTabs({ selectOpen = true, packageOpen = false, dropshipOpen = false }: { selectOpen?: boolean; packageOpen?: boolean; dropshipOpen?: boolean }) {
   const pathname = usePathname() ?? "/"
   return (
     <nav aria-label="Stores inside Direct2Hub" className="store-tabs border-b border-border">
@@ -80,8 +80,8 @@ export function StoreTabs({ selectOpen = true, packageOpen = false }: { selectOp
       <span aria-hidden className="store-tabs-blob -top-32 right-[4%] size-56 text-brand-300" />
       <ul className="mx-auto grid w-full max-w-7xl grid-cols-4 gap-2 px-4 py-2.5 sm:gap-3 sm:py-3">
         {STORE_TABS.map((shownTab, i) => {
-          // Select in testing: "Soon" for everyone but its preview accounts.
-          const tab = (shownTab.id === "select" && !selectOpen) || (shownTab.id === "package" && !packageOpen) ? { ...shownTab, href: null } : shownTab
+          // A shop in testing: "Soon" for everyone but its preview accounts.
+          const tab = (shownTab.id === "select" && !selectOpen) || (shownTab.id === "package" && !packageOpen) || (shownTab.id === "dropship" && !dropshipOpen) ? { ...shownTab, href: null } : shownTab
           const active = isActiveTab(tab, pathname)
           // Rise-in stagger (one-off; nothing animates while idle).
           const style = { animationDelay: RISE_DELAY[i] } as React.CSSProperties

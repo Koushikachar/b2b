@@ -69,7 +69,7 @@ async function loadExistingSkus(
   const found = new Set<string>();
   // SKUs go in the request's address: 30 of the longest still fit.
   const answers = await Promise.all(chunk(unique, 30).map((batch) =>
-    supabase.from("products").select("seller_sku").eq("supplier_id", supplierId).in("seller_sku", batch)));
+    supabase.from("products").select("seller_sku").eq("supplier_id", supplierId).is("source_product_id", null).in("seller_sku", batch)));
   for (const { data, error } of answers) {
     if (error) throw error;
     for (const row of data ?? []) found.add(row.seller_sku as string);

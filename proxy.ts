@@ -37,7 +37,7 @@ export const config = {
       ],
     },
     {
-      source: "/stores/:shop(d2h-core|d2h-select)",
+      source: "/stores/:shop(d2h-core|d2h-select|dropshopping)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "next-router-segment-prefetch" },
@@ -45,7 +45,7 @@ export const config = {
       ],
     },
     {
-      source: "/:shop(select|package)",
+      source: "/:shop(select|dropship|package)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "next-router-segment-prefetch" },
@@ -53,7 +53,7 @@ export const config = {
       ],
     },
     {
-      source: "/:shop(select|package)/:path*",
+      source: "/:shop(select|dropship|package)/:path*",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "next-router-segment-prefetch" },
@@ -62,7 +62,7 @@ export const config = {
     },
     {
       source: "/products",
-      has: [{ type: "query", key: "shop", value: "d2h-core|d2h-select|ecom-package" }],
+      has: [{ type: "query", key: "shop", value: "d2h-core|d2h-select|dropshopping|ecom-package" }],
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "next-router-segment-prefetch" },

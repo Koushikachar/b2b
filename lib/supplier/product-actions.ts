@@ -322,6 +322,7 @@ export async function createProduct(
       .select("id")
       .eq("supplier_id", supplierId)
       .eq("seller_sku", sku)
+      .is("source_product_id", null)
       .maybeSingle();
     if (skuClash) return { ok: false, message: "You already use this SKU on another product." };
   }
@@ -688,7 +689,8 @@ export async function checkSkuDuplicate(
     .from("products")
     .select("id", { count: "exact", head: true })
     .eq("supplier_id", supplierId)
-    .eq("seller_sku", sku.trim().toUpperCase());
+    .eq("seller_sku", sku.trim().toUpperCase())
+    .is("source_product_id", null);
   if (excludeProductId) qb = qb.neq("id", excludeProductId);
   const { count } = await qb;
   return { duplicate: (count ?? 0) > 0 };

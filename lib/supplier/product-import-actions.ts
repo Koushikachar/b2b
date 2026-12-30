@@ -153,6 +153,7 @@ export async function importProductsChunk(
       .from("products")
       .select("id, status, seller_sku")
       .eq("supplier_id", supplierId)
+      .is("source_product_id", null)
       .in("seller_sku", [...new Set(skus)]);
     if (error) return { error: "Could not check existing SKUs. Try again." };
     for (const row of data ?? []) {
@@ -420,7 +421,7 @@ export async function findProductsBySku(
   // SKUs go in the request's address: 30 of the longest still fit.
   const found = await Promise.all(
     Array.from({ length: Math.ceil(wanted.length / 30) }, (_, i) =>
-      supabase.from("products").select("id, seller_sku").eq("supplier_id", supplierId).in("seller_sku", wanted.slice(i * 30, i * 30 + 30))),
+      supabase.from("products").select("id, seller_sku").eq("supplier_id", supplierId).is("source_product_id", null).in("seller_sku", wanted.slice(i * 30, i * 30 + 30))),
   );
   return Object.fromEntries(found.flatMap(({ data }) => data ?? []).map((p) => [String(p.seller_sku).toUpperCase(), p.id as string]));
 }

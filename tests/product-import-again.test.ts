@@ -18,6 +18,7 @@ function from() {
   const q = {
     select: () => q,
     eq: (column: string, value: unknown) => (filters.push((row) => row[column] === value), q),
+    is: (column: string, value: null) => (filters.push((row) => (row[column] ?? null) === value), q),
     in: (column: string, values: unknown[]) => (filters.push((row) => values.includes(row[column])), q),
     update: (values: Record<string, unknown>) => ((change = values), q),
     insert: (values: Record<string, unknown>) => ((added = { ...values, id: `p${nextId++}` } as Row), products.push(added), q),
@@ -59,6 +60,16 @@ describe("importing the same sheet again", () => {
     expect(products).toHaveLength(1)
     // The new SKU and GST are added; the empty HSN and stock cells deleted nothing.
     expect(products[0]).toMatchObject({ seller_sku: sku, gst_rate: 18, hsn_code: "7323", stock_qty: 40 })
+  })
+
+  it("changes the Select product, never its Dropship copy with the same SKU", async () => {
+    const same = { title: TITLE, seller_sku: "BOTTLE-1", supplier_id: "supplier", status: "approved" }
+    products = [
+      { ...same, id: "copy", store_id: "dropship", source_product_id: "own" },
+      { ...same, id: "own", store_id: "select" },
+    ]
+    expect(await statuses(send([row({ sku: "BOTTLE-1", price: "150" })], "upsert"))).toEqual(["updated"])
+    expect(products.map((p) => p.price_per_unit)).toEqual([undefined, 150])
   })
 
   it("does not copy a product when the sheet still has no SKU", async () => {

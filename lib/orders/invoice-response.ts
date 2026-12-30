@@ -10,7 +10,7 @@ import {
 } from "@/lib/orders/invoice";
 import { INVOICE_LOGO_PNG_BASE64 } from "@/lib/orders/invoice-logo";
 import { COMPANY } from "@/lib/company";
-import { SHOPS, shopForOrder } from "@/shops/shared/slugs";
+import { SHOPS, sellsSelectStock, shopForOrder } from "@/shops/shared/slugs";
 import { buyerCanSeeInvoice } from "@/lib/orders/buyer-invoice";
 
 const LOGO = { bytes: Buffer.from(INVOICE_LOGO_PNG_BASE64, "base64"), type: "png" as const };
@@ -127,7 +127,7 @@ export async function orderInvoiceResponse(
     city: null,
     state: null,
     pincode: null,
-    warehouse: shop === "d2h-select" ? COMPANY.selectWarehouse : null,
+    warehouse: sellsSelectStock(shop) ? COMPANY.selectWarehouse : null,
   };
   const delivery = order.delivery as DeliverySnapshot | null;
   const model = buildInvoiceModel(

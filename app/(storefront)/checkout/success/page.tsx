@@ -7,7 +7,7 @@ import { getCheckoutOrders } from "@/lib/buyer/checkout-queries";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { formatRupees } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { ORDER_STATUS_LABELS, parseOrderStatus } from "@/lib/orders/lifecycle";
 import { orderAmount } from "@/lib/orders/quotation";
 import { d2hWhatsappLink } from "@/lib/orders/whatsapp-link";
@@ -48,6 +48,8 @@ export default async function CheckoutSuccessPage({
   const whatsappHref =
     references.length > 0 ? d2hWhatsappLink({ orderReference: references.join(", ") }) : null;
 
+  const paidWithCredits = results.length > 0 && results.every(({ order }) => shopForOrder(order.reference) === "dropshopping");
+
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-5">
       {results.length > 0 ? (
@@ -59,11 +61,16 @@ export default async function CheckoutSuccessPage({
       <p className="mt-1 text-sm text-muted-foreground">
         {results.length === 0
           ? "We could not find those orders on your account."
-          : "Submitted to Direct2Hub for review. Nothing has been paid yet."}
+          : paidWithCredits
+            ? "Paid with your credits. Direct2Hub packs and ships your order."
+            : "Submitted to Direct2Hub for review. Nothing has been paid yet."}
       </p>
 
       <div className="mt-5 flex flex-col gap-4">
-        {results.map(({ order, items }) => (
+        {results.map(({ order, items }) => {
+          const credits = shopForOrder(order.reference) === "dropshopping";
+          const money = (value: number) => formatMoney(value, credits);
+          return (
           <Card key={order.id} className="rounded-lg p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -75,7 +82,7 @@ export default async function CheckoutSuccessPage({
                 </Badge>
               </div>
               <span className="text-sm font-semibold tabular-nums">
-                {formatRupees(orderAmount(order.subtotal, null, order.gst_amount, order.wallet_amount))}
+                {money(orderAmount(order.subtotal, null, order.gst_amount, credits ? 0 : order.wallet_amount))}
                 {Number(order.gst_amount) > 0 ? (
                   <span className="ml-1 text-xs font-normal text-muted-foreground">incl. GST</span>
                 ) : null}
@@ -91,7 +98,7 @@ export default async function CheckoutSuccessPage({
                     {item.quantity} {item.unit}
                   </span>
                   <span className="shrink-0 tabular-nums">
-                    {formatRupees(
+                    {money(
                       // Package prices have GST in them.
                       shopForOrder(order.reference) === "ecom-package"
                         ? priceWithGst(Number(item.unit_price) * item.quantity, item.gst_rate)
@@ -102,10 +109,11 @@ export default async function CheckoutSuccessPage({
               ))}
             </ul>
           </Card>
-        ))}
+          );
+        })}
       </div>
 
-      <AlertNote />
+      {paidWithCredits ? null : <AlertNote />}
 
       <div className="mt-6 flex flex-wrap gap-3">
         <Link href="/orders">

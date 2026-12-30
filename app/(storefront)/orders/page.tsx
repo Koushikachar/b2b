@@ -16,7 +16,7 @@ import { createClient } from "@/lib/supabase/server"
 import { getSessionUser } from "@/lib/auth/session"
 import { getBuyerOrders } from "@/lib/buyer/order-history"
 import { Breadcrumbs } from "@/components/layout/breadcrumbs"
-import { formatRupees } from "@/lib/format"
+import { formatMoney } from "@/lib/format"
 
 export const metadata: Metadata = {
   title: "My Orders",
@@ -175,7 +175,7 @@ async function BuyerOrdersSection({
                   <span className="text-right text-xs text-muted-foreground">
                     {order.itemCount} item{order.itemCount === 1 ? "" : "s"}
                     <span className="block text-sm font-bold text-foreground tabular-nums">
-                      {formatRupees(order.total)}
+                      {formatMoney(order.total, shopForOrder(order.reference) === "dropshopping")}
                     </span>
                   </span>
                   <StatusBadge status="order" value={order.status} />

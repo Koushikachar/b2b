@@ -28,6 +28,12 @@ describe("shopForPath", () => {
     expect(shopForPath("/select/under/99")).toBe("d2h-select");
   });
 
+  it("puts /dropship and its pages in Dropship", () => {
+    expect(shopForPath("/dropship/under/99")).toBe("dropshopping");
+    expect(shopForPath("/stores/dropshopping")).toBe("dropshopping");
+    expect(shopForPath("/dropshipping")).toBeNull();
+  });
+
   it("leaves shared pages and look-alike paths alone", () => {
     expect(shopForPath("/products")).toBeNull();
     expect(shopForPath("/cart")).toBeNull();
@@ -39,6 +45,7 @@ describe("shopForOrder", () => {
   it("reads the shop from the order number", () => {
     expect(shopForOrder("DPACKAGE-100001")).toBe("ecom-package");
     expect(shopForOrder("DSELECT-100002")).toBe("d2h-select");
+    expect(shopForOrder("DDROPSHIP-100001")).toBe("dropshopping");
     expect(shopForOrder("DCORE-100195")).toBe("d2h-core");
     expect(shopForOrder("D2H-000042")).toBe("d2h-core");
   });

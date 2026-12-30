@@ -9,10 +9,10 @@ export type ActiveStore = {
 };
 
 /**
- * Stores whose supplier dashboard is open. Every other store (Dropship) shows "(soon)" in the store switcher and opens the coming-soon
+ * Stores whose supplier dashboard is open. Any other store shows "(soon)" in the store switcher and opens the coming-soon
  * page. The storefront tabs keep their own "Soon" list (store-tabs.tsx).
  */
-export const DASHBOARD_READY_STORES = ["d2h-core", "d2h-select", "ecom-package"] as const;
+export const DASHBOARD_READY_STORES = ["d2h-core", "d2h-select", "dropshopping", "ecom-package"] as const;
 
 export function isDashboardReady(slug: string): boolean {
   return (DASHBOARD_READY_STORES as readonly string[]).includes(slug);
@@ -20,7 +20,7 @@ export function isDashboardReady(slug: string): boolean {
 
 /**
  * Stores with the whole dashboard (orders, analytics, customers, discounts,
- * home-page arrangement): Core, Select and Package. Orders, totals and analytics
+ * home-page arrangement): Core, Select, Dropship and Package. Orders, totals and analytics
  * show the active store only.
  */
 export function hasFullDashboard(slug: string): boolean {

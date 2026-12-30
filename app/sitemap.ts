@@ -23,6 +23,8 @@ async function allProducts(supabase: Awaited<ReturnType<typeof createClient>>): 
       .select("id, updated_at")
       .eq("status", "approved")
       .eq("is_hidden", false)
+      // Dropship copies point search engines to the Select product.
+      .is("source_product_id", null)
       .order("id")
       .range(rows.length, rows.length + PAGE_SIZE - 1);
     // A short list would tell Google that the missing products are gone.

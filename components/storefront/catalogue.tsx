@@ -19,7 +19,8 @@ import {
   parseCatalogueNumber,
   type CatalogueFilters,
 } from "@/lib/catalogue"
-import { formatRupees } from "@/lib/format"
+import { formatMoney } from "@/lib/format"
+import { useCredits } from "@/components/layout/storefront-data"
 import type {
   CatalogueCategory,
   CataloguePage,
@@ -133,6 +134,7 @@ function FilterPanel({
   basePath: string
   onNavigate?: () => void
 }) {
+  const credits = useCredits()
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const prefix = useId()
@@ -338,13 +340,13 @@ function FilterPanel({
         <div>
           <div className="flex items-baseline justify-between gap-2">
             <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-              Price range
+              {credits ? "Price range (credits)" : "Price range"}
             </p>
             <span className="text-[11px] font-semibold text-foreground tabular-nums">
               {rangeLabel(
                 minPrice,
                 maxPrice,
-                formatRupees,
+                (value) => formatMoney(value, credits),
                 parseCatalogueNumber,
               )}
             </span>
@@ -383,7 +385,7 @@ function FilterPanel({
                 value={preset.value}
                 className="h-7 flex-1 basis-[calc(50%-0.375rem)] justify-start rounded-sm px-2 text-[11px] aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:text-primary"
               >
-                {preset.label}
+                {credits ? preset.label.replaceAll("₹", "") : preset.label}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
@@ -396,9 +398,11 @@ function FilterPanel({
                 Min
               </FieldLabel>
               <InputGroup className="h-8">
-                <InputGroupAddon>
-                  <InputGroupText>₹</InputGroupText>
-                </InputGroupAddon>
+                {credits ? null : (
+                  <InputGroupAddon>
+                    <InputGroupText>₹</InputGroupText>
+                  </InputGroupAddon>
+                )}
                 <InputGroupInput
                   id={`${prefix}-min-price`}
                   type="number"
@@ -418,9 +422,11 @@ function FilterPanel({
                 Max
               </FieldLabel>
               <InputGroup className="h-8">
-                <InputGroupAddon>
-                  <InputGroupText>₹</InputGroupText>
-                </InputGroupAddon>
+                {credits ? null : (
+                  <InputGroupAddon>
+                    <InputGroupText>₹</InputGroupText>
+                  </InputGroupAddon>
+                )}
                 <InputGroupInput
                   id={`${prefix}-max-price`}
                   type="number"
@@ -485,7 +491,7 @@ function FilterPanel({
                 value={preset.value}
                 className="h-7 flex-1 basis-[calc(50%-0.375rem)] justify-start rounded-sm px-2 text-[11px] aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:text-primary"
               >
-                {preset.label}
+                {credits ? preset.label.replaceAll("₹", "") : preset.label}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
@@ -572,6 +578,9 @@ export function Catalogue({
   const [isPending, startTransition] = useTransition()
   const filterKey = catalogueFiltersKey(filters)
   const activeFilterCount = countCatalogueFilters(filters)
+  const credits = useCredits()
+  // Rupee chips keep the plain number of the page's own title (₹2000).
+  const money = (value: number) => (credits ? formatMoney(value, true) : `₹${value}`)
   const activeCategory = filters.categorySlug
     ? findCategory(categoryData, filters.categorySlug)
     : null
@@ -583,14 +592,14 @@ export function Catalogue({
   const noPrice = { minPrice: undefined, maxPrice: undefined }
   const priceChips = priceExitPath
     ? filters.maxPrice != null
-      ? [{ key: "price", label: `Under ₹${filters.maxPrice}`, overrides: noPrice, path: priceExitPath }]
+      ? [{ key: "price", label: `Under ${money(filters.maxPrice)}`, overrides: noPrice, path: priceExitPath }]
       : []
     : [
         filters.minPrice != null
-          ? { key: "minPrice", label: `Min price: ₹${filters.minPrice}`, overrides: { minPrice: undefined } }
+          ? { key: "minPrice", label: `Min price: ${money(filters.minPrice)}`, overrides: { minPrice: undefined } }
           : null,
         filters.maxPrice != null
-          ? { key: "maxPrice", label: `Max price: ₹${filters.maxPrice}`, overrides: { maxPrice: undefined } }
+          ? { key: "maxPrice", label: `Max price: ${money(filters.maxPrice)}`, overrides: { maxPrice: undefined } }
           : null,
       ]
 

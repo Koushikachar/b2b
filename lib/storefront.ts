@@ -857,7 +857,7 @@ export const PRODUCT_DETAIL_COLUMNS = `
         sample_available, lead_time_days, gst_rate,
         attributes, certifications, packaging_details, warranty_return,
         carton_units, carton_dimensions, carton_weight_kg,
-        youtube_url, youtube_id, created_at, supplier_id, store_id,
+        youtube_url, youtube_id, created_at, supplier_id, store_id, source_product_id,
         seo_title, seo_description, seo_image_path,
         category:category_id(id, name, slug),
         images:product_images(id, path, sort, alt),

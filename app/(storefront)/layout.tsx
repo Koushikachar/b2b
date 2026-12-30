@@ -17,11 +17,12 @@ export default async function StorefrontLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const supabase = await createClient()
-  const [authUser, shop, selectOpen, packageOpen, localPreview] = await Promise.all([
+  const [authUser, shop, selectOpen, packageOpen, dropshipOpen, localPreview] = await Promise.all([
     getAuthUser(supabase),
     getShopStore(),
     canSeeShopSlug("d2h-select"),
     canSeeShopSlug("ecom-package"),
+    canSeeShopSlug("dropshopping"),
     localPackagePreview(),
   ])
   const [
@@ -52,6 +53,7 @@ export default async function StorefrontLayout({
         interestOptions={interestOptions}
         selectOpen={selectOpen}
         packageOpen={packageOpen || localPreview}
+        dropshipOpen={dropshipOpen}
         packagePreview={localPreview && !packageOpen}
       >
         {children}

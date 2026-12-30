@@ -74,7 +74,8 @@ export default async function SupplierDashboardLayout({
           kybStatus="verified"
           isStaff={ctx?.role !== "owner"}
           access={access}
-          canArrange={fullStore && activeStore?.slug !== "ecom-package"}
+          // Dropship follows the arrangement made in Select.
+          canArrange={fullStore && activeStore?.slug !== "ecom-package" && activeStore?.slug !== "dropshopping"}
         />
       </Suspense>
       <SidebarInset className="@container/content">

@@ -146,6 +146,7 @@ export async function placeOrder(
     console.error("placeOrder RPC failed:", error.code, error.message);
     const known = [
       "This shop is not open",
+      "Not enough credits",
       "Minimum order quantity not met",
       "minimum order value",
       "no orderable items",
