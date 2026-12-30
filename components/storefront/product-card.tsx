@@ -1,4 +1,5 @@
-import Link from "next/link"
+import { NotInDropship } from "@/components/storefront/not-in-dropship"
+import { ShopLink } from "@/components/storefront/shop-link"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import { Card } from "@/components/ui/card"
 import { CardAddButton, FromPrice } from "@/components/storefront/card-add-button"
@@ -106,7 +107,7 @@ export function ProductCard({
   if (layout === "list") return <ProductRow product={product} priority={priority} soldOut={soldOut} />
   return (
     <Card className="group flex h-full flex-col gap-0! overflow-hidden border-border py-0! transition-shadow hover:shadow-md">
-      <Link href={`/products/${product.id}`} className="block press">
+      <ShopLink href={`/products/${product.id}`} className="block press">
         <div className="relative aspect-square w-full overflow-hidden bg-muted">
           {/* relative: the fill image positions against this wrapper, its direct parent. */}
           <div className={soldOut ? "relative size-full opacity-55" : "relative size-full"}>
@@ -121,7 +122,7 @@ export function ProductCard({
             <span className="absolute top-2 left-2 flex flex-col items-start gap-1">
               {/* Phones: small icon squares so a narrow card's photo stays
                   visible; icon + word from sm up. */}
-              <ShowcaseBadges product={product} iconOnPhone />
+              <NotInDropship><ShowcaseBadges product={product} iconOnPhone /></NotInDropship>
               {soldOut ? (
                 <span className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-card px-2 py-1 text-[11px] leading-none font-semibold text-foreground shadow-xs">
                   <span aria-hidden className="size-1.5 rounded-full bg-destructive" />
@@ -146,7 +147,7 @@ export function ProductCard({
           )}
           <StockLine product={product} />
         </div>
-      </Link>
+      </ShopLink>
 
       <div className="mt-auto px-2.5 pt-1.5 pb-2.5">
         <CardAddButton
@@ -169,19 +170,19 @@ function ProductRow({
   priority: boolean
   soldOut: boolean
 }) {
-  const href = `/products/${product.id}`
+  const href = `/products/${product.id}` as const
   return (
     <Card className="flex-row! items-stretch gap-0! overflow-hidden border-border py-0! transition-shadow hover:shadow-md">
-      <Link href={href} className="press relative block aspect-square w-28 shrink-0 bg-muted sm:w-36" tabIndex={-1} aria-hidden>
+      <ShopLink href={href} className="press relative block aspect-square w-28 shrink-0 bg-muted sm:w-36" tabIndex={-1} aria-hidden>
         <div className={soldOut ? "relative size-full opacity-55" : "relative size-full"}>
           <ProductImage src={coverUrl(product)} alt="" priority={priority} sizes="144px" />
         </div>
-      </Link>
+      </ShopLink>
       <div className="flex min-w-0 flex-1 flex-col gap-1 p-2.5">
-        <ShowcaseBadges product={product} />
-        <Link href={href} className="line-clamp-2 text-sm leading-snug font-semibold hover:underline">
+        <NotInDropship><ShowcaseBadges product={product} /></NotInDropship>
+        <ShopLink href={href} className="line-clamp-2 text-sm leading-snug font-semibold hover:underline">
           {product.title}
-        </Link>
+        </ShopLink>
         {product.pricing ? (
           <PriceLine price={product.pricing.customer_price} mrp={product.mrp ?? null} pack={product.pack_price} />
         ) : (

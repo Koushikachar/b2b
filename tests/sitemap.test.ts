@@ -41,7 +41,7 @@ describe("sitemap", () => {
 
   it("lists every product, also past the 1,000 rows of one read", async () => {
     total = 2300
-    const products = (await paths()).filter((path) => path.startsWith("/products/"))
+    const products = (await paths()).filter((path) => path.startsWith("/core/products/"))
     expect(new Set(products).size).toBe(2300)
   })
 

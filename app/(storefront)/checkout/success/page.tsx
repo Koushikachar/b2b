@@ -13,7 +13,7 @@ import { orderAmount } from "@/lib/orders/quotation";
 import { d2hWhatsappLink } from "@/lib/orders/whatsapp-link";
 import { COMPANY } from "@/lib/company";
 import { priceWithGst } from "@/shops/package/sizes-and-prices";
-import { shopForOrder } from "@/shops/shared/slugs";
+import { SHOPS, shopForOrder } from "@/shops/shared/slugs";
 import { OrderPlacedDialog } from "./order-placed-dialog";
 
 export const metadata: Metadata = {
@@ -119,7 +119,7 @@ export default async function CheckoutSuccessPage({
         <Link href="/orders">
           <Button>Track my orders</Button>
         </Link>
-        <Link href="/products">
+        <Link href={`${SHOPS[shopForOrder(references[0] ?? "")].home}/products`}>
           <Button variant="outline">Continue shopping</Button>
         </Link>
       </div>

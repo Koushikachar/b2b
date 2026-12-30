@@ -4,10 +4,10 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { getAccountStores, type AccountStore } from "@/lib/supplier/account-stores";
-import { isDashboardReady } from "@/lib/store-context-types";
+import { DASHBOARD_STORE_COOKIE, isDashboardReady } from "@/lib/store-context-types";
 
 /** Supplier-dashboard store choice (separate from the storefront's cookie). */
-export const DASHBOARD_STORE_COOKIE = "d2b_dashboard_store";
+export { DASHBOARD_STORE_COOKIE } from "@/lib/store-context-types";
 
 export { DASHBOARD_READY_STORES, isDashboardReady } from "@/lib/store-context-types";
 
@@ -32,7 +32,8 @@ export const getDashboardStore = cache(
     const chosen = (await cookies()).get(DASHBOARD_STORE_COOKIE)?.value;
     const ready = stores.filter((s) => isDashboardReady(s.slug));
     const store =
-      ready.find((s) => s.id === chosen) ??
+      // The switcher saves the id; a link with ?shop=select saves the slug (proxy.ts).
+      ready.find((s) => s.id === chosen || s.slug === chosen) ??
       ready.find((s) => s.slug === "d2h-core") ??
       ready[0] ??
       null;

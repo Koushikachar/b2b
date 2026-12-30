@@ -1,3 +1,4 @@
+import { ShopLink } from "@/components/storefront/shop-link"
 import { Suspense } from "react"
 import { getImageProps } from "next/image"
 import Link from "next/link"
@@ -182,9 +183,9 @@ async function DealCard({ pairs }: { pairs: AdminPair[] }) {
   // No banner and no live event: the Diya art stays as the default card (owner's
   // choice), linking to the D2H Core catalogue (D2H Select is not open yet).
   return (
-    <Link href="/products" className={FILL_LINK}>
+    <ShopLink href="/products" className={FILL_LINK}>
       <ResponsiveArt name={PROMO_EVENT_THEMES["light-a-diya"].homeArt} kind="card" alt="Shop Direct2Hub deals" />
-    </Link>
+    </ShopLink>
   )
 }
 

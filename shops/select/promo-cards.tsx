@@ -11,7 +11,6 @@ import {
 import { ProductImage } from "@/components/storefront/product-image"
 import type { ProductCardData } from "@/components/storefront/product-card"
 import { SHOWCASES } from "@/lib/showcase"
-import { CreditsWord, RupeeSign } from "@/components/storefront/shop-currency"
 
 import { ShowcaseItems } from "@/components/storefront/showcase-items"
 import { PromoSlider } from "@/shops/select/promo-slider"
@@ -41,9 +40,8 @@ export function PriceShortcut({ config, products }: {
       <span className="flex flex-col items-center gap-0.5 md:items-start">
         <span className="text-[10px] font-bold uppercase tracking-widest text-brand-800 md:text-xs">Under</span>
         <span className="text-[clamp(1.25rem,6vw,1.65rem)] leading-none font-black tracking-tight md:text-3xl">
-          <RupeeSign />{config.id.slice(6)}
+          <span className="text-[0.72em]">{"\u20b9"}</span>{config.id.slice(6)}
         </span>
-        <CreditsWord />
       </span>
       <span aria-hidden className="hidden items-center md:flex">
         <span className="mr-3 hidden h-12 items-center gap-1 border-l border-dashed border-brand-300 pl-5 lg:flex">
@@ -60,10 +58,9 @@ export function PriceShortcut({ config, products }: {
   )
 }
 
-export function PromoCollectionCard({ config, products, shop, priority = false }: {
+export function PromoCollectionCard({ config, products, priority = false }: {
   config: PromoCollectionConfig
   products: ProductCardData[]
-  shop: "d2h-select" | "dropshopping"
   priority?: boolean
 }) {
   const winning = config.id === "winning"
@@ -89,7 +86,7 @@ export function PromoCollectionCard({ config, products, shop, priority = false }
         <p className="px-4 py-8 text-sm text-muted-foreground">New deals are on the way.</p>
       ) : (
         <PromoSlider label={config.title}>
-          <ShowcaseItems kind={winning ? "winning" : "hot-selling"} initial={products} layout="select" shop={shop} priority={priority} />
+          <ShowcaseItems kind={winning ? "winning" : "hot-selling"} initial={products} layout="select" priority={priority} />
         </PromoSlider>
       )}
     </section>

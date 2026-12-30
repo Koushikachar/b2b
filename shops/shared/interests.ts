@@ -2,6 +2,7 @@ import "server-only"
 
 import { cookies } from "next/headers"
 import { OUT_OF_STOCK } from "@/lib/stock"
+import { publicTransformedImageUrl } from "@/lib/storage"
 import { getCachedMegaMenuCategories } from "@/lib/storefront-cache"
 import { getPackageTiles } from "@/shops/package/home"
 import { getShopStoreBySlug } from "@/shops/shared/current-shop"
@@ -13,15 +14,17 @@ export type InterestOption = {
   value: string
   label: string
   href: string
+  /** The category's own photo (Dashboard, Categories). */
+  image?: string | null
 }
 
 export const OTHER_INTEREST = "other"
-const MAX_OPTIONS = 5
+const MAX_PACKAGE_OPTIONS = 5
 
 /** Remembers the answers (comma separated) per shop; the shops never share it. */
 export const interestCookie = (shop: ShopSlug) => `d2h_sells_${shop}`
 
-/** The shop's biggest categories (Package: its first tiles), so the answers always have products. */
+/** All the shop's categories with products, biggest first (Package: its first tiles). */
 export async function getInterestOptions(shop: ShopSlug): Promise<InterestOption[]> {
   if (shop === "ecom-package") {
     const { categories } = await getPackageTiles()
@@ -33,14 +36,18 @@ export async function getInterestOptions(shop: ShopSlug): Promise<InterestOption
           ? [{ value: decodeURIComponent(words), label: tile.title, href: tile.link_url as string }]
           : []
       })
-      .slice(0, MAX_OPTIONS)
+      .slice(0, MAX_PACKAGE_OPTIONS)
   }
   const store = await getShopStoreBySlug(shop)
   return (await getCachedMegaMenuCategories(store.id))
     .filter((category) => category.product_count > 0 && category.slug !== OUT_OF_STOCK.slug)
     .sort((a, b) => b.product_count - a.product_count)
-    .slice(0, MAX_OPTIONS)
-    .map(({ slug, name }) => ({ value: slug, label: name, href: `/category/${slug}` }))
+    .map(({ slug, name, image_path }) => ({
+      value: slug,
+      label: name,
+      href: `/category/${slug}`,
+      image: image_path ? publicTransformedImageUrl("category_images", image_path, { width: 320, height: 320 }) : null,
+    }))
 }
 
 /** What this visitor answered in this shop: options and/or "other"; empty when not answered yet. */

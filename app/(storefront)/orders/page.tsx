@@ -1,3 +1,4 @@
+import { ShopLink } from "@/components/storefront/shop-link"
 import { SHOPS, shopForOrder } from "@/shops/shared/slugs"
 import Link from "next/link"
 import { Suspense } from "react"
@@ -138,12 +139,12 @@ async function BuyerOrdersSection({
                 : "No orders in this group right now."}
             </p>
           </div>
-          <Link
+          <ShopLink
             href="/products"
             className="text-sm font-medium text-primary hover:underline"
           >
             Browse products
-          </Link>
+          </ShopLink>
         </div>
       ) : (
         <ul className="flex flex-col gap-3">

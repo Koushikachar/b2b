@@ -1,5 +1,6 @@
 "use client"
 
+import { SHOPS } from "@/shops/shared/slugs"
 import { useSearchShop } from "@/components/layout/storefront-data"
 import Link from "next/link"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -85,7 +86,7 @@ export function SearchSuggestionsDropdown({
         {products.map((p) => (
           <li key={`product-${p.id}`}>
             <Link
-              href={`/products?shop=${shop}&q=${encodeURIComponent(p.title)}`}
+              href={`${SHOPS[shop].home}/products?q=${encodeURIComponent(p.title)}`}
               onClick={() => addRecentSearch(p.title)}
               className="flex items-center gap-2.5 px-4 py-2 text-sm text-foreground/85 hover:bg-muted"
             >

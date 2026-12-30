@@ -180,7 +180,7 @@ export function SupplierSidebar({
   access?: AreaAccess
   /** "Arrange home page" arranges Core's home page: hidden in other stores. */
   canArrange?: boolean
-  /** Dropship: base price only (no margin), and new products come from Select (no import). */
+  /** Dropship: base price only (no margin), new products come from Select (no import), no delivery videos. */
   dropship?: boolean
 }) {
   const pathname = usePathname()
@@ -197,6 +197,7 @@ export function SupplierSidebar({
   const productsAnalyticsActive = pathname.startsWith(
     "/supplier/dashboard/analytics/products"
   )
+  const interestsActive = pathname.startsWith("/supplier/dashboard/analytics/interests")
   const analyticsActive = pathname.startsWith("/supplier/dashboard/analytics")
   const discountsActive = pathname.startsWith("/supplier/dashboard/discounts")
   const audienceActive = pathname.startsWith("/supplier/dashboard/audience")
@@ -291,6 +292,10 @@ export function SupplierSidebar({
                   { href: "/supplier/dashboard/analytics/sales", label: "Sales", icon: ChartAverageIcon, active: salesActive },
                   { href: "/supplier/dashboard/analytics/traffic", label: "Traffic", icon: UserGroup02Icon, active: trafficActive },
                   { href: "/supplier/dashboard/analytics/products", label: "Products", icon: Package01Icon, active: productsAnalyticsActive },
+                  // Dropship does not ask the question.
+                  ...(dropship
+                    ? []
+                    : [{ href: "/supplier/dashboard/analytics/interests", label: "What customers sell", icon: UserGroup02Icon, active: interestsActive }]),
                 ]}
               />
 
@@ -332,7 +337,9 @@ export function SupplierSidebar({
                 ...(dropship
                   ? []
                   : [{ href: "/supplier/dashboard/products/import", label: "Import products", icon: Upload01Icon, active: importActive }]),
-                { href: "/supplier/dashboard/products/delivery-videos", label: "Delivery videos", icon: Video01Icon, active: videosActive },
+                ...(dropship
+                  ? []
+                  : [{ href: "/supplier/dashboard/products/delivery-videos", label: "Delivery videos", icon: Video01Icon, active: videosActive }]),
                 ...(canArrange
                   ? [{ href: "/supplier/dashboard/products/arrange", label: "Arrange home page", icon: Sorting01Icon, active: arrangeActive }]
                   : []),

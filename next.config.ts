@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
   async redirects() {
     // Only public browsing paths. Keep payment, auth and API callbacks on their original hosts.
     const paths = ["/", "/faq", "/about", "/products/:path*", "/categories", "/category/:slug",
-      "/collections/:kind", "/suppliers", "/store/:id", "/stores/:path*", "/core", "/select/:path*",
+      "/collections/:kind", "/suppliers", "/store/:id", "/stores/:path*", "/core/:path*", "/select/:path*",
       "/package/:path*", "/dropship/:path*", "/under/:price", "/events/:path*", "/services", "/contact", "/privacy", "/terms"]
     const toMainHost = paths.map((source) => ({
       source,

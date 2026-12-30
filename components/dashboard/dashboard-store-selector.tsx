@@ -6,6 +6,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { toast } from "@/components/ui/toast";
 import { selectDashboardStore } from "@/lib/supplier/dashboard-store-actions";
 import { isDashboardReady } from "@/lib/store-context-types";
+import { SHOPS, isShopSlug } from "@/shops/shared/slugs";
 
 type StoreOption = { id: string; name: string; slug: string };
 
@@ -33,6 +34,10 @@ export function DashboardStoreSelector({
       router.push(`/supplier/dashboard/store/${store.slug}`);
       return;
     }
+    // First the address: a link with the old shop in it would switch back (proxy.ts).
+    const url = new URL(window.location.href);
+    if (isShopSlug(store.slug)) url.searchParams.set("shop", SHOPS[store.slug].home.slice(1));
+    window.history.replaceState(null, "", url);
     startTransition(async () => {
       const result = await selectDashboardStore(store.id);
       if (!result.ok) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { SHOPS } from "@/shops/shared/slugs";
 import { useSearchShop } from "@/components/layout/storefront-data"
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -99,14 +100,14 @@ export function ImageSearchButton({
         // the candidates. `q` is dropped: image search is its own mode, and the
         // result page describes itself as visually similar to the photo.
         const next = new URLSearchParams(searchParams.toString());
-        next.set("shop", shop);
+        next.delete("shop");
         next.set("img", encodeImageResultToken(results.map((r) => r.productId)));
         next.delete("q");
         next.delete("page");
 
         clearPreview();
         setStatus("idle");
-        router.push(`/products?${next.toString()}`);
+        router.push(`${SHOPS[shop].home}/products?${next.toString()}`);
       } catch {
         setStatus("error");
         setMessage(ERROR_MESSAGE);

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
-import { STORE_COOKIE_NAME } from "@/lib/store-context-types";
+import { DASHBOARD_STORE_COOKIE, STORE_COOKIE_NAME } from "@/lib/store-context-types";
 import { SHOP_COOKIE_OPTIONS, isShopSlug, shopForPath } from "@/shops/shared/slugs";
 
 export async function proxy(request: NextRequest) {
@@ -9,6 +9,7 @@ export async function proxy(request: NextRequest) {
   // already reads it. No session refresh here: these are public pages.
   const { pathname, searchParams } = request.nextUrl;
   const requested = searchParams.get("shop");
+  // "/products" is the old address of the list; it goes on to the shop's own.
   const search = pathname === "/products" || pathname.startsWith("/api/search/");
   const shop = search && isShopSlug(requested) ? requested : shopForPath(pathname);
   if (shop) {
@@ -21,7 +22,14 @@ export async function proxy(request: NextRequest) {
     return response;
   }
   if (search) return NextResponse.next();
-  return await updateSession(request);
+
+  // A dashboard link says its shop: ?shop=select. The dashboard still checks that the account has that shop.
+  const wanted = pathname.startsWith("/supplier/dashboard") ? shopForPath(`/${requested ?? ""}`) : null;
+  if (!wanted || request.cookies.get(DASHBOARD_STORE_COOKIE)?.value === wanted) return await updateSession(request);
+  request.cookies.set(DASHBOARD_STORE_COOKIE, wanted);
+  const response = await updateSession(request);
+  response.cookies.set(DASHBOARD_STORE_COOKIE, wanted, { ...SHOP_COOKIE_OPTIONS, path: "/supplier" });
+  return response;
 }
 
 export const config = {
@@ -53,7 +61,7 @@ export const config = {
       ],
     },
     {
-      source: "/:shop(select|dropship|package)/:path*",
+      source: "/:shop(core|select|dropship|package)/:path*",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "next-router-segment-prefetch" },

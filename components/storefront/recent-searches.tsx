@@ -1,5 +1,6 @@
 "use client"
 
+import { SHOPS } from "@/shops/shared/slugs"
 import { useSearchShop } from "@/components/layout/storefront-data"
 import Link from "next/link"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -41,7 +42,7 @@ export function RecentSearches({
       {searches.map((term) => (
         <Link
           key={term}
-          href={`/products?shop=${shop}&q=${encodeURIComponent(term)}`}
+          href={`${SHOPS[shop].home}/products?q=${encodeURIComponent(term)}`}
           onClick={() => onSelect?.(term)}
           className="inline-flex h-8 max-w-full shrink-0 items-center rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground/80 transition-colors hover:border-primary/40 hover:text-primary"
         >

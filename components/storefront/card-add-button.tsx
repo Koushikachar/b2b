@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ShopLink } from "@/components/storefront/shop-link";
 import { useActionState, useEffect, useTransition } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -90,7 +90,7 @@ export function CardAddButton({
       <Button
         variant="outline"
         nativeButton={false}
-        render={<Link href={`/products/${productId}`} />}
+        render={<ShopLink href={`/products/${productId}`} />}
         className="h-9 w-full justify-center border-primary/40 bg-primary/5 text-xs font-semibold text-brand-700 hover:border-primary hover:bg-primary/10 hover:text-brand-700"
       >
         Choose pack

@@ -901,8 +901,8 @@ export function ProductForm({
               negotiable={negotiable}
               onNegotiableChange={setNegotiable}
             />
-            {/* Winning and hot selling are lists of Core and Select only. */}
-            {packageStore ? null : (
+            {/* Winning and hot selling are lists of Core and Select only (marginPct null: Dropship). */}
+            {packageStore || marginPct == null ? null : (
             <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
               <span className="text-sm font-medium">Promotions</span>
               <label className="flex items-center justify-between gap-3 text-sm">

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ShopLink } from "@/components/storefront/shop-link";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { getShopStore } from "@/shops/shared/current-shop";
@@ -38,9 +38,9 @@ export async function SavedTab({ page: requestedPage = 1 }: { page?: number } = 
           <EmptyDescription>
             Save products you are interested in to find them quickly later.
           </EmptyDescription>
-          <Link href="/products">
+          <ShopLink href="/products">
             <Button className="mt-3">Browse Products</Button>
-          </Link>
+          </ShopLink>
         </Empty>
       </div>
     );

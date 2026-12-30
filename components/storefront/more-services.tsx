@@ -22,7 +22,7 @@ type Service = {
   tag: string
   tagIcon: IconSvgElement
   description: string
-  /** External destination; omitted = "Coming soon" (not a link). */
+  /** Our own page ("/package") or another site (opens in a new tab); omitted = "Coming soon" (not a link). */
   href?: string
   visual: ReactNode
   aside?: ReactNode
@@ -121,7 +121,8 @@ const SERVICES: Service[] = [
     name: "Packaging Materials",
     tag: "Sourcing",
     tagIcon: PackageIcon,
-    description: "All essential packaging materials for eCommerce sellers.",
+    description: "Boxes, courier bags, tape and labels by the pack. GST included and free delivery across India.",
+    href: "/package",
     visual: <Illustration icon={PackageIcon} secondary={PackageIcon} />,
   },
   {
@@ -227,6 +228,7 @@ function ServiceCard({ service }: { service: Service }) {
   const base =
     "flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:gap-5 sm:px-5 sm:py-5"
 
+  const external = !service.href?.startsWith("/")
   if (comingSoon) {
     return (
       <div aria-disabled="true" className={base}>
@@ -239,15 +241,14 @@ function ServiceCard({ service }: { service: Service }) {
   return (
     <a
       href={service.href}
-      target="_blank"
-      rel="noreferrer"
+      {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
       className={cn(
         base,
         "press group outline-none hover:border-brand-300 hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/50",
       )}
     >
       {body}
-      <span className="sr-only">(opens in a new tab)</span>
+      {external ? <span className="sr-only">(opens in a new tab)</span> : null}
     </a>
   )
 }

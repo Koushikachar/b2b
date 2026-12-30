@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { ShopLink } from "@/components/storefront/shop-link"
 import type { Metadata } from "next"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowDownLeft01Icon, ArrowUpRight01Icon, Wallet01Icon } from "@hugeicons/core-free-icons"
@@ -55,9 +55,9 @@ export default async function WalletPage() {
           <p className="mt-1 text-sm text-muted-foreground">
             Your signup bonus, rewards and refunds will show up here.
           </p>
-          <Link href="/products" className="mt-3 inline-block text-sm font-semibold text-primary hover:underline">
+          <ShopLink href="/products" className="mt-3 inline-block text-sm font-semibold text-primary hover:underline">
             Shop products
-          </Link>
+          </ShopLink>
         </div>
       ) : (
         <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">

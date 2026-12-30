@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { WhatsappIcon } from "@hugeicons/core-free-icons"
 import { d2hWhatsappLink } from "@/lib/orders/whatsapp-link"
-import { SHOPS, type ShopSlug } from "@/shops/shared/slugs"
+import { SHOPS, withoutShop, type ShopSlug } from "@/shops/shared/slugs"
 
 const PLACE_KEY = "d2h:whatsapp-place"
 const EDGE = 12
@@ -79,7 +79,7 @@ export function WhatsAppButton({ shop }: { shop: ShopSlug }) {
     drag.current = null
   }
 
-  const product = pathname.startsWith("/products/")
+  const product = withoutShop(pathname).startsWith("/products/")
   return (
     <a
       ref={ref}

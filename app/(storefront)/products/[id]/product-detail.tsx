@@ -203,7 +203,7 @@ export function ProductDetail({ product }: { product: Product }) {
         <div className="flex min-w-0 flex-col gap-5">
           <div>
             {/* Winning / Hot Selling: beside the title, not over the photos. */}
-            <ShowcaseBadges product={product} size="lg" className="mb-2" />
+            {product.store_slug === "dropshopping" ? null : <ShowcaseBadges product={product} size="lg" className="mb-2" />}
             <h1 className="text-lg font-bold leading-snug tracking-tight sm:text-xl md:text-2xl">
               {product.title}
             </h1>

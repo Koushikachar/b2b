@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { SITE_URL } from "@/lib/site";
+import { productPath } from "@/shops/shared/slugs";
 import { SHOWCASES, type ShowcaseKind } from "@/lib/showcase";
 import { UNDER_TILE_PRICES } from "@/lib/admin/banner-slots";
 import { PRICE_LIMITS } from "@/lib/promotions";
@@ -12,7 +13,7 @@ const absolute = (path: string) => `${SITE_URL}${path}`;
 // The database API returns at most 1,000 rows per read, whatever limit is asked for.
 const PAGE_SIZE = 1000;
 
-type ProductRow = { id: string; updated_at: string | null };
+type ProductRow = { id: string; updated_at: string | null; store?: { slug: string } | null };
 
 /** Every product a visitor can open. Closed shops stay out: row level security hides them. */
 async function allProducts(supabase: Awaited<ReturnType<typeof createClient>>): Promise<ProductRow[]> {
@@ -20,7 +21,7 @@ async function allProducts(supabase: Awaited<ReturnType<typeof createClient>>): 
   for (;;) {
     const { data, error } = await supabase
       .from("products")
-      .select("id, updated_at")
+      .select("id, updated_at, store:store_id(slug)")
       .eq("status", "approved")
       .eq("is_hidden", false)
       // Dropship copies point search engines to the Select product.
@@ -29,7 +30,7 @@ async function allProducts(supabase: Awaited<ReturnType<typeof createClient>>): 
       .range(rows.length, rows.length + PAGE_SIZE - 1);
     // A short list would tell Google that the missing products are gone.
     if (error) throw new Error(`Sitemap products failed: ${error.message}`);
-    rows.push(...(data as ProductRow[]));
+    rows.push(...(data as unknown as ProductRow[]));
     if (data.length < PAGE_SIZE) return rows;
   }
 }
@@ -56,7 +57,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: absolute("/select"), lastModified: now, changeFrequency: "daily", priority: 1 },
-    { url: absolute("/products"), lastModified: now, changeFrequency: "daily", priority: 0.9 },
+    { url: absolute("/select/products"), lastModified: now, changeFrequency: "daily", priority: 0.9 },
+    { url: absolute("/core/products"), lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: absolute("/categories"), lastModified: now, changeFrequency: "weekly", priority: 0.7 },
     { url: absolute("/faq"), changeFrequency: "monthly" as const, priority: 0.6 },
     ...["/core", "/stores", "/stores/d2h-core", "/stores/d2h-select", "/suppliers", "/services"].map((path) => ({
@@ -90,7 +92,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     })),
     ...products.map((product) => ({
-      url: absolute(`/products/${product.id}`),
+      url: absolute(productPath(product.store?.slug, product.id)),
       // Real edit date, so crawlers re-fetch only products that changed.
       lastModified: product.updated_at ? new Date(product.updated_at) : now,
       changeFrequency: "weekly" as const,

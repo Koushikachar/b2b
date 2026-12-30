@@ -39,6 +39,19 @@ export function shopForPath(pathname: string): ShopSlug | null {
   }) ?? null;
 }
 
+/** A product's address in its shop: /select/products/… */
+export function productPath(shop: string | null | undefined, id: string): string {
+  return `${SHOPS[isShopSlug(shop) ? shop : "d2h-core"].home}/products/${id}`;
+}
+
+/** The address without its shop when it is a product page or list: /select/products/1 is /products/1. */
+export function withoutShop(pathname: string | null | undefined): string {
+  const path = pathname ?? "/";
+  const shop = shopForPath(path);
+  const rest = shop ? path.slice(SHOPS[shop].home.length) : "";
+  return /^\/products(\/|$)/.test(rest) ? rest : path;
+}
+
 /** The shop an order number belongs to; numbers from before the shops (D2H-...) are Core. */
 export function shopForOrder(reference: string): ShopSlug {
   return SHOP_SLUGS.find((slug) => reference.startsWith(`${SHOPS[slug].orderPrefix}-`)) ?? "d2h-core";

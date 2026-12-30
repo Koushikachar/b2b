@@ -1,5 +1,6 @@
 "use client"
 
+import { SHOPS } from "@/shops/shared/slugs"
 import { useSearchShop } from "@/components/layout/storefront-data"
 import { useId, useRef, useState } from "react"
 import Image from "next/image"
@@ -140,7 +141,7 @@ export function SearchMegaMenu({
                 with the search field instead of starting under the logo. */}
             <div className="relative min-w-0 flex-1">
             <form
-              action="/products"
+              action={`${SHOPS[shop].home}/products`}
               method="get"
               onSubmit={() => {
                 addRecentSearch(value)
@@ -236,7 +237,7 @@ export function SearchMegaMenu({
                   {suggestions.map((s) => (
                     <li key={s.id}>
                       <Link
-                        href={`/products?shop=${shop}&q=${encodeURIComponent(s.label)}`}
+                        href={`${SHOPS[shop].home}/products?q=${encodeURIComponent(s.label)}`}
                         onClick={() => addRecentSearch(s.label)}
                         className="flex items-center gap-2.5 px-4 py-2 text-sm text-foreground/85 hover:bg-muted"
                       >
@@ -319,7 +320,7 @@ export function SearchMegaMenu({
                 {trending.map((term) => (
                   <Link
                     key={term}
-                    href={`/products?shop=${shop}&q=${encodeURIComponent(term)}`}
+                    href={`${SHOPS[shop].home}/products?q=${encodeURIComponent(term)}`}
                     onClick={() => addRecentSearch(term)}
                     className="inline-flex h-9 shrink-0 snap-start items-center rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground/80 transition-colors active:bg-muted lg:h-auto lg:shrink lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:hover:text-primary lg:hover:underline"
                   >

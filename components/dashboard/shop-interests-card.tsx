@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { ShareBars } from "@/components/dashboard/share-bars"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { createClient } from "@/lib/supabase/server"
@@ -40,12 +41,15 @@ export async function ShopInterestsCard({ storeId, shop }: { storeId: string; sh
       </CardHeader>
       {items.length > 0 ? (
         <CardContent className="flex flex-col gap-4">
-          <ShareBars items={items} of="visitors" />
+          <ShareBars items={items.slice(0, 5)} of="visitors" />
           {others.length > 0 ? (
             <p className="text-sm text-muted-foreground">
               <span className="font-medium text-foreground">They also wrote:</span> {others.join(", ")}
             </p>
           ) : null}
+          <Link href="/supplier/dashboard/analytics/interests" className="text-sm font-semibold text-primary hover:underline">
+            See everyone and what they chose
+          </Link>
         </CardContent>
       ) : null}
     </Card>

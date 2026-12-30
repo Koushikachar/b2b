@@ -1,3 +1,4 @@
+import { ShopLink } from "@/components/storefront/shop-link"
 import Link from "next/link"
 import { cn } from "cn"
 import { ProductCard, type ProductCardData } from "@/components/storefront/product-card"
@@ -118,9 +119,9 @@ export function PackageProducts({ products }: { products: ProductCardData[] }) {
     <section aria-labelledby="supplies-heading" className="mx-auto w-full max-w-7xl px-4 py-8 md:py-12">
       <div className="mb-5 text-center md:mb-7">
         <h2 id="supplies-heading" className="text-2xl font-bold tracking-tight text-balance text-brand-navy md:text-3xl">All packing material</h2>
-        <Link href="/products" prefetch={false} className="mt-1 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-brand-800 underline underline-offset-4 hover:text-primary">
+        <ShopLink href="/products" prefetch={false} className="mt-1 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-brand-800 underline underline-offset-4 hover:text-primary">
           View all
-        </Link>
+        </ShopLink>
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
         {products.map((product) => <ProductCard key={product.id} product={product} />)}

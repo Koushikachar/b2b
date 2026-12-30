@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { ProductImage } from "@/components/storefront/product-image"
 import { firstTimeThisSession, usePopupTurn } from "@/components/storefront/use-popup-turn"
 import { saveShopInterest } from "@/lib/buyer/shop-actions"
 import type { ShopSlug } from "@/shops/shared/slugs"
@@ -17,11 +18,11 @@ const DELAY_MS = 2000
 /** Never in the way of signing in, paying or looking up an order. */
 const QUIET_PAGES = /^\/(auth|cart|checkout|orders|account)(\/|$)/
 
-export type InterestChoice = { value: string; label: string; href: string }
+export type InterestChoice = { value: string; label: string; href: string; image?: string | null }
 
 /**
  * "Which products do you sell most?" Shown on every visit until the visitor
- * answers; "Maybe later" asks again next time. Each shop asks about its own products.
+ * answers; "Maybe later" asks again next time. Core and Select each ask about their own products.
  */
 export function InterestPrompt({ shop, options: offered }: { shop: ShopSlug; options: InterestChoice[] }) {
   // Saving empties the offered list (it is asked no more); the thank-you still needs it.
@@ -57,7 +58,7 @@ export function InterestPrompt({ shop, options: offered }: { shop: ShopSlug; opt
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="gap-4 sm:max-w-md">
+      <DialogContent className={saved ? "gap-4 sm:max-w-md" : "gap-4 sm:max-w-2xl"}>
         {saved ? (
           <>
             <div>
@@ -67,7 +68,7 @@ export function InterestPrompt({ shop, options: offered }: { shop: ShopSlug; opt
               </DialogDescription>
             </div>
             <div className="flex flex-col gap-2">
-              {chosen.map((option) => (
+              {chosen.slice(0, 3).map((option) => (
                 <Button key={option.value} render={<Link href={option.href} onClick={() => setOpen(false)} />} nativeButton={false} variant={chosen.length === 1 ? "default" : "outline"} size="lg" className="h-11 font-bold">
                   See {option.label}
                 </Button>
@@ -79,7 +80,7 @@ export function InterestPrompt({ shop, options: offered }: { shop: ShopSlug; opt
           </>
         ) : (
           <form
-            className="flex flex-col gap-4"
+            className="flex max-h-[calc(100dvh-6rem)] flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault()
               save()
@@ -87,24 +88,32 @@ export function InterestPrompt({ shop, options: offered }: { shop: ShopSlug; opt
           >
             <div>
               <DialogTitle className="text-xl font-extrabold tracking-tight">
-                {shop === "ecom-package" ? "Which packaging do you use most?" : "Which products do you sell most?"}
+                Which products do you sell most?
               </DialogTitle>
               <DialogDescription className="mt-1">Pick one or more and we will recommend products for you.</DialogDescription>
             </div>
-            <div role="group" aria-label="Your main categories" className="grid gap-1.5">
-              {[...options, { value: OTHER, label: "Something else" }].map((option) => (
+            <div role="group" aria-label="Your main categories" className="-mx-1 grid min-h-0 flex-1 auto-rows-max grid-cols-2 content-start gap-2.5 overflow-y-auto overscroll-contain p-1 sm:grid-cols-4">
+              {[...options, { value: OTHER, label: "Something else", image: null }].map((option) => (
                 <label
                   key={option.value}
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-border px-3 py-2 text-sm font-medium has-data-checked:border-primary has-data-checked:bg-brand-50"
+                  className="press relative flex cursor-pointer flex-col overflow-hidden rounded-lg border border-border bg-card text-sm font-medium has-data-checked:border-primary has-data-checked:bg-brand-50 has-data-checked:ring-1 has-data-checked:ring-primary"
                 >
+                  <span className="relative flex aspect-[4/3] items-center justify-center bg-brand-50 sm:aspect-square">
+                    {option.image ? (
+                      <ProductImage fit="cover" src={option.image} alt="" sizes="(min-width: 640px) 140px, 45vw" />
+                    ) : (
+                      <span aria-hidden className="text-2xl font-bold text-brand-700">{option.value === OTHER ? "+" : option.label.charAt(0)}</span>
+                    )}
+                  </span>
                   <Checkbox
+                    className="absolute top-2 left-2 bg-card"
                     checked={choices.includes(option.value)}
                     onCheckedChange={(checked) => {
                       setChoices((now) => (checked ? [...now, option.value] : now.filter((value) => value !== option.value)))
                       setError("")
                     }}
                   />
-                  {option.label}
+                  <span className="px-2 py-2 text-center leading-tight">{option.label}</span>
                 </label>
               ))}
             </div>

@@ -1,6 +1,7 @@
 // Structured data, FAQ answers and llms.txt for search engines and AI answer
 // engines (Google, ChatGPT, Perplexity, Gemini). Pure functions: every fact
 // here comes from the app's own rules (cart minimum, Terms page), never invented.
+import { productPath, type ShopSlug } from "@/shops/shared/slugs"
 import { COMPANY } from "@/lib/company"
 import { MIN_CART_VALUE } from "@/lib/buyer/cart"
 import { stripHtml } from "@/lib/supplier/rich-text"
@@ -111,7 +112,8 @@ export function faqJsonLd(faqs: Faq[]) {
 }
 
 export type ProductSeoInput = {
-  id: string
+  /** The page's own address: /select/products/… */
+  path: string
   title: string
   description: string | null
   seller?: string | null
@@ -126,7 +128,7 @@ export type ProductSeoInput = {
 
 /** Product + BreadcrumbList for a product page. */
 export function productJsonLd(p: ProductSeoInput, siteUrl: string) {
-  const url = `${siteUrl}/products/${p.id}`
+  const url = `${siteUrl}${p.path}`
   const description = p.description ? stripHtml(p.description).slice(0, 500) : ""
   const product = {
     "@type": "Product",
@@ -181,6 +183,8 @@ export function productJsonLd(p: ProductSeoInput, siteUrl: string) {
  * Names and links only: no prices, ratings or offers are claimed here.
  */
 export function listingJsonLd(input: {
+  /** The shop whose products are listed. */
+  shop: ShopSlug
   siteUrl: string
   path: string
   name: string
@@ -202,7 +206,7 @@ export function listingJsonLd(input: {
           itemListElement: input.products.map((product, i) => ({
             "@type": "ListItem",
             position: i + 1,
-            url: `${input.siteUrl}/products/${product.id}`,
+            url: `${input.siteUrl}${productPath(input.shop, product.id)}`,
             name: product.title,
           })),
         },
@@ -262,7 +266,7 @@ export function siteJsonLd(siteUrl: string) {
         publisher: { "@id": `${siteUrl}#organization` },
         potentialAction: {
           "@type": "SearchAction",
-          target: { "@type": "EntryPoint", urlTemplate: `${siteUrl}/products?q={search_term_string}` },
+          target: { "@type": "EntryPoint", urlTemplate: `${siteUrl}/select/products?q={search_term_string}` },
           "query-input": "required name=search_term_string",
         },
       },
@@ -280,7 +284,8 @@ export function llmsTxt(siteUrl: string, categories: { name: string; slug: strin
     `> ${COMPANY.brand} is an all-in-one ecommerce enablement platform for Indian sellers (${COMPANY.legalName}, Kundapura, Karnataka). Ecommerce sellers, resellers and retailers source products from suppliers with live wholesale prices, a minimum order of ${rupees(MIN_CART_VALUE)} in Core and ${SELECT_MIN_ORDER} in Select, GST invoices, 5–7 day delivery via ${COMPANY.shippingPartner}, and free delivery damage protection on eligible shipments.`,
     "",
     "## Key pages",
-    link("All products", "/products", "full catalogue with prices and MOQs"),
+    link("Select products", "/select/products", "full Select catalogue with prices and MOQs"),
+    link("Core products", "/core/products", "full Core catalogue with prices and MOQs"),
     link("Winning products", "/select/winning", "seller-picked products that sell well"),
     link("Hot selling products", "/select/hot-selling", "products moving fast now"),
     link("Categories", "/categories"),

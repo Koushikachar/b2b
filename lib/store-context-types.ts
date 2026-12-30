@@ -1,5 +1,7 @@
 /** Cookie used to persist a customer's store selection across the storefront. */
 export const STORE_COOKIE_NAME = "d2b_store";
+/** Cookie with the store the supplier dashboard works on. */
+export const DASHBOARD_STORE_COOKIE = "d2b_dashboard_store";
 
 export type ActiveStore = {
   id: string;

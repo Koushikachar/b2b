@@ -6,11 +6,11 @@ import { useHeroSearchVisible } from "@/components/layout/use-hero-search"
 import type { MegaMenuCategory } from "@/components/storefront/search-mega-menu"
 import { glassBarClass } from "@/components/storefront/glass"
 import { Logo } from "@/components/layout/logo"
-import { isShopHome } from "@/shops/shared/slugs"
+import { isShopHome, withoutShop } from "@/shops/shared/slugs"
 import { cn } from "@/lib/utils"
 
 /** Product-browsing pages that get the floating search icon on phones. */
-const BROWSE_PAGES = /^\/(products|categories|category\/[^/]+|select(\/.*)?|package\/.*)$/
+const BROWSE_PAGES = /^\/(products|categories|category\/[^/]+|select(\/.*)?|dropship|package\/.*)$/
 
 /**
  * Phone search (desktop has it in the sticky header), Blinkit-style glass:
@@ -51,7 +51,7 @@ export function MobileSearchBar({ categories, shopHome }: { categories: MegaMenu
   if (!isHome) {
     // Only where people browse products; Store, Account, More, Orders, Cart
     // and Checkout don't need it. Product pages have their own top-row icon.
-    if (!BROWSE_PAGES.test(pathname ?? "")) return null
+    if (!BROWSE_PAGES.test(withoutShop(pathname))) return null
     return (
       // <header>: the search panel opens directly below the element it lives in.
       <header className="pointer-events-none fixed top-[calc(var(--safe-area-top)+0.5rem)] right-3 z-40 lg:hidden">

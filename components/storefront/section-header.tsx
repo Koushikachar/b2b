@@ -1,3 +1,4 @@
+import { ShopLink } from "@/components/storefront/shop-link"
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -44,7 +45,7 @@ export function SectionHeader({
           variant="link"
           size="sm"
           nativeButton={false}
-          render={<Link href={actionHref} aria-label={`${actionLabel}: ${title}`} />}
+          render={actionHref.startsWith("/products") ? <ShopLink href={actionHref as "/products"} aria-label={`${actionLabel}: ${title}`} /> : <Link href={actionHref} aria-label={`${actionLabel}: ${title}`} />}
           className="min-h-11 shrink-0 sm:min-h-9 text-sm font-semibold text-primary"
         >
           {actionLabel}

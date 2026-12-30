@@ -1,3 +1,5 @@
+import { DashboardShopInUrl } from "@/components/dashboard/dashboard-shop-in-url";
+import { SHOPS, isShopSlug } from "@/shops/shared/slugs";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -74,10 +76,15 @@ export default async function SupplierDashboardLayout({
           kybStatus="verified"
           isStaff={ctx?.role !== "owner"}
           access={access}
-          canArrange={fullStore && activeStore?.slug !== "ecom-package"}
+          canArrange={fullStore && activeStore?.slug !== "ecom-package" && activeStore?.slug !== "dropshopping"}
           dropship={activeStore?.slug === "dropshopping"}
         />
       </Suspense>
+      {activeStore && isShopSlug(activeStore.slug) ? (
+        <Suspense>
+          <DashboardShopInUrl shop={SHOPS[activeStore.slug].home.slice(1)} />
+        </Suspense>
+      ) : null}
       <SidebarInset className="@container/content">
         <Header>
           <TopBar

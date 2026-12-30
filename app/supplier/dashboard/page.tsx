@@ -396,7 +396,7 @@ export default async function SupplierOverviewPage({
         <DashboardRangeFilter range={range} />
       </div>
 
-      {activeStore && isShopSlug(activeStore.slug) ? (
+      {activeStore && isShopSlug(activeStore.slug) && activeStore.slug !== "dropshopping" ? (
         <Suspense fallback={null}>
           <ShopInterestsCard storeId={activeStore.id} shop={activeStore.slug} />
         </Suspense>

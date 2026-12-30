@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ShopLink } from "@/components/storefront/shop-link";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { getShopStore } from "@/shops/shared/current-shop";
@@ -37,9 +37,9 @@ export async function RecentTab({ page: requestedPage = 1 }: { page?: number } =
           <EmptyDescription>
             Products you view will appear here for quick access.
           </EmptyDescription>
-          <Link href="/products">
+          <ShopLink href="/products">
             <Button className="mt-3">Browse Products</Button>
-          </Link>
+          </ShopLink>
         </Empty>
       </div>
     );

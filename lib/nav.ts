@@ -1,4 +1,4 @@
-import { isShopHome } from "@/shops/shared/slugs"
+import { isShopHome, withoutShop } from "@/shops/shared/slugs"
 export const NAV_LINKS = [
   { label: "Categories", href: "/categories" },
   { label: "New Arrivals", href: "/products?sort=newest" },
@@ -14,9 +14,9 @@ type NavUser = { user_type: string; isStaff?: boolean } | null
  * Signed-out visitors keep the discovery-only list — `/orders` redirects to
  * login.
  */
-export function navLinksFor(user: NavUser) {
-  if (!user) return NAV_LINKS
-  return [...NAV_LINKS, { label: "Orders", href: "/orders" }]
+export function navLinksFor(user: NavUser, shopHome: string) {
+  const links = NAV_LINKS.map((link) => (link.href.startsWith("/products") ? { ...link, href: shopHome + link.href } : link))
+  return user ? [...links, { label: "Orders", href: "/orders" }] : links
 }
 
 export function dashboardHref(userType: string, isStaff = false): string {
@@ -38,6 +38,7 @@ export function isStorefrontTabActive(
   pathname: string,
   hasSearchQuery = false
 ): boolean {
+  pathname = withoutShop(pathname)
   switch (tab) {
     case "home":
       // D2H Select is a store's home page like D2H Core ("/core"), not the stores list.

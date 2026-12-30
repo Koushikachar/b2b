@@ -24,7 +24,7 @@ export function ScrollAnchorRestore() {
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
-      const link = (event.target as Element | null)?.closest?.('a[href^="/products/"]')
+      const link = (event.target as Element | null)?.closest?.('a[href*="/products/"]')
       if (!link) return
       const href = link.getAttribute("href")!
       const box = link.closest(CONTAINER)

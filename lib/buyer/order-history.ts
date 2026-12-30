@@ -2,6 +2,7 @@
 // enforces buyer_id = auth.uid() on orders; this helper just passes the
 // session user explicitly for clarity).
 
+import { shopForOrder } from "@/shops/shared/slugs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { COMPANY } from "@/lib/company";
 import { parseOrderStatus, type OrderStatus } from "@/lib/orders/lifecycle";
@@ -80,7 +81,8 @@ export async function getBuyerOrders(
       id: order.id,
       reference: order.reference,
       status: parseOrderStatus(order.status) ?? "new",
-      total: orderAmount(order.subtotal, acceptedQuote, order.gst_amount, order.wallet_amount),
+      // Dropship orders are paid in full with credits: show what they cost, not the 0 left to pay.
+      total: orderAmount(order.subtotal, acceptedQuote, order.gst_amount, shopForOrder(order.reference) === "dropshopping" ? 0 : order.wallet_amount),
       hasAcceptedQuote: acceptedQuote !== null,
       itemCount: order.item_count,
       // Only D2H Core is open; every order is sold by Direct2Hub.

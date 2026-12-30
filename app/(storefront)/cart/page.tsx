@@ -1,5 +1,5 @@
+import { ShopLink } from "@/components/storefront/shop-link";
 import { Suspense } from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
@@ -64,9 +64,9 @@ export default async function CartPage() {
             <EmptyDescription>
               Browse the catalog and add products to get started.
             </EmptyDescription>
-            <Link href="/products" className="mt-4">
+            <ShopLink href="/products" className="mt-4">
               <Button>Browse products</Button>
-            </Link>
+            </ShopLink>
           </Empty>
         </Card>
       ) : (

@@ -1,3 +1,4 @@
+import { ShopLink } from "@/components/storefront/shop-link"
 import { Suspense } from "react"
 import Link from "next/link"
 import type { Metadata } from "next"
@@ -79,7 +80,7 @@ async function CategoryGrid() {
             variant="outline"
             size="sm"
             nativeButton={false}
-            render={<Link href="/products" />}
+            render={<ShopLink href="/products" />}
             className="mt-3"
           >
             Browse all products
@@ -156,7 +157,7 @@ export default async function CategoriesPage() {
           variant="outline"
           size="sm"
           nativeButton={false}
-          render={<Link href="/products" />}
+          render={<ShopLink href="/products" />}
         >
           All products
           <HugeiconsIcon

@@ -37,8 +37,8 @@ export default async function StorefrontLayout({
     // Package has no site categories of its own to list in the search panel.
     shop.slug === "ecom-package" ? [] : getCachedMegaMenuCategories(shop.id),
     authUser ? getCartCount(supabase, authUser.id, shop.id) : Promise.resolve(0),
-    // "Which products do you sell most?": until this visitor has answered in this shop.
-    getInterestAnswers(shop.slug).then((answers) => (answers.length > 0 ? [] : getInterestOptions(shop.slug))),
+    // "Which products do you sell most?": Core and Select, until this visitor has answered in this shop.
+    shop.slug === "ecom-package" || shop.slug === "dropshopping" ? [] : getInterestAnswers(shop.slug).then((answers) => (answers.length > 0 ? [] : getInterestOptions(shop.slug))),
   ])
 
   return (

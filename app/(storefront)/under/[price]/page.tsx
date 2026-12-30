@@ -67,6 +67,7 @@ async function UnderTileCatalogue({ limit, sp }: { limit: UnderTilePrice; sp: Ca
       dangerouslySetInnerHTML={{
         __html: serializeJsonLd(
           listingJsonLd({
+            shop: "d2h-core",
             siteUrl: SITE_URL,
             path: `/under/${limit}`,
             name: `Products Under ₹${limit}`,

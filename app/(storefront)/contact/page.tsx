@@ -1,3 +1,4 @@
+import { ShopLink } from "@/components/storefront/shop-link"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { CompanyDetails, LegalList, LegalPage } from "@/components/storefront/legal-page"
@@ -131,7 +132,7 @@ export default function ContactPage() {
                 discover new business opportunities.
               </p>
               <p className="flex flex-wrap gap-x-4 gap-y-1">
-                <Link href="/products" className={linkClass}>Explore Products</Link>
+                <ShopLink href="/products" className={linkClass}>Explore Products</ShopLink>
                 <Link href="/about" className={linkClass}>About Direct2Hub</Link>
               </p>
             </>

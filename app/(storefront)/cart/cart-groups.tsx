@@ -1,5 +1,6 @@
 "use client"
 
+import { ShopLink } from "@/components/storefront/shop-link"
 import { useCallback, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
@@ -99,7 +100,7 @@ export function CartGroups({
               {group.lines.map((line) => (
                 <Card key={line.cartItemId} className="rounded-lg p-4">
                   <div className="flex gap-3">
-                    <Link
+                    <ShopLink
                       href={`/products/${line.productId}`}
                       aria-label={`View ${line.title}`}
                       className="relative size-20 shrink-0 press overflow-hidden rounded-md border border-border bg-muted"
@@ -121,14 +122,14 @@ export function CartGroups({
                           No image
                         </div>
                       )}
-                    </Link>
+                    </ShopLink>
                     <div className="min-w-0 flex-1">
-                      <Link
+                      <ShopLink
                         href={`/products/${line.productId}`}
                         className="line-clamp-2 text-sm font-semibold hover:text-primary"
                       >
                         {line.title}
-                      </Link>
+                      </ShopLink>
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         {money(packs ? priceWithGst(line.unitPrice, line.gstRate) : line.unitPrice)} / {packs ? "pack, GST included" : `${line.unit} · MOQ: ${line.moq}`}
                       </p>

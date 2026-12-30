@@ -13,7 +13,7 @@ import type { MegaMenuCategory } from "@/components/storefront/search-mega-menu"
 import { Button } from "@/components/ui/button"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { DashboardSquare01Icon, UserIcon } from "@hugeicons/core-free-icons"
-import { isShopHome } from "@/shops/shared/slugs"
+import { isShopHome, withoutShop } from "@/shops/shared/slugs"
 import { cn } from "@/lib/utils"
 
 type User = { email: string; user_type: string; isStaff?: boolean } | null
@@ -33,7 +33,7 @@ export function StorefrontHeader({
   /** Home of the shop being browsed (Core "/" or Select "/select"). */
   shopHome?: string
 }) {
-  const navLinks = navLinksFor(user)
+  const navLinks = navLinksFor(user, shopHome)
   const pathname = usePathname()
   const searchParams = useSearchParams()
   // Remount the overlay on navigation so an open panel can never stay over the
@@ -43,7 +43,7 @@ export function StorefrontHeader({
   // opened from them (its URL has no `q`); any other page empties it.
   const [searched, setSearched] = useState("")
   const query =
-    searchParams.get("q")?.trim() || (pathname.startsWith("/products/") ? searched : "")
+    searchParams.get("q")?.trim() || (withoutShop(pathname).startsWith("/products/") ? searched : "")
   if (query !== searched) setSearched(query)
   const heroSearch = useHeroSearchVisible()
   const onShopHome = isShopHome(pathname) && !(pathname === "/package" && searchParams.get("q")?.trim())

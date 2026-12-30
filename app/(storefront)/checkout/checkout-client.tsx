@@ -1,5 +1,6 @@
 "use client";
 
+import { ShopLink } from "@/components/storefront/shop-link";
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -92,7 +93,7 @@ export function CheckoutClient({
             <ul className="mt-3 flex flex-col divide-y divide-border">
               {group.lines.map((line) => (
                 <li key={line.cartItemId} className="flex items-center gap-3 py-2.5 text-sm first:pt-0 last:pb-0">
-                  <Link
+                  <ShopLink
                     href={`/products/${line.productId}`}
                     aria-label={`View ${line.title}`}
                     className="press relative size-16 shrink-0 overflow-hidden rounded-md border border-border bg-white"
@@ -110,14 +111,14 @@ export function CheckoutClient({
                         No image
                       </span>
                     )}
-                  </Link>
+                  </ShopLink>
                   <div className="min-w-0 flex-1">
-                    <Link
+                    <ShopLink
                       href={`/products/${line.productId}`}
                       className="line-clamp-2 leading-snug font-medium hover:text-primary"
                     >
                       {line.title}
-                    </Link>
+                    </ShopLink>
                     <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                       {line.quantity} {packs ? (line.quantity === 1 ? "pack" : "packs") : line.unit} × {money(packs ? priceWithGst(line.unitPrice, line.gstRate) : line.unitPrice)}
                     </p>

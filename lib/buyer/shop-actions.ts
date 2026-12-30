@@ -14,21 +14,9 @@ import { SHOP_COOKIE_OPTIONS, SHOP_SLUGS } from "@/shops/shared/slugs";
 
 const shopSchema = z.enum(SHOP_SLUGS as [string, ...string[]]).transform((slug) => slug as (typeof SHOP_SLUGS)[number]);
 
-/**
- * Someone opened a product of another shop (from Google, a link or a saved
- * page): make that shop the one they are in, so search, cart and suggestions
- * all belong to it.
- */
-export async function enterShop(slug: string): Promise<boolean> {
-  const shop = shopSchema.safeParse(slug);
-  if (!shop.success || !(await canSeeShopSlug(shop.data))) return false;
-  (await cookies()).set(STORE_COOKIE_NAME, shop.data, SHOP_COOKIE_OPTIONS);
-  return true;
-}
-
 const interestSchema = z.object({
   shop: shopSchema,
-  choices: z.array(z.string().trim().min(1).max(60)).min(1).max(10),
+  choices: z.array(z.string().trim().min(1).max(60)).min(1).max(50),
   other: z.string().trim().max(80).optional(),
 });
 

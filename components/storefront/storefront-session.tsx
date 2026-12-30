@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { isShopHome, shopForPath } from "@/shops/shared/slugs";
+import { isShopHome, shopForPath, withoutShop } from "@/shops/shared/slugs";
 import {
   STOREFRONT_DEVICE_COOKIE,
   STOREFRONT_SESSION_COOKIE,
@@ -49,7 +49,7 @@ export function StorefrontSession() {
   useEffect(() => {
     // From the browser, not from the page's render: a guest has no visitor id on the first
     // render, and a page is rendered again when it refreshes itself.
-    const product = pathname?.match(/^\/products\/([0-9a-f-]{36})$/)?.[1];
+    const product = withoutShop(pathname).match(/^\/products\/([0-9a-f-]{36})$/)?.[1];
     if (product) navigator.sendBeacon?.(`/api/shop-view?product=${product}`);
     else if (isShopHome(pathname)) navigator.sendBeacon?.(`/api/shop-view?shop=${shopForPath(pathname ?? "")}`);
   }, [pathname]);

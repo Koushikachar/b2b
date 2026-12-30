@@ -1,6 +1,6 @@
 import { D2H_CORE, D2H_SELECT } from "@/shops/shared/profiles";
 import { describe, expect, it } from "vitest";
-import { isShopSlug, shopForOrder, shopForPath } from "@/shops/shared/slugs";
+import { isShopSlug, productPath, shopForOrder, shopForPath, withoutShop } from "@/shops/shared/slugs";
 import nextConfig from "../next.config";
 
 describe("shopForPath", () => {
@@ -38,6 +38,23 @@ describe("shopForPath", () => {
     expect(shopForPath("/products")).toBeNull();
     expect(shopForPath("/cart")).toBeNull();
     expect(shopForPath("/selection")).toBeNull();
+  });
+});
+
+describe("product addresses", () => {
+  it("puts a product under its shop", () => {
+    expect(productPath("d2h-select", "1")).toBe("/select/products/1");
+    expect(productPath("dropshopping", "1")).toBe("/dropship/products/1");
+    // Products from before the shops have none: Core.
+    expect(productPath(null, "1")).toBe("/core/products/1");
+    expect(shopForPath("/package/products/1")).toBe("ecom-package");
+  });
+
+  it("reads the page without its shop", () => {
+    expect(withoutShop("/select/products/1")).toBe("/products/1");
+    expect(withoutShop("/core/products")).toBe("/products");
+    expect(withoutShop("/select/winning")).toBe("/select/winning");
+    expect(withoutShop("/cart")).toBe("/cart");
   });
 });
 

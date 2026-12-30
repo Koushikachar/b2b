@@ -21,8 +21,10 @@ checkout both read it.
 - Core: `core/`, `collections/[kind]/`, `under/[price]/`
 - Select: `select/` (with `winning/`, `hot-selling/`, `under/[price]/`)
 - Package: `package/` (with `find-my-size/`, `customise-your-box/`)
-- Dropship: `dropship/` (Select's pages with Dropship's products, and `credits/`)
-- All shops: `products/`, `category/`, `cart/`, `checkout/`, `orders/`, `account/`
+- Dropship: `dropship/` (home and `credits/`)
+- Product list and product page: `<shop>/products/` and `<shop>/products/[id]/`, all from
+  `shops/shared/products-route.tsx` and `product-route.tsx`; plain `/products/…` goes on to the shop's own
+- All shops: `products/` (its parts), `category/`, `cart/`, `checkout/`, `orders/`, `account/`
 
 **`shared/`**
 
@@ -36,7 +38,8 @@ checkout both read it.
 
 **`select/`**: price shortcuts, Winning and Hot Selling cards, slider.
 
-**`dropship/`**: the credits bar and the "Buy credits" form.
+**`dropship/`**: the home (`home.tsx`), the seller's credits and orders (`seller-panel.tsx`)
+and the recharge form.
 
 Dropship is a shop of its own that starts with every Select product. The database keeps a copy of
 each one (`products.source_product_id`). A copy can be edited in Dropship; that never changes Select.

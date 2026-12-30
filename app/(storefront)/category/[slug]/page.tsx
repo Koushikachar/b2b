@@ -1,7 +1,7 @@
+import { ShopLink } from "@/components/storefront/shop-link"
 import { listingPage, listingPath, listingTitle } from "@/lib/listing-page"
 import { OUT_OF_STOCK } from "@/lib/stock"
 import { Suspense } from "react"
-import Link from "next/link"
 import Image from "next/image"
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
@@ -95,7 +95,7 @@ async function CategoryProductListings({
               variant="outline"
               size="sm"
               nativeButton={false}
-              render={<Link href="/products" />}
+              render={<ShopLink href="/products" />}
               className="mt-3"
             >
               Browse all products
@@ -106,6 +106,7 @@ async function CategoryProductListings({
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {/* The listed products + breadcrumbs, for search and AI engines. */}
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(listingJsonLd({
+                shop: (await getShopStore()).slug,
                 siteUrl: SITE_URL,
                 path: buildPageUrl(page),
                 name: categorySeoTitle(slug, name),

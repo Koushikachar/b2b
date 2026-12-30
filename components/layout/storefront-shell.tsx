@@ -5,7 +5,7 @@ import dynamic from "next/dynamic"
 import { usePathname, useRouter } from "next/navigation"
 import { SearchShopContext } from "./storefront-data"
 import { setRecentSearchShop } from "@/lib/recent-searches"
-import { SHOPS, isShopHome, shopForPath } from "@/shops/shared/slugs"
+import { SHOPS, isShopHome, shopForPath, withoutShop } from "@/shops/shared/slugs"
 import { DetailsPrompt } from "@/components/account/details-prompt"
 import { PhoneRequiredPrompt } from "@/components/account/phone-required-prompt"
 import { BusinessTypePrompt } from "@/components/storefront/business-type-prompt"
@@ -89,7 +89,7 @@ export function StorefrontShell({
   const liveCartCount = useLiveCartCount(cartCount)
   // Product detail pages own a sticky buy bar, so the bottom nav (and its
   // reserved padding) is hidden there.
-  const hideBottomNav = /^\/products\/[^/]+$/.test(pathname ?? "")
+  const hideBottomNav = /^\/products\/[^/]+$/.test(withoutShop(pathname))
   // The one-time "what describes you" question waits for the signup popup.
   const [bonusSettled, setBonusSettled] = useState(false)
   const onBonusSettled = useCallback(() => setBonusSettled(true), [])
@@ -127,7 +127,7 @@ export function StorefrontShell({
       {askPhone && bonusSettled ? <PhoneRequiredPrompt phone={user?.phone ?? null} /> : null}
       {askDetails ? <DetailsPrompt suggestedName={user?.metaName ?? ""} askEmail={!user?.email} /> : null}
       {askBusinessType ? <BusinessTypePrompt /> : null}
-      {isShopHome(pathname) || /^\/(select|dropship|package)\//.test(pathname ?? "") ? (
+      {isShopHome(pathname) || /^\/(select|dropship|package)\//.test(withoutShop(pathname)) ? (
         <StoreTabs packageOpen={packageOpen} selectOpen={selectOpen} dropshipOpen={dropshipOpen} />
       ) : null}
       <SearchShopContext.Provider value={searchShop}>

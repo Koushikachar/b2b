@@ -165,7 +165,7 @@ export function MobileNav({
               onClick={close}
             />
             <DrawerLink
-              href="/products"
+              href={`${shopHome}/products`}
               label="All Products"
               icon={Package01Icon}
               active={isStorefrontTabActive("products", pathname, hasSearch)}

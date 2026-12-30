@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { FAQS, faqJsonLd, listingJsonLd, llmsTxt, productJsonLd } from "@/lib/seo"
 
 const product = {
-  id: "p1",
+  path: "/select/products/p1",
   title: "Car Mug Cup",
   description: "<p>Spill-proof <strong>car</strong> mug.</p><ul><li><p>Fits cup holders</p></li></ul>",
   seller: "Example Supplier",
@@ -27,7 +27,7 @@ describe("productJsonLd (Product + breadcrumb structured data)", () => {
     expect(item).toMatchObject({
       sku: "CMC-01",
       category: "Automotive Accessories",
-      url: "https://direct2hub.in/products/p1",
+      url: "https://direct2hub.in/select/products/p1",
       image: ["https://img/1.jpg", "https://img/2.jpg"],
     })
   })
@@ -94,6 +94,7 @@ describe("llmsTxt", () => {
 
 describe("listingJsonLd (collection pages: product list + breadcrumbs)", () => {
   const data = listingJsonLd({
+    shop: "d2h-select",
     siteUrl: "https://direct2hub.in",
     path: "/collections/winning",
     name: "Winning Products",
@@ -110,8 +111,8 @@ describe("listingJsonLd (collection pages: product list + breadcrumbs)", () => {
     expect(page.url).toBe("https://direct2hub.in/collections/winning");
     expect(page.mainEntity["@type"]).toBe("ItemList");
     expect(page.mainEntity.itemListElement).toEqual([
-      { "@type": "ListItem", position: 1, url: "https://direct2hub.in/products/p1", name: "Shoe Cleaning Wipes" },
-      { "@type": "ListItem", position: 2, url: "https://direct2hub.in/products/p2", name: "Mini Portable Wipes" },
+      { "@type": "ListItem", position: 1, url: "https://direct2hub.in/select/products/p1", name: "Shoe Cleaning Wipes" },
+      { "@type": "ListItem", position: 2, url: "https://direct2hub.in/select/products/p2", name: "Mini Portable Wipes" },
     ]);
   });
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { withoutShop } from "@/shops/shared/slugs";
 import { useActionState, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -45,7 +46,7 @@ export function AddToCartForm({
   signedIn: boolean;
 }) {
   const pathname = usePathname();
-  const hideBottomNav = /^\/products\/[^/]+$/.test(pathname ?? "");
+  const hideBottomNav = /^\/products\/[^/]+$/.test(withoutShop(pathname));
   const [state, action, pending] = useActionState(addToCart, initialState);
   // Chosen with the chips in the price panel (shared context).
   const { variantId } = useVariantSelection();
@@ -58,7 +59,7 @@ export function AddToCartForm({
   const selected = variants.find((v) => v.id === variantId);
   const effectiveMoq = Math.max(1, selected?.moq ?? moq);
   const formId = `add-to-cart-form-${productId}`;
-  const loginHref = `/auth/login?next=/products/${productId}&reason=purchase`;
+  const loginHref = `/auth/login?next=${encodeURIComponent(pathname ?? `/products/${productId}`)}&reason=purchase`;
 
   const net = selected?.customer_price ?? gstIncluded?.basePrice;
   const addLabel = gstIncluded && net != null
