@@ -57,7 +57,7 @@ export default async function PackagePage({ searchParams }: {
   const filters = parseCatalogueFilters(params)
   const { query } = filters
   // "View all" is the shop's product list; here only while previewing on localhost.
-  if (params.all !== undefined && allowed) redirect("/products")
+  if (params.all !== undefined && allowed) redirect("/package/products")
   // Searching, filtering or "View all": only the products, like a category page.
   const home = !query && params.all === undefined && !filters.imageToken && countCatalogueFilters(filters) === 0
   const tile = query ? await tileFor(query) : null

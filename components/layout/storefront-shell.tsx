@@ -149,8 +149,8 @@ export function StorefrontShell({
         <main className="flex-1 bg-[linear-gradient(90deg,var(--brand-50),var(--background)_22%,var(--background)_78%,var(--brand-50))] pb-8">
           {children}
         </main>
+        <StorefrontFooter user={user} />
       </SearchShopContext.Provider>
-      <StorefrontFooter user={user} />
       <WhatsAppButton shop={searchShop} />
       {/* The options belong to the layout's shop: wait until the page is in that shop. */}
       {askInterest || asked === searchShop ? (

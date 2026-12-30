@@ -161,11 +161,20 @@ export async function getCachedFlaggedProducts(flag: ShowcaseFlag, storeId: stri
   )();
 }
 
-// Pages need a fresh range and count from the same query. Independently
-// cached offsets can skip or repeat products after a supplier reorders them.
+// Range and count come from one query. Every catalogue edit, reordering too, clears
+// all pages at once ("products"), so they never mix two orders after an edit; stock
+// changes that arrive from outside the site show within a minute.
+const cachedShowcasePage = unstable_cache(
+  async (flag: ShowcaseFlag, storeId: string, limit: number, page: number) =>
+    getFlaggedPage(makePublicClient() as unknown as AnyClient, flag, limit, storeId, (page - 1) * limit),
+  ["showcase-page"],
+  { revalidate: 60, tags: ["products", "prices", "home"] },
+);
 export async function getShowcasePage(flag: ShowcaseFlag, storeId: string, limit: number, page: number) {
-  const client = (await previewClient(storeId)) ?? (makePublicClient() as unknown as AnyClient);
-  return getFlaggedPage(client, flag, limit, storeId, (page - 1) * limit);
+  const preview = await previewClient(storeId);
+  return preview
+    ? getFlaggedPage(preview, flag, limit, storeId, (page - 1) * limit)
+    : cachedShowcasePage(flag, storeId, limit, page);
 }
 
 export async function getCachedWinningProducts(storeId?: string | null) {

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { Logo } from "@/components/layout/logo";
+import { useSearchShop } from "@/components/layout/storefront-data";
+import { SHOPS } from "@/shops/shared/slugs";
 import { Separator } from "@/components/ui/separator";
 import { dashboardHref } from "@/lib/nav";
 
@@ -58,6 +60,7 @@ function accountLinks(user: FooterUser): { label: string; href: string }[] {
 }
 
 export function StorefrontFooter({ user }: { user: FooterUser }) {
+  const shop = useSearchShop();
   return (
     <footer className="below-fold border-t border-border/60 bg-brand-navy text-white">
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-8 sm:grid-cols-4">        <div className="col-span-2">
@@ -73,7 +76,7 @@ export function StorefrontFooter({ user }: { user: FooterUser }) {
         <LinkColumn
           title="For Buyers"
           links={[
-            { label: "Browse Products", href: "/products" },
+            { label: "Browse Products", href: `${SHOPS[shop].home}/products` },
             { label: "Browse Categories", href: "/categories" },
             { label: "More Services", href: "/services" },
           ]}

@@ -94,7 +94,7 @@ async function UnderPriceCatalogue({ limit, sp }: { limit: PriceLimit; sp: Catal
       description={`Direct2Hub Select products up to ₹${limit}, with live pricing.`}
       headingLevel="h1"
       storeId={selectStoreId}
-      priceExitPath="/products"
+      priceExitPath="/select/products"
     />
   )
 }

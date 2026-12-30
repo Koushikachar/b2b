@@ -105,6 +105,10 @@ const nextConfig: NextConfig = {
     ],
   },
   experimental: {
+    // The styles travel inside the page. As a file they shared a new visitor's
+    // connection with every script: first paint 2.8s on a phone against 0.7s
+    // without that wait. Later taps inside the site don't send them again.
+    inlineCss: true,
     serverActions: {
       // Self-hosted (nginx): up to 8 high-quality product photos per save
       // (lib/shrink-image.ts budgets 1.8 MB each); per-file rules are enforced

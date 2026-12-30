@@ -65,7 +65,7 @@ async function OfferPopup() {
     <NewSellerOfferPopup
       desktop={asImage(desktop)}
       mobile={asImage(mobile)}
-      href={desktop.link_url || mobile.link_url || "/products"}
+      href={desktop.link_url || mobile.link_url || "/core/products"}
       alt={desktop.title || mobile.title || "Direct2Hub offer"}
     />
   )

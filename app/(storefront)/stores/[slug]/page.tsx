@@ -211,7 +211,7 @@ export default async function StoreProgrammePage({ params }: Props) {
             id="products"
             title="Product Catalogue"
             action={
-              <Link href={store.slug === "d2h-core" ? "/products" : home} className="inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap text-primary hover:underline">
+              <Link href={store.slug === "d2h-core" ? "/core/products" : home} className="inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap text-primary hover:underline">
                 View All Products
                 <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} className="size-4" />
               </Link>

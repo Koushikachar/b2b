@@ -858,6 +858,7 @@ export const PRODUCT_DETAIL_COLUMNS = `
         attributes, certifications, packaging_details, warranty_return,
         carton_units, carton_dimensions, carton_weight_kg,
         youtube_url, youtube_id, created_at, supplier_id, store_id, source_product_id,
+        mrp, is_out_of_stock, store:store_id(slug),
         seo_title, seo_description, seo_image_path,
         category:category_id(id, name, slug),
         images:product_images(id, path, sort, alt),
@@ -875,29 +876,14 @@ export async function getProduct(supabase: SupabaseClient, productId: string) {
 
   if (!data) return null;
 
-  const [supplierMap, priceMap, mrpResult, stockResult, storeResult] = await Promise.all([
+  const [supplierMap, priceMap] = await Promise.all([
     fetchSupplierMap(supabase, [data.supplier_id as string]),
     fetchCustomerPriceMap(supabase, [data.id as string]),
-    // Separate read so a database without the `mrp` column yet (migration
-    // 20261111000000 not applied) still renders the product, just without
-    // the strike-through price.
-    supabase.from("products").select("mrp").eq("id", productId).maybeSingle(),
-    // Same pattern for the stock toggle (migration 20261114000000).
-    supabase.from("products").select("is_out_of_stock").eq("id", productId).maybeSingle(),
-    // Store slug via the FK, tolerant like the reads above (store_id needs
-    // migration 20261114000000's grant).
-    supabase.from("products").select("store:store_id(slug)").eq("id", productId).maybeSingle(),
   ]);
 
   return {
     ...data,
-    mrp: mrpResult.error ? null : ((mrpResult.data?.mrp as number | null) ?? null),
-    is_out_of_stock: stockResult.error
-      ? false
-      : Boolean((stockResult.data as { is_out_of_stock?: boolean } | null)?.is_out_of_stock),
-    store_slug: storeResult.error
-      ? null
-      : ((storeResult.data as { store?: { slug?: string } | null } | null)?.store?.slug ?? null),
+    store_slug: shopOf(data)?.slug ?? null,
     supplier: supplierMap.get(data.supplier_id as string) ?? null,
     pricing: priceMap.get(data.id as string) ?? null,
   };
