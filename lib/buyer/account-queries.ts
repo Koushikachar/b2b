@@ -126,11 +126,14 @@ export async function getWallet(
   supabase: SupabaseClient,
   userId: string,
   limit = 50,
+  /** The Direct2Hub wallet (Core, Select), or the Dropship credits. */
+  account: "wallet" | "credits" = "wallet",
 ): Promise<{ balance: number; transactions: WalletTransaction[] }> {
   const { data, error } = await supabase
     .from("wallet_transactions")
     .select("id, direction, amount, reason, description, reference, created_at")
     .eq("user_id", userId)
+    .eq("account", account)
     .order("created_at", { ascending: false })
     .limit(1000);
 

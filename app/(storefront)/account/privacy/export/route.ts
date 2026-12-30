@@ -10,15 +10,16 @@ export async function GET() {
   const user = await getAuthUser(supabase)
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
-  const [profile, addresses, payments, wallet] = await Promise.all([
+  const [profile, addresses, payments, wallet, dropshipCredits] = await Promise.all([
     getBuyerProfile(supabase, user.id, user.email),
     getBuyerAddresses(supabase, user.id),
     getBuyerPayments(supabase, user.id),
     getWallet(supabase, user.id, 1000),
+    getWallet(supabase, user.id, 1000, "credits"),
   ])
 
   const body = JSON.stringify(
-    { exportedAt: new Date().toISOString(), profile, addresses, orders: payments, wallet },
+    { exportedAt: new Date().toISOString(), profile, addresses, orders: payments, wallet, dropshipCredits },
     null,
     2,
   )

@@ -10,13 +10,13 @@ import { createClient } from "@/lib/supabase/server"
 export async function CreditsBar() {
   const supabase = await createClient()
   const user = await getAuthUser(supabase)
-  const balance = user ? (await getWallet(supabase, user.id, 0)).balance : null
+  const balance = user ? (await getWallet(supabase, user.id, 0, "credits")).balance : null
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2.5">
         <p className="flex items-center gap-2 text-sm font-semibold">
           <HugeiconsIcon icon={Wallet01Icon} strokeWidth={2} aria-hidden className="size-5 text-primary" />
-          {balance == null ? "Dropship prices are in credits. 1 credit = ₹1" : `Your balance: ${formatMoney(balance, true)}`}
+          {balance == null ? "Dropship prices are in credits. 1 credit = ₹1" : `Your credits: ${formatMoney(balance, true)}`}
         </p>
         {/* A full page load, not a Link: the payment window needs that page's own security headers (next.config.ts). */}
         <Button size="sm" nativeButton={false} render={<a href="/dropship/credits" />}>

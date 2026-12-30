@@ -69,17 +69,24 @@ export async function findSimilarProducts(
   // The similarity RPC ranks images across shops. Filter before applying the
   // product limit so other shops cannot occupy the buyer's result slots.
   if (options.storeId && rows.length) {
-    const { data: products, error: lookupError } = await supabase
-      .from("products")
-      .select("id, source_product_id")
-      .eq("store_id", options.storeId)
-      .eq("status", "approved")
-      .eq("is_hidden", false)
-      .eq("is_out_of_stock", false)
-      .in(options.copies ? "source_product_id" : "id", [...new Set(rows.map((row) => row.product_id))]);
+    const found = [...new Set(rows.map((row) => row.product_id))];
+    const visible = (column: "id" | "source_product_id") =>
+      supabase
+        .from("products")
+        .select("id, source_product_id")
+        .eq("store_id", options.storeId!)
+        .eq("status", "approved")
+        .eq("is_hidden", false)
+        .eq("is_out_of_stock", false)
+        .in(column, found);
+    // A copy of a Select product (Dropship) is found through that product's photos.
+    const [own, copies] = await Promise.all([visible("id"), options.copies ? visible("source_product_id") : null]);
+    const lookupError = own.error ?? copies?.error;
     if (lookupError) throw new ImageSearchUnavailableError(lookupError.message);
-    // Dropship sells copies of Select's products and shares their photo index.
-    const allowed = new Map((products ?? []).map((product) => [options.copies ? product.source_product_id : product.id, product.id as string]));
+    const allowed = new Map<string, string>([
+      ...(own.data ?? []).map((product) => [product.id, product.id] as const),
+      ...(copies?.data ?? []).map((product) => [product.source_product_id, product.id] as const),
+    ]);
     rows = rows.flatMap((row) => {
       const id = allowed.get(row.product_id);
       return id ? [{ ...row, product_id: id }] : [];

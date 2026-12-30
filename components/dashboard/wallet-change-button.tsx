@@ -13,17 +13,19 @@ import { formatRupees } from "@/lib/format"
 import { WALLET_MAX_CHANGE } from "@/lib/supplier/platform"
 import { adjustBuyerWallet } from "@/lib/supplier/wallet-actions"
 
-/** Add money to, or remove it from, one buyer's wallet (Direct2Hub's owner only). */
+/** Add money to, or remove it from, one buyer's wallet or Dropship credits (Direct2Hub's owner only). */
 export function WalletChangeButton({
   buyerId,
   name,
   direction,
   balance,
+  account,
 }: {
   buyerId: string
   name: string
   direction: "credit" | "debit"
   balance: number
+  account: "wallet" | "credits"
 }) {
   const adding = direction === "credit"
   const max = adding ? WALLET_MAX_CHANGE : Math.min(WALLET_MAX_CHANGE, balance)
@@ -51,7 +53,7 @@ export function WalletChangeButton({
     startTransition(async () => {
       let result
       try {
-        result = await adjustBuyerWallet({ buyerId, requestId, direction, amount: value, reason })
+        result = await adjustBuyerWallet({ buyerId, requestId, direction, amount: value, reason, account })
       } catch {
         result = { ok: false, message: "Could not save. Check your connection and try again." }
       }
@@ -93,9 +95,9 @@ export function WalletChangeButton({
             }}
           >
             <div className="flex flex-col gap-2">
-              <Label htmlFor={`wallet-amount-${direction}`}>Amount (₹)</Label>
+              <Label htmlFor={`${account}-amount-${direction}`}>Amount (₹)</Label>
               <Input
-                id={`wallet-amount-${direction}`}
+                id={`${account}-amount-${direction}`}
                 inputMode="decimal"
                 autoComplete="off"
                 value={amount}
@@ -104,9 +106,9 @@ export function WalletChangeButton({
               />
             </div>
             <div className="flex flex-col gap-2">
-              <Label htmlFor={`wallet-reason-${direction}`}>Reason</Label>
+              <Label htmlFor={`${account}-reason-${direction}`}>Reason</Label>
               <Textarea
-                id={`wallet-reason-${direction}`}
+                id={`${account}-reason-${direction}`}
                 value={reason}
                 maxLength={200}
                 onChange={(e) => setReason(e.target.value)}

@@ -38,11 +38,14 @@ checkout both read it.
 
 **`dropship/`**: the credits bar and the "Buy credits" form.
 
-Dropship sells every Select product. The database keeps a copy of each one
-(`products.source_product_id`) and updates it whenever the Select product changes
-(`internal.sync_dropship`), so products are only ever edited in Select. Dropship has its own margin.
-Its prices are credits: 1 credit = ₹1, kept in the wallet, bought through Razorpay
-(`lib/payments/razorpay.ts`). An order must be paid in full from the balance.
+Dropship is a shop of its own that starts with every Select product. The database keeps a copy of
+each one (`products.source_product_id`). A copy can be edited in Dropship; that never changes Select.
+What Dropship changed is listed in `products.own_fields` and stays; all other fields, the stock and
+new products keep coming from Select (`internal.sync_dropship`). Dropship has no margin: buyers pay
+the base price. Prices are credits, 1 credit = ₹1, a balance of their own
+(`wallet_transactions.account = 'credits'`), recharged through Razorpay
+(`lib/payments/razorpay.ts`), 500 to 10,000 at a time. An order must be paid in full from it.
+The Direct2Hub wallet is for Core and Select only.
 
 **`package/`**
 

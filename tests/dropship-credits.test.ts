@@ -12,6 +12,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 
 import { POST } from "@/app/api/payments/razorpay/route";
 import { formatMoney } from "@/lib/format";
+import { isRechargeAmount } from "@/shops/dropship/packs";
 import { settleCreditPayment, signatureMatches } from "@/lib/payments/razorpay";
 
 const payment = { id: "pay_1", order_id: "order_1", amount: 100000, currency: "INR", status: "captured" };
@@ -36,6 +37,11 @@ it("shows Dropship prices in credits and never in rupees", () => {
   expect(formatMoney(1234.5, true)).toBe("1,234.5 credits");
   expect(formatMoney(1, true)).toBe("1 credit");
   expect(formatMoney(1234.5, false)).toBe("₹1,234.5");
+});
+
+it("recharges whole amounts from 500 to 10,000 only", () => {
+  expect([500, 750, 10000].every(isRechargeAmount)).toBe(true);
+  expect([0, -500, 499, 500.5, 10001, NaN, Infinity, "500", null].some(isRechargeAmount)).toBe(false);
 });
 
 it("accepts only Razorpay's own signature", () => {

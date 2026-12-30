@@ -248,8 +248,9 @@ export async function getCustomerWallet(
   supabase: SupabaseClient,
   supplierId: string,
   buyerId: string,
+  account: "wallet" | "credits" = "wallet",
 ): Promise<CustomerWallet | null> {
-  const { data, error } = await supabase.rpc("platform_wallet", { p_company: supplierId, p_buyer: buyerId });
+  const { data, error } = await supabase.rpc("platform_wallet", { p_company: supplierId, p_buyer: buyerId, p_account: account });
   if (error) console.error("platform_wallet failed:", error.code, error.message);
   return (data ?? null) as CustomerWallet | null;
 }

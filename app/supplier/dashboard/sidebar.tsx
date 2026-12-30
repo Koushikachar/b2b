@@ -170,6 +170,7 @@ export function SupplierSidebar({
   isStaff = false,
   access = { products: true, orders: true, all: true },
   canArrange = true,
+  dropship = false,
 }: {
   user: { name: string; email: string }
   kybStatus: string
@@ -179,6 +180,8 @@ export function SupplierSidebar({
   access?: AreaAccess
   /** "Arrange home page" arranges Core's home page: hidden in other stores. */
   canArrange?: boolean
+  /** Dropship: base price only (no margin), and new products come from Select (no import). */
+  dropship?: boolean
 }) {
   const pathname = usePathname()
   const { setOpenMobile } = useSidebar()
@@ -326,12 +329,14 @@ export function SupplierSidebar({
               links={[
                 { href: "/supplier/dashboard/products", label: "All products", icon: Package01Icon, active: productsListActive },
                 { href: "/supplier/dashboard/products/new", label: "Add product", icon: Add01Icon, active: addProductActive },
-                { href: "/supplier/dashboard/products/import", label: "Import products", icon: Upload01Icon, active: importActive },
+                ...(dropship
+                  ? []
+                  : [{ href: "/supplier/dashboard/products/import", label: "Import products", icon: Upload01Icon, active: importActive }]),
                 { href: "/supplier/dashboard/products/delivery-videos", label: "Delivery videos", icon: Video01Icon, active: videosActive },
                 ...(canArrange
                   ? [{ href: "/supplier/dashboard/products/arrange", label: "Arrange home page", icon: Sorting01Icon, active: arrangeActive }]
                   : []),
-                ...(isStaff
+                ...(isStaff || dropship
                   ? []
                   : [{ href: "/supplier/dashboard/products/margin", label: "Margin", icon: PercentIcon, active: marginActive }]),
               ]}

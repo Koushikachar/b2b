@@ -9,6 +9,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** One opened page, sent by StorefrontSession: a product (?product=id) or a shop's home (?shop=slug). */
 export async function POST(request: Request) {
+  // Browsers say where a request comes from: another website cannot add views.
+  const site = request.headers.get("sec-fetch-site")
+  if (site && site !== "same-origin") return new Response(null, { status: 403 })
   const params = new URL(request.url).searchParams
   const productId = params.get("product")
   const shop = params.get("shop")

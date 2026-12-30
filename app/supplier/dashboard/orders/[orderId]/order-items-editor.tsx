@@ -43,7 +43,12 @@ function Thumb({ url }: { url: string | null }) {
 }
 
 /** "Change products": add, remove, more or fewer. The database prices it all. */
-export function OrderItemsEditor({ orderId, initial }: { orderId: string; initial: EditableLine[] }) {
+export function OrderItemsEditor({ orderId, initial, purse }: {
+  orderId: string
+  initial: EditableLine[]
+  /** Where money goes back to: "Direct2Hub wallet" or "Dropship credits". */
+  purse: string
+}) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [lines, setLines] = useState(initial)
@@ -145,7 +150,7 @@ export function OrderItemsEditor({ orderId, initial }: { orderId: string; initia
         type: "success",
         title:
           back > 0
-            ? `Order updated. ${formatRupees(back)} went back to the customer's wallet.`
+            ? `Order updated. ${formatRupees(back)} went back to the customer's ${purse}.`
             : result.totals.cash_refund > 0
               ? `Order updated. Send ${formatRupees(result.totals.cash_refund)} to the customer, then mark it as sent.`
               : result.totals.balance > 0 && result.totals.paid > 0
@@ -322,7 +327,7 @@ export function OrderItemsEditor({ orderId, initial }: { orderId: string; initia
                 </div>
                 {totals.wallet > 0 ? (
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Paid from Direct2Hub wallet</span>
+                    <span className="text-muted-foreground">Paid from {purse}</span>
                     <span className="tabular-nums">−{formatRupees(totals.wallet)}</span>
                   </div>
                 ) : null}
@@ -344,7 +349,7 @@ export function OrderItemsEditor({ orderId, initial }: { orderId: string; initia
                 ) : null}
                 {totals.wallet_refund > 0 ? (
                   <p className="text-xs font-medium text-success">
-                    {formatRupees(totals.wallet_refund)} goes back to the customer&apos;s wallet.
+                    {formatRupees(totals.wallet_refund)} goes back to the customer&apos;s {purse}.
                   </p>
                 ) : null}
               </>
@@ -360,7 +365,7 @@ export function OrderItemsEditor({ orderId, initial }: { orderId: string; initia
               </legend>
               {(
                 [
-                  ["wallet", "Add it to their Direct2Hub wallet", "Done straight away; they can spend it on their next order."],
+                  ["wallet", `Add it to their ${purse}`, "Done straight away; they can spend it on their next order."],
                   ["manual", "I'll send it myself (UPI / bank)", "The order shows \"Refund due\" until you mark it as sent."],
                 ] as const
               ).map(([value, label, hint]) => (

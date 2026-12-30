@@ -44,6 +44,9 @@ export default async function SupplierMarginPage() {
     redirect("/supplier/onboarding");
   }
 
+  // Dropship sells at its base price.
+  if (store?.slug === "dropshopping") redirect("/supplier/dashboard/products");
+
   const shopName = store ? (isShopSlug(store.slug) ? SHOPS[store.slug].label : store.name) : "your shop";
 
   return (

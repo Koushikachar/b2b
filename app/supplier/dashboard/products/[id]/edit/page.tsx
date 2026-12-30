@@ -40,28 +40,6 @@ export default async function EditSupplierProductPage({
   const { store } = await getDashboardStore();
   if (!product || !store || (product.store_id ? product.store_id !== store.id : store.slug !== "d2h-core")) notFound();
 
-  if (store.slug === "dropshopping") {
-    return (
-      <div className="mx-auto flex w-full max-w-lg flex-col gap-4 pt-8">
-        <Alert>
-          <AlertTitle>Change this product in Select</AlertTitle>
-          <AlertDescription>
-            “{product.title}” comes from Select. Choose Select at the top and edit it there; Dropship is updated by
-            itself. The Dropship price is the base price plus the Dropship margin.
-          </AlertDescription>
-        </Alert>
-        <div className="flex flex-wrap gap-2">
-          <Button render={<Link href="/supplier/dashboard/products/margin" />} nativeButton={false}>
-            Dropship margin
-          </Button>
-          <Button render={<Link href="/supplier/dashboard/products" />} nativeButton={false} variant="outline">
-            Back to products
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   if (product.status === "pending") {
     return (
       <div className="mx-auto flex w-full max-w-lg flex-col gap-4 pt-8">
@@ -170,7 +148,7 @@ export default async function EditSupplierProductPage({
   return (
     <ProductForm
       packageStore={store?.slug === "ecom-package"}
-      marginPct={shopMargin(company, store)}
+      marginPct={store.slug === "dropshopping" ? null : shopMargin(company, store)}
       storeId={store.id}
       // Remount from the saved data after each save (the form stays open).
       key={id + ":" + String(product.updated_at ?? "")}
@@ -180,7 +158,9 @@ export default async function EditSupplierProductPage({
       title="Edit product"
       description={
         product.status === "approved"
-          ? product.is_hidden
+          ? store.slug === "dropshopping"
+            ? "Changes go live in Dropship only. Select stays as it is."
+            : product.is_hidden
             ? "This listing is hidden from the storefront. Changes save instantly and it stays hidden."
             : "Changes go live immediately."
           : "Edits save instantly. Submit for review when you are ready to publish."

@@ -477,7 +477,7 @@ export async function updateProduct(
 
   const { data: existing } = await supabase
     .from("products")
-    .select("id, supplier_id, store_id, status, seo_image_path")
+    .select("id, supplier_id, store_id, source_product_id, status, seo_image_path")
     .eq("id", productId)
     .maybeSingle();
   if (!existing || existing.supplier_id !== supplierId) {
@@ -663,7 +663,8 @@ const removedPaths = parseRemovedPaths(String(formData.get("removed_image_paths"
     return { ok: false, message: rpcMessage(variantsError, "Product saved but variant sync failed. Edit to retry."), productId };
   }
 
-  after(() => indexImagesForSearch(productId));
+  // Photo search finds a Dropship copy through its Select product's photos.
+  if (!existing.source_product_id) after(() => indexImagesForSearch(productId));
 
   refreshCatalogue();
   revalidatePath("/products");
@@ -730,12 +731,7 @@ export async function removeProductImage(
     return { ...initialState, message: "Could not remove image. Try again." };
   }
 
-  // Best-effort storage cleanup.
-  try {
-    await supabase.storage.from("product_images").remove([imagePath]);
-  } catch {
-    // ignore
-  }
+  await removeStoredPaths(supabase, [imagePath]);
 
   revalidatePath(`/supplier/dashboard/products/${productId}/images`);
   return { ok: true, message: "Image removed.", productId };
@@ -863,6 +859,7 @@ export async function deleteProduct(productId: string): Promise<ProductActionSta
     .in("status", ["draft", "rejected", "approved"])
     .select("id");
   if (error) {
+    if (error.message.includes("Hide it instead")) return { ok: false, message: error.message };
     console.error("deleteProduct failed:", error);
     return { ok: false, message: "Could not delete. Try again." };
   }
@@ -894,10 +891,7 @@ export async function deleteProduct(productId: string): Promise<ProductActionSta
     // delete already succeeded, so a cleanup failure (e.g. no service-role key
     // on the server) is logged, never shown to the supplier as a crash.
     try {
-      const { error: storageError } = await createAdminClient()
-        .storage.from("product_images")
-        .remove(storedPaths);
-      if (storageError) console.error("deleteProduct storage cleanup failed:", storageError);
+      await removeStoredPaths(createAdminClient(), storedPaths);
     } catch (err) {
       console.error("deleteProduct storage cleanup failed:", err);
     }
@@ -945,7 +939,7 @@ export async function deleteProducts(productIds: string[]): Promise<BulkDeleteSt
 
   const { data: owned, error: ownedError } = await supabase
     .from("products")
-    .select("id, status, seo_image_path")
+    .select("id, status, seo_image_path, source_product_id")
     .eq("supplier_id", supplierId)
     .in("id", ids);
   if (ownedError) {
@@ -971,7 +965,7 @@ export async function deleteProducts(productIds: string[]): Promise<BulkDeleteSt
   const orderedIds = new Set((ordered ?? []) as string[]);
 
   const deletableIds = ownedProducts
-    .filter((product) => product.status !== "pending" && !orderedIds.has(product.id))
+    .filter((product) => product.status !== "pending" && !orderedIds.has(product.id) && !product.source_product_id)
     .map((product) => product.id);
 
   const skipped = ownedProducts.length - deletableIds.length;
@@ -980,8 +974,8 @@ export async function deleteProducts(productIds: string[]): Promise<BulkDeleteSt
       ok: false,
       message:
         skipped === 1
-          ? "That product can't be deleted. Products under review or with past orders are kept."
-          : "None of those products can be deleted. Products under review or with past orders are kept.",
+          ? "That product can't be deleted. Products under review, with past orders, or coming from Select are kept. Hide them instead."
+          : "None of those products can be deleted. Products under review, with past orders, or coming from Select are kept. Hide them instead.",
       deletedIds: [],
     };
   }
@@ -1025,12 +1019,7 @@ export async function deleteProducts(productIds: string[]): Promise<BulkDeleteSt
   if (storagePaths.length > 0) {
     // Same service-role cleanup as deleteProduct: teammates' uploads live in
     // folders the current user may not own.
-    const { error: storageError } = await createAdminClient()
-      .storage.from("product_images")
-      .remove(storagePaths);
-    if (storageError) {
-      console.error("deleteProducts storage cleanup failed:", storageError);
-    }
+    await removeStoredPaths(createAdminClient(), storagePaths);
   }
 
   refreshCatalogue();
@@ -1047,8 +1036,8 @@ export async function deleteProducts(productIds: string[]): Promise<BulkDeleteSt
           ? "Deleted 1 product."
           : `Deleted ${count} products.`
         : count === 1
-          ? `Deleted 1 product. ${remaining} could not be deleted (under review or with past orders).`
-          : `Deleted ${count} products. ${remaining} could not be deleted (under review or with past orders).`,
+          ? `Deleted 1 product. ${remaining} could not be deleted (under review, with past orders, or coming from Select).`
+          : `Deleted ${count} products. ${remaining} could not be deleted (under review, with past orders, or coming from Select).`,
     deletedIds,
   };
 }

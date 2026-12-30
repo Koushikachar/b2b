@@ -288,7 +288,7 @@ export function CheckoutClient({
             <div className="mt-3 rounded-lg border border-brand-200 bg-linear-to-r from-brand-50 to-card p-3 text-sm">
               <p className="flex items-center gap-1 font-semibold">
                 <HugeiconsIcon icon={Wallet01Icon} strokeWidth={2} className="size-4 text-primary" />
-                Your balance: {money(Math.max(walletBalance, 0))}
+                Your Dropship credits: {money(Math.max(walletBalance, 0))}
               </p>
               {missing > 0 ? (
                 <>

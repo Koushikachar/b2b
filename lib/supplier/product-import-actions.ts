@@ -1,5 +1,6 @@
 "use server";
 
+import { removeStoredPaths } from "@/lib/supplier/product-image-upload";
 import { isCutSku } from "@/lib/supplier/stock-list";
 import { refreshCatalogue } from "@/lib/supplier/catalogue-cache";
 import { after } from "next/server";
@@ -59,11 +60,11 @@ async function setSearchImage(supabase: Supabase, supplierId: string, productId:
     .eq("id", productId)
     .eq("supplier_id", supplierId);
   if (error) {
-    await supabase.storage.from("product_images").remove([path]);
+    await removeStoredPaths(supabase, [path]);
     throw new Error("Could not save the social preview image.");
   }
   const oldPath = old?.seo_image_path as string | null | undefined;
-  if (oldPath && oldPath !== path) await supabase.storage.from("product_images").remove([oldPath]);
+  if (oldPath && oldPath !== path) await removeStoredPaths(supabase, [oldPath]);
 }
 
 /** Set a product's images; removes the replaced files. Throws on failure. */
@@ -72,7 +73,7 @@ async function replaceImages(supabase: Supabase, productId: string, paths: strin
   const { error } = await supabase.rpc("replace_product_images", { p_product_id: productId, p_paths: paths });
   if (error) throw new Error("Could not attach the images.");
   const oldPaths = (old ?? []).map((r) => r.path as string).filter((p) => !paths.includes(p));
-  if (oldPaths.length) await supabase.storage.from("product_images").remove(oldPaths);
+  if (oldPaths.length) await removeStoredPaths(supabase, oldPaths);
 }
 
 /** Fetch, compress and store a product's image links; all-or-nothing. */
@@ -91,7 +92,7 @@ async function storeLinkedImages(supabase: Supabase, userId: string, productId: 
   const paths = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
   const failedIndex = results.findIndex((r) => r.status === "rejected");
   if (failedIndex !== -1) {
-    if (paths.length) await supabase.storage.from("product_images").remove(paths);
+    if (paths.length) await removeStoredPaths(supabase, paths);
     const reason = (results[failedIndex] as PromiseRejectedResult).reason;
     throw new Error(`Image ${failedIndex + 1}: ${reason instanceof Error ? reason.message : "could not be downloaded."}`);
   }
@@ -321,7 +322,7 @@ export async function importProductsChunk(
           try {
             await replaceImages(supabase, productId, paths);
           } catch (err) {
-            await supabase.storage.from("product_images").remove(paths);
+            await removeStoredPaths(supabase, paths);
             throw err;
           }
           indexIds.push(productId);

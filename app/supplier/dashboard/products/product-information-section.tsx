@@ -53,8 +53,8 @@ export function ProductInformationSection({
   skuDuplicate,
 }: {
   packageStore?: boolean;
-  /** This shop's margin: buy price = base price + margin. */
-  marginPct: number;
+  /** This shop's margin: buy price = base price + margin. null: no margin, base price only (Dropship). */
+  marginPct: number | null;
   categories: CategoryOption[];
   invalidFor: FieldErrorHelpers["invalidFor"];
   errorFor: FieldErrorHelpers["errorFor"];
@@ -63,7 +63,7 @@ export function ProductInformationSection({
   skuDuplicate?: boolean | null;
 }) {
   const v = (key: string): string => formValues.get(key) ?? "";
-  const buyPrice = customerPrice(Number(v("price_per_unit")), marginPct);
+  const buyPrice = customerPrice(Number(v("price_per_unit")), marginPct ?? 0);
   const mrpValue = Number(v("mrp"));
   const mrpOff = discountPercent(mrpValue > 0 ? mrpValue : null, buyPrice);
   const descriptionLength = plainTextLength(v("description"));
@@ -217,11 +217,12 @@ export function ProductInformationSection({
         <FieldLegend>Pricing</FieldLegend>
         <FieldGroup className="grid gap-7 sm:grid-cols-2">
           <Field>
-            <FieldLabel htmlFor="price_per_unit">Base price</FieldLabel>
+            <FieldLabel htmlFor="price_per_unit">{marginPct == null ? "Base price (credits)" : "Base price"}</FieldLabel>
             <Input id="price_per_unit" name="price_per_unit" required type="number" min={0.01} step="0.01" inputMode="decimal" aria-invalid={invalidFor("price_per_unit")} value={v("price_per_unit")} onChange={(e) => onValueChange("price_per_unit", e.target.value)} placeholder="50" />
-            <FieldDescription>{packageStore ? "Your price for the whole pack, before margin and GST." : "Your price per unit, before margin and GST."}</FieldDescription>
+            <FieldDescription>{marginPct == null ? "What buyers pay per unit in Dropship. 1 credit = ₹1. GST is extra." : packageStore ? "Your price for the whole pack, before margin and GST." : "Your price per unit, before margin and GST."}</FieldDescription>
             {priceError ? <FieldError>{priceError}</FieldError> : errorFor("price_per_unit")}
           </Field>
+          {marginPct == null ? null : (
           <Field>
             <FieldLabel htmlFor="buy_price">Buy price</FieldLabel>
             {/* Shown only: the shop's margin sets it, so it is not submitted. */}
@@ -230,6 +231,7 @@ export function ProductInformationSection({
             </output>
             <FieldDescription>What buyers pay: base price + {marginPct}% margin. GST is extra.</FieldDescription>
           </Field>
+          )}
           <Field>
             <FieldLabel htmlFor="mrp">MRP (optional)</FieldLabel>
             <Input id="mrp" name="mrp" type="number" min={0.01} step="0.01" inputMode="decimal" aria-invalid={invalidFor("mrp")} value={v("mrp")} onChange={(e) => onValueChange("mrp", e.target.value)} placeholder="199" />
@@ -237,7 +239,7 @@ export function ProductInformationSection({
               {mrpOff > 0
                 ? `Shown crossed out: ${mrpOff}% off.`
                 : mrpValue > 0 && buyPrice > 0
-                  ? "MRP should be higher than the buy price to show a discount."
+                  ? "MRP should be higher than the price buyers pay to show a discount."
                   : "Original price. Shown crossed out with the discount %."}
             </FieldDescription>
             {errorFor("mrp")}

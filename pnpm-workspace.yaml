@@ -65,8 +65,13 @@ overrides:
   "@types/sanitize-html>htmlparser2": ^12.0.0
   renderkid>htmlparser2: ^12.0.0
   renderkid>css-select: ^7.0.0
+  # html-minifier-terser (2 high, 1 moderate, no patched version): removed 2026-12-30. webpack's
+  # minimizer loads it only to minify HTML files, which nothing here asks for (via @sentry/nextjs).
+  minimizer-webpack-plugin>html-minifier-terser: "-"
 
 # Accepted advisories, each explained in SECURITY.md ("Accepted dependency advisories").
 auditConfig:
   ignoreGhsas:
     - GHSA-2756-j7rr-9464
+    - GHSA-8hjf-fpv2-qp3w
+    - GHSA-fqqw-8w82-9whr

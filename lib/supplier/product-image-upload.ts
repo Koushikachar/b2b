@@ -1,3 +1,4 @@
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { productImageDigest } from "@/lib/supplier/products";
@@ -71,16 +72,39 @@ export async function uploadProductImage(
   return path;
 }
 
-/** Best-effort storage cleanup; callers never fail because of it. */
+/**
+ * Best-effort storage cleanup; callers never fail because of it. A Dropship product shows the same
+ * files as its Select product, so a file that any product still uses stays. Call it after the
+ * product rows are saved.
+ */
 export async function removeStoredPaths(
   supabase: SupabaseClient,
-  paths: string[],
+  unused: string[],
 ): Promise<void> {
+  const paths = await unusedPaths(unused);
   if (paths.length === 0) return;
   const { error } = await supabase.storage
     .from(PRODUCT_IMAGE_BUCKET)
     .remove(paths);
   if (error) {
     console.error("storage cleanup failed:", error);
+  }
+}
+
+/** The paths no product shows any more. When that cannot be checked, none: a spare file is harmless. */
+async function unusedPaths(paths: string[]): Promise<string[]> {
+  if (paths.length === 0) return [];
+  try {
+    const admin = createAdminClient();
+    const [images, search] = await Promise.all([
+      admin.from("product_images").select("path").in("path", paths),
+      admin.from("products").select("seo_image_path").in("seo_image_path", paths),
+    ]);
+    if (images.error || search.error) throw new Error((images.error ?? search.error)?.message);
+    const used = new Set([...images.data.map((row) => row.path), ...search.data.map((row) => row.seo_image_path)]);
+    return paths.filter((path) => !used.has(path));
+  } catch (error) {
+    console.error("storage cleanup skipped:", (error as Error).message);
+    return [];
   }
 }

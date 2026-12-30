@@ -6,16 +6,18 @@ import { WalletChangeButton } from "@/components/dashboard/wallet-change-button"
 import { formatDateMed, formatRupees } from "@/lib/format";
 import type { CustomerWallet } from "@/lib/supplier/customer-queries";
 
-/** One buyer's Direct2Hub wallet: balance, add / remove and latest entries. */
+/** One buyer's Direct2Hub wallet or Dropship credits: balance, add / remove and latest entries. */
 export function CustomerWalletCard({
   buyerId,
   name,
   wallet,
+  account = "wallet",
   own = false,
 }: {
   buyerId: string;
   name: string;
   wallet: CustomerWallet;
+  account?: "wallet" | "credits";
   /** The signed-in owner's own wallet: look only. */
   own?: boolean;
 }) {
@@ -25,24 +27,24 @@ export function CustomerWalletCard({
         <div>
           <CardTitle className="flex items-center gap-2">
             <HugeiconsIcon icon={Wallet01Icon} strokeWidth={2} className="size-5 text-primary" />
-            Direct2Hub wallet
+            {account === "credits" ? "Dropship credits" : "Direct2Hub wallet"}
           </CardTitle>
           <CardDescription>
             Balance <span className="text-base font-bold text-foreground tabular-nums">{formatRupees(wallet.balance)}</span>
           </CardDescription>
         </div>
         {own ? (
-          <p className="text-xs text-muted-foreground">This is your own wallet, so you can&apos;t change it.</p>
+          <p className="text-xs text-muted-foreground">This is your own balance, so you can&apos;t change it.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <WalletChangeButton buyerId={buyerId} name={name} direction="credit" balance={wallet.balance} />
-            <WalletChangeButton buyerId={buyerId} name={name} direction="debit" balance={wallet.balance} />
+            <WalletChangeButton buyerId={buyerId} name={name} direction="credit" balance={wallet.balance} account={account} />
+            <WalletChangeButton buyerId={buyerId} name={name} direction="debit" balance={wallet.balance} account={account} />
           </div>
         )}
       </CardHeader>
       <CardContent>
         {wallet.entries.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No wallet entries yet.</p>
+          <p className="text-sm text-muted-foreground">No entries yet.</p>
         ) : (
           <ul className="max-h-72 divide-y divide-border overflow-y-auto" tabIndex={0} aria-label="Wallet entries">
             {wallet.entries.map((entry) => (

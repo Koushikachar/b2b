@@ -191,6 +191,7 @@ Gaps:
 | Package | Severity | Pulled in by | Why accepted |
 |---|---|---|---|
 | `unzipper` ≤0.12.3 ([GHSA-2756-j7rr-9464](https://github.com/advisories/GHSA-2756-j7rr-9464), Zip Slip) | high | `exceljs` 4.4.0 (product spreadsheet import) | Accepted 2026-12-08 (`auditConfig` in `pnpm-workspace.yaml`); only this ID is skipped. Only exceljs's **stream reader** unzips with `unzipper`; the import reads files with `workbook.xlsx.load` (JSZip), and `tests/exceljs-stream-reader-unused.test.ts` fails if the stream reader is ever used. The fixed `unzipper` 0.12.4+ breaks the build (needs `@aws-sdk/client-s3`) and the exceljs stream reader, so it can't be forced in. Remove when exceljs ships with a fixed unzipper |
+| `html-minifier-terser` ≤8.0.0 ([GHSA-8hjf-fpv2-qp3w](https://github.com/advisories/GHSA-8hjf-fpv2-qp3w), [GHSA-fqqw-8w82-9whr](https://github.com/advisories/GHSA-fqqw-8w82-9whr)) | high | Storybook > `html-webpack-plugin` (developer tool) | Accepted 2026-12-30: no patched version. Removed from the site's own dependencies with an override; in Storybook it only minifies our own template page on a developer's computer. Remove when a fixed version ships |
 | `elliptic` ≤6.6.1 | low | `@storybook/nextjs` → `node-polyfill-webpack-plugin` → `crypto-browserify` (dev only) | **No fixed version exists**; 6.6.1 is the latest release. It only runs inside the local Storybook UI build, never in the app or on Vercel. It disappears only if Storybook is removed |
 
 **Release-age rule:** pnpm holds back packages published less than a day ago. Don't add

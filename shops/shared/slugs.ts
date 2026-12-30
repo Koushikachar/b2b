@@ -5,7 +5,7 @@
 export const SHOPS = {
   "d2h-core": { label: "Core", home: "/core", orderPrefix: "DCORE" },
   "d2h-select": { label: "Select", home: "/select", orderPrefix: "DSELECT" },
-  // Every Select product with Dropship's own margin, paid with credits.
+  // Starts with every Select product; own prices and edits, paid with its own credits.
   dropshopping: { label: "Dropship", home: "/dropship", orderPrefix: "DDROPSHIP" },
   "ecom-package": { label: "Package", home: "/package", orderPrefix: "DPACKAGE" },
 } as const;

@@ -134,7 +134,7 @@ export default async function SupplierProductsPage({
   const { store } = await getDashboardStore();
   // PostgREST filter for this store. Unassigned products (store_id null, e.g.
   // after a store is removed) show under D2H Core so they are never lost.
-  const mirrored = store?.slug === "dropshopping";
+  const dropship = store?.slug === "dropshopping";
   const storeFilter = store
     ? store.slug === "d2h-core"
       ? `store_id.eq.${store.id},store_id.is.null`
@@ -168,7 +168,7 @@ export default async function SupplierProductsPage({
   let dataQuery = supabase
     .from("products")
     .select(
-      "id, title, unit, moq, stock_qty, status, is_hidden, rejection_note, category:category_id(name)",
+      "id, title, unit, moq, stock_qty, status, is_hidden, rejection_note, source_product_id, category:category_id(name)",
     )
     .eq("supplier_id", company.id);
   if (storeFilter) dataQuery = dataQuery.or(storeFilter);
@@ -285,6 +285,7 @@ export default async function SupplierProductsPage({
     status: p.status,
     is_hidden: p.is_hidden ?? false,
     inStock: !outOfStock.has(p.id),
+    fromSelect: p.source_product_id != null,
   }));
 
   const searchActive = Boolean(q) || active !== "all";
@@ -300,8 +301,8 @@ export default async function SupplierProductsPage({
             All products{store ? <span className="text-muted-foreground"> · {store.slug === "ecom-package" ? "Direct2Hub Package" : store.name}</span> : null}
           </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {mirrored
-              ? `Every Select product, with Dropship's ${shopMargin(company, store)}% margin. Add and change products in Select; Dropship follows by itself.`
+            {dropship
+              ? "New Select products come here by themselves. What you change here stays in Dropship; Select is not changed."
               : verified
               ? "Manage listings, track approvals and fix returns."
               : "Product tools unlock once your business is verified."}
@@ -310,14 +311,12 @@ export default async function SupplierProductsPage({
         {verified ? (
           <div className="flex flex-wrap gap-2">
             <AnnounceDialog />
-            {mirrored ? (
-              <Button render={<Link href={`${BASE}/margin`} />} nativeButton={false}>Change margin</Button>
-            ) : (
-            <>
-            <Button variant="outline" render={<Link href={`${BASE}/import`} />} nativeButton={false}>
-              <HugeiconsIcon icon={Upload01Icon} strokeWidth={2} />
-              Import
-            </Button>
+            {dropship ? null : (
+              <Button variant="outline" render={<Link href={`${BASE}/import`} />} nativeButton={false}>
+                <HugeiconsIcon icon={Upload01Icon} strokeWidth={2} />
+                Import
+              </Button>
+            )}
             {store?.slug === "d2h-select" ? (
               <Button variant="outline" render={<Link href={`${BASE}/stock`} />} nativeButton={false}>
                 <HugeiconsIcon icon={Package01Icon} strokeWidth={2} />
@@ -328,8 +327,6 @@ export default async function SupplierProductsPage({
               <HugeiconsIcon icon={Add01Icon} strokeWidth={2} />
               Add new product
             </Button>
-            </>
-            )}
           </div>
         ) : null}
       </div>
@@ -397,7 +394,7 @@ export default async function SupplierProductsPage({
                       ? "Create your first draft to get started."
                       : "Products unlock once your business is verified."}
                   </EmptyDescription>
-                  {verified && !mirrored ? (
+                  {verified ? (
                     <Button
                       render={<Link href={`${BASE}/new`} />}
                       nativeButton={false}
@@ -416,7 +413,7 @@ export default async function SupplierProductsPage({
                 products={rows}
                 baseHref={BASE}
                 verified={verified}
-                mirrored={mirrored}
+                credits={dropship}
               />
               <div className="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm tabular-nums text-muted-foreground">

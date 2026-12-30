@@ -79,7 +79,7 @@ export default async function CustomerDetailPage({
   // company (order_buyer_details only covers this supplier's own orders).
   const latestOrderId = detail?.orders[0]?.id;
   const buyerId = detail?.customer.buyer_id;
-  const [{ data: buyerDetails }, wallet] = await Promise.all([
+  const [{ data: buyerDetails }, wallet, credits] = await Promise.all([
     latestOrderId
       ? supabase
           .from("order_buyer_details")
@@ -88,6 +88,7 @@ export default async function CustomerDetailPage({
           .maybeSingle()
       : { data: null },
     buyerId && canBlockBuyers(ctx) ? getCustomerWallet(supabase, ctx.companyId, buyerId) : null,
+    buyerId && canBlockBuyers(ctx) ? getCustomerWallet(supabase, ctx.companyId, buyerId, "credits") : null,
   ]);
 
   return (
@@ -192,6 +193,9 @@ export default async function CustomerDetailPage({
             }
           />
 
+          {credits && buyerId ? (
+            <CustomerWalletCard buyerId={buyerId} name={customerLabel(detail.customer)} wallet={credits} account="credits" own={buyerId === user.id} />
+          ) : null}
           {wallet && buyerId ? (
             <CustomerWalletCard buyerId={buyerId} name={customerLabel(detail.customer)} wallet={wallet} own={buyerId === user.id} />
           ) : null}

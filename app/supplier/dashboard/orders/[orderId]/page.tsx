@@ -501,6 +501,7 @@ export default async function SupplierOrderDetailPage({
           </div>
           {canEditItems ? (
             <OrderItemsEditor
+              purse={orderRow.store?.slug === "dropshopping" ? "Dropship credits" : "Direct2Hub wallet"}
               orderId={orderRow.id}
               initial={orderItems.map((item) => ({
                 key: `${item.product_id}:${item.variant_id ?? ""}`,

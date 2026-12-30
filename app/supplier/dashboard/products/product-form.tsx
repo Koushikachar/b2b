@@ -110,7 +110,8 @@ export function ProductForm({
   description: string
   storeId?: string
   packageStore?: boolean
-  marginPct: number
+  /** null: the shop has no margin (Dropship), so only the base price shows. */
+  marginPct: number | null
 }) {
   const boundAction =
     mode === "create"

@@ -6,7 +6,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { createGatewayOrder, razorpayKeyId, settleCreditPayment, signatureMatches } from "@/lib/payments/razorpay";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { CREDIT_PACKS } from "@/shops/dropship/packs";
+import { MAX_RECHARGE, MIN_RECHARGE, isRechargeAmount } from "@/shops/dropship/packs";
 import { canSeeShopSlug } from "@/shops/shared/current-shop";
 
 export type StartedPurchase =
@@ -15,9 +15,11 @@ export type StartedPurchase =
 
 const MAX_STARTED_PER_HOUR = 20;
 
-/** Opens one online payment for a credit pack. The price comes from the server's list. */
-export async function startCreditPurchase(pack: number): Promise<StartedPurchase> {
-  if (!CREDIT_PACKS.includes(pack)) return { ok: false, message: "Choose one of the credit packs." };
+/** Opens one online payment to recharge credits. */
+export async function startCreditPurchase(amount: number): Promise<StartedPurchase> {
+  if (!isRechargeAmount(amount)) {
+    return { ok: false, message: `Enter a whole amount from ₹${MIN_RECHARGE} to ₹${MAX_RECHARGE.toLocaleString("en-IN")}.` };
+  }
   const user = await getSessionUser(await createClient());
   if (!user) return { ok: false, message: "Sign in to buy credits." };
   if (!(await canSeeShopSlug("dropshopping"))) return { ok: false, message: "Dropship is not open yet." };
@@ -35,10 +37,10 @@ export async function startCreditPurchase(pack: number): Promise<StartedPurchase
   }
 
   try {
-    const orderId = await createGatewayOrder(pack, `credits-${crypto.randomUUID().slice(0, 30)}`);
-    const { error } = await admin.from("credit_purchases").insert({ user_id: user.id, amount: pack, gateway_order_id: orderId });
+    const orderId = await createGatewayOrder(amount, `credits-${crypto.randomUUID().slice(0, 30)}`);
+    const { error } = await admin.from("credit_purchases").insert({ user_id: user.id, amount, gateway_order_id: orderId });
     if (error) throw new Error(error.code);
-    return { ok: true, key, orderId, amount: pack, name: user.fullName ?? "", email: user.email ?? "", phone: user.phone ?? "" };
+    return { ok: true, key, orderId, amount, name: user.fullName ?? "", email: user.email ?? "", phone: user.phone ?? "" };
   } catch (error) {
     console.error("startCreditPurchase failed:", (error as Error).message);
     return { ok: false, message: "Could not start the payment. Nothing was charged. Try again." };

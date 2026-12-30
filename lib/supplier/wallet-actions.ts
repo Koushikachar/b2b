@@ -16,6 +16,7 @@ const schema = z.object({
   direction: z.enum(["credit", "debit"]),
   amount: z.number().positive().max(WALLET_MAX_CHANGE).multipleOf(0.01),
   reason: z.string().trim().min(3).max(200),
+  account: z.enum(["wallet", "credits"]),
 });
 
 /**
@@ -32,7 +33,7 @@ export async function adjustBuyerWallet(input: z.infer<typeof schema>): Promise<
   const ctx = user ? await getSupplierContext(supabase, user.id) : null;
   if (!ctx) return { ok: false, message: "Sign in again to continue." };
 
-  const { buyerId, requestId, direction, amount, reason } = parsed.data;
+  const { buyerId, requestId, direction, amount, reason, account } = parsed.data;
   const { data, error } = await supabase.rpc("adjust_buyer_wallet", {
     p_company: ctx.companyId,
     p_buyer: buyerId,
@@ -40,10 +41,11 @@ export async function adjustBuyerWallet(input: z.infer<typeof schema>): Promise<
     p_amount: amount,
     p_reason: reason,
     p_request: requestId,
+    p_account: account,
   });
   if (error) {
     if (error.message.includes("wallet_too_low")) {
-      return { ok: false, message: "The wallet has less money than this." };
+      return { ok: false, message: "The balance is less than this." };
     }
     if (error.message.includes("wallet_own")) {
       return { ok: false, message: "You can't change your own wallet." };

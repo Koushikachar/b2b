@@ -38,7 +38,7 @@ export default async function CheckoutPage() {
     getCheckoutPreview(supabase, user.id, shop),
     getBuyerAddresses(supabase, user.id),
     getBuyerProfile(supabase, user.id, user.email),
-    getWallet(supabase, user.id, 0),
+    getWallet(supabase, user.id, 0, shop.slug === "dropshopping" ? "credits" : "wallet"),
   ]);
 
   const cartProductIds = [
