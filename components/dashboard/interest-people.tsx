@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -8,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatDateMed } from "@/lib/format"
+import { customerLabel } from "@/lib/supplier/customers"
 import type { InterestPerson } from "@/lib/supplier/interest-analytics"
 
 const PAGE = 25
@@ -74,11 +76,17 @@ export function InterestPeople({ people, names }: {
             {rows.slice(0, shown).map((p) => (
               <TableRow key={p.key}>
                 <TableCell>
-                  <span className="block font-medium">{p.name ?? "Guest"}</span>
+                  {p.customerId ? (
+                    <Link href={`/supplier/dashboard/audience/${p.customerId}`} className="block font-semibold text-brand-700 hover:underline">
+                      {customerLabel({ name: p.name ?? "", phone: p.phone ?? "" }) || "Open customer"}
+                    </Link>
+                  ) : (
+                    <span className="block font-medium">{p.name ?? "Guest"}</span>
+                  )}
                   {p.city ? <span className="text-xs text-muted-foreground">{p.city}</span> : null}
                 </TableCell>
                 <TableCell className="whitespace-nowrap tabular-nums">
-                  {p.phone ? <a href={`tel:${p.phone}`} className="hover:underline">{p.phone}</a> : <span className="text-muted-foreground">Not signed in</span>}
+                  {p.phone ? <a href={`tel:${p.phone}`} className="hover:underline">{p.phone}</a> : <span className="text-muted-foreground">{p.customerId ? "No number" : "Not signed in"}</span>}
                 </TableCell>
                 <TableCell>
                   <span className="flex max-w-lg flex-wrap gap-1.5 whitespace-normal">

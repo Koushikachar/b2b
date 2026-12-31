@@ -31,6 +31,7 @@ import {
   ProductToolbar,
 } from "@/components/dashboard/product-toolbar";
 import { AnnounceDialog } from "@/components/dashboard/announce-dialog";
+import { ExcelButton } from "@/components/dashboard/excel-button";
 import {
   SORT_COLUMNS,
   SORT_KEYS,
@@ -309,7 +310,8 @@ export default async function SupplierProductsPage({
           </p>
         </div>
         {verified ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <ExcelButton report="products" query={{ tab: active, q }} />
             <AnnounceDialog />
             {dropship ? null : (
               <Button variant="outline" render={<Link href={`${BASE}/import`} />} nativeButton={false}>

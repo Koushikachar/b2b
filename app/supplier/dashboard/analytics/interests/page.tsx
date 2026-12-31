@@ -3,15 +3,17 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
 import { DashboardRangeFilter } from "@/components/dashboard/dashboard-range-filter";
+import { ExcelButton } from "@/components/dashboard/excel-button";
 import { InterestPeople } from "@/components/dashboard/interest-people";
 import { ShareBars } from "@/components/dashboard/share-bars";
 import { getSupplierContext } from "@/lib/auth/guard";
 import { LOGIN_PATH } from "@/lib/auth/paths";
 import { getAuthUser } from "@/lib/auth/session";
+import { BUYER_QUESTIONS } from "@/lib/buyer/questions";
 import { createClient } from "@/lib/supabase/server";
 import { DASHBOARD_RANGE_LABELS, parseDashboardRange, resolveRangeBounds } from "@/lib/supplier/analytics";
 import { getDashboardStore } from "@/lib/supplier/dashboard-store";
-import { getInterestPeople, type InterestPerson } from "@/lib/supplier/interest-analytics";
+import { allCustomers, getInterestPeople, getQuestionPeople, type InterestPerson, type QuestionPerson } from "@/lib/supplier/interest-analytics";
 import { OTHER_INTEREST, getInterestOptions } from "@/shops/shared/interests";
 import { SHOPS, isShopSlug } from "@/shops/shared/slugs";
 
@@ -29,9 +31,14 @@ export default async function InterestAnalyticsPage({ searchParams }: { searchPa
   if (!store || !isShopSlug(store.slug)) redirect("/supplier/dashboard");
 
   let people: InterestPerson[] | null = null;
+  let answered: QuestionPerson[] = [];
   try {
     const { from, to } = resolveRangeBounds(range, new Date());
-    people = await getInterestPeople(supabase, ctx.companyId, store.id, from, to);
+    const customers = allCustomers(supabase, ctx.companyId);
+    [people, answered] = await Promise.all([
+      getInterestPeople(supabase, ctx.companyId, store.id, from, to, customers),
+      getQuestionPeople(supabase, from, to, customers),
+    ]);
   } catch (error) {
     console.error("Interest analytics failed:", (error as Error).message);
   }
@@ -54,7 +61,10 @@ export default async function InterestAnalyticsPage({ searchParams }: { searchPa
             {DASHBOARD_RANGE_LABELS[range]} · {SHOPS[store.slug].label} · answers to “Which products do you sell most?”
           </p>
         </div>
-        <DashboardRangeFilter range={range} base={BASE} />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <DashboardRangeFilter range={range} base={BASE} />
+          <ExcelButton report="what-customers-sell" query={{ range }} />
+        </div>
       </div>
 
       {!people ? (
@@ -82,7 +92,7 @@ export default async function InterestAnalyticsPage({ searchParams }: { searchPa
           <Card>
             <CardHeader>
               <CardTitle>Who chose what</CardTitle>
-              <CardDescription>Newest first. A guest has no name or mobile, because they were not signed in.</CardDescription>
+              <CardDescription>Newest first. Click a name to open the customer in Audience. A guest has no name or mobile, because they were not signed in.</CardDescription>
             </CardHeader>
             <CardContent>
               <InterestPeople people={people} names={ranked.map(([value]) => [value, nameOf(value)])} />
@@ -90,6 +100,42 @@ export default async function InterestAnalyticsPage({ searchParams }: { searchPa
           </Card>
         </>
       )}
+
+      {people ? (
+        <section className="flex flex-col gap-4">
+          <div>
+            <h2 className="text-lg font-bold tracking-tight">Answers to your short questions</h2>
+            <p className="text-sm text-muted-foreground">
+              {answered.length === 0
+                ? "Customers who have said what they sell get one of these a day. Their answers appear here."
+                : `${answered.length} ${answered.length === 1 ? "customer has" : "customers have"} answered so far, from all shops together.`}
+            </p>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {BUYER_QUESTIONS.map((question) => {
+              const given = answered.flatMap((person) => (person.answers[question.key] ? [person.answers[question.key]] : []));
+              const tally = new Map<string, number>();
+              for (const answer of given.flat()) tally.set(answer, (tally.get(answer) ?? 0) + 1);
+              return (
+                <Card key={question.key}>
+                  <CardHeader>
+                    <CardTitle>{question.title}</CardTitle>
+                    <CardDescription>{given.length === 0 ? "No answers yet" : `${given.length} ${given.length === 1 ? "answer" : "answers"}`}</CardDescription>
+                  </CardHeader>
+                  {given.length > 0 ? (
+                    <CardContent>
+                      <ShareBars
+                        items={[...tally].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([label, count]) => ({ label: `${label} (${count})`, sharePct: Math.round((count / given.length) * 100) }))}
+                        of="answers"
+                      />
+                    </CardContent>
+                  ) : null}
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { getAuthUser } from "@/lib/auth/session";
+import { QUESTION_PAUSE_COOKIE, QUESTION_PAUSE_SECONDS } from "@/lib/buyer/questions";
 import { EPHEMERAL_SESSION_PREFIX } from "@/lib/storefront/session-cookie";
 import { getStorefrontSessionId } from "@/lib/storefront/events";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -37,6 +38,9 @@ export async function saveShopInterest(input: z.input<typeof interestSchema>): P
 
   // The cookie personalises the shop even if saving for the dashboard fails.
   (await cookies()).set(interestCookie(shop), choices.join(","), { ...SHOP_COOKIE_OPTIONS, maxAge: 60 * 60 * 24 * 365 });
+
+  // One question a day: the next one (lib/buyer/questions.ts) waits.
+  (await cookies()).set(QUESTION_PAUSE_COOKIE, "1", { path: "/", sameSite: "lax", maxAge: QUESTION_PAUSE_SECONDS });
 
   const visitorId = await getStorefrontSessionId();
   // No visitor cookie means a crawler or a blocked browser: nothing to count.

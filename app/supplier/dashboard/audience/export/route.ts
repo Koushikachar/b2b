@@ -3,8 +3,11 @@ import { createClient } from "@/lib/supabase/server";
 import { getSupplierContext } from "@/lib/auth/guard";
 import { parseDashboardRange, resolveRangeBounds } from "@/lib/supplier/analytics";
 import { BUSINESS_TYPES } from "@/lib/buyer/business-type";
+import { BUYER_QUESTIONS } from "@/lib/buyer/questions";
+import { getQuestionPeople } from "@/lib/supplier/interest-analytics";
+import { canAccess } from "@/lib/supplier/permissions";
+import { xlsxResponse } from "@/lib/xlsx";
 import {
-  csvCell,
   filterAudienceByTab,
   filterAudienceByType,
   parseAudienceType,
@@ -16,7 +19,7 @@ import {
 import { getAudienceCustomers } from "@/lib/supplier/customer-queries";
 
 /**
- * Download customers as CSV, honouring the list page's search, tab, range
+ * Download customers as an Excel file, honouring the list page's search, tab, range
  * and sort — or an explicit `ids` selection from the table. Scoped to the
  * signed-in supplier's own records.
  */
@@ -33,6 +36,7 @@ export async function GET(request: Request) {
   if (!ctx) {
     return new Response("Supplier onboarding required.", { status: 403 });
   }
+  if (!canAccess(ctx.role, "all")) return new Response("You cannot open this report.", { status: 403 });
   const companyId = ctx.companyId;
 
   const params = new URL(request.url).searchParams;
@@ -58,34 +62,22 @@ export async function GET(request: Request) {
     }
     rows = sortAudience(rows, sort, dir);
 
-    const lines = [
-      "Name,Mobile Number,Email,City,Total Orders,Total Sales,Category,Source,Mobile Verified,Marketing Allowed,Business Type,GSTIN,Last Address,Last Order",
-      ...rows.map((row) =>
-        [
-          csvCell(row.name === "Name not added" ? "" : row.name),
-          csvCell(row.phone),
-          csvCell(row.email),
-          csvCell(row.city),
-          csvCell(row.orderCount),
-          csvCell(row.totalSales),
-          csvCell(row.category),
-          csvCell(row.source),
-          row.phoneVerified ? "Yes" : "No",
-          row.marketing == null ? "" : row.marketing ? "Yes" : "No",
-          csvCell(BUSINESS_TYPES.find((type) => type.value === row.businessType)?.label),
-          csvCell(row.gstin),
-          csvCell(row.address),
-          row.lastOrderAt ? istDay(new Date(row.lastOrderAt)) : "",
-        ].join(","),
-      ),
-    ];
-    const stamp = istDay();
-    return new Response(lines.join("\n"), {
-      headers: {
-        "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="customers-${stamp}.csv"`,
-      },
-    });
+    const answered = new Map((await getQuestionPeople(supabase, null, new Date(), Promise.resolve([]))).map((p) => [p.key, p.answers]));
+    return await xlsxResponse(`customers-${istDay()}`, [{
+      name: "Customers",
+      columns: [
+        ["Name", 28], ["Mobile Number", 16], ["Email", 30], ["City", 18], ["Total Orders", 12], ["Total Sales", 12], ["Category", 12], ["Source", 10],
+        ["Mobile Verified", 14], ["Marketing Allowed", 17], ["Business Type", 34], ["GSTIN", 20], ["Last Address", 50], ["Last Order", 12],
+        ...BUYER_QUESTIONS.map((q) => [q.short, q.many ? 40 : 24] as const),
+      ],
+      rows: rows.map((row) => [
+        row.name === "Name not added" ? "" : row.name, row.phone, row.email, row.city, row.orderCount, row.totalSales, row.category, row.source,
+        row.phoneVerified ? "Yes" : "No", row.marketing == null ? "" : row.marketing ? "Yes" : "No",
+        BUSINESS_TYPES.find((type) => type.value === row.businessType)?.label, row.gstin, row.address,
+        row.lastOrderAt ? istDay(new Date(row.lastOrderAt)) : "",
+        ...BUYER_QUESTIONS.map((q) => (row.buyer_id ? answered.get(row.buyer_id)?.[q.key]?.join(", ") : "")),
+      ]),
+    }]);
   } catch (error) {
     console.error("Customer export failed:", error);
     return new Response("Could not export customers.", { status: 500 });

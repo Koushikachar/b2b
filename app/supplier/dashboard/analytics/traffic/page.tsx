@@ -24,6 +24,7 @@ import {
 import { getTrafficAnalytics } from "@/lib/supplier/traffic-analytics";
 import { getDashboardStore } from "@/lib/supplier/dashboard-store";
 import { DashboardRangeFilter } from "@/components/dashboard/dashboard-range-filter";
+import { ExcelButton } from "@/components/dashboard/excel-button";
 import { InfoTip, MetricCard } from "@/components/dashboard/metric-card";
 import { TrafficChart } from "@/components/dashboard/lazy-charts";
 import { ShareBars } from "@/components/dashboard/share-bars";
@@ -68,7 +69,10 @@ export default async function TrafficAnalyticsPage({
             {DASHBOARD_RANGE_LABELS[range]} · customers and guests of this shop; your team is not counted
           </p>
         </div>
-        <DashboardRangeFilter range={range} base={TRAFFIC_BASE} />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <DashboardRangeFilter range={range} base={TRAFFIC_BASE} />
+          <ExcelButton report="traffic" query={{ range }} />
+        </div>
       </div>
 
       {analyticsError || !analytics ? (

@@ -30,6 +30,7 @@ export default function PrivacyPage() {
               <li>Delivery addresses you save, and your orders, quotations, payments and wallet activity.</li>
               <li>Usage information: pages and products viewed, searches and items added to cart.</li>
                 <li>Your answer to &ldquo;Which products do you sell most?&rdquo;, if you choose to give one, for each shop you use.</li>
+                <li>Your answers to our short questions, such as your state and where you sell, if you choose to give them.</li>
                 <li>Logos, designs and box sizes you send us for custom packaging.</li>
               <li>Photos you upload for search-by-image, used only to find similar products.</li>
             </ul>

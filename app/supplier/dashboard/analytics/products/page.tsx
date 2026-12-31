@@ -26,6 +26,7 @@ import {
 import { getProductAnalytics } from "@/lib/supplier/product-analytics";
 import { getDashboardStore } from "@/lib/supplier/dashboard-store";
 import { DashboardRangeFilter } from "@/components/dashboard/dashboard-range-filter";
+import { ExcelButton } from "@/components/dashboard/excel-button";
 import { InfoTip } from "@/components/dashboard/metric-card";
 import { TrafficChart } from "@/components/dashboard/lazy-charts";
 import { SoldProducts } from "@/components/dashboard/sold-products";
@@ -77,7 +78,10 @@ export default async function ProductsAnalyticsPage({
             {DASHBOARD_RANGE_LABELS[range]} · paid orders only · units sold and revenue (without GST)
           </p>
         </div>
-        <DashboardRangeFilter range={range} base={PRODUCTS_BASE} />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <DashboardRangeFilter range={range} base={PRODUCTS_BASE} />
+          <ExcelButton report="sold-products" query={{ range }} />
+        </div>
       </div>
 
       {analyticsError || !analytics ? (

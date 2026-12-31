@@ -22,6 +22,7 @@ import { orderAmount } from "@/lib/orders/quotation"
 import { orderSearchFilter, orderSearchTerm } from "@/lib/orders/search"
 import { parseDashboardRange, resolveRangeBounds } from "@/lib/supplier/analytics"
 import { DashboardRangeFilter } from "@/components/dashboard/dashboard-range-filter"
+import { ExcelButton } from "@/components/dashboard/excel-button"
 import { getDashboardStore } from "@/lib/supplier/dashboard-store"
 import {
   Pagination,
@@ -269,12 +270,18 @@ export default async function SupplierOrdersPage({
         title="Orders"
         description="Manage and fulfil your orders."
         actions={
-          <Link
-            href="/supplier/dashboard"
-            className="text-sm font-medium text-primary hover:underline"
-          >
-            Back to dashboard
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/supplier/dashboard"
+              className="text-sm font-medium text-primary hover:underline"
+            >
+              Back to dashboard
+            </Link>
+            <ExcelButton
+              report="orders"
+              query={{ range, status: requested.join(","), payment: paymentClaimOnly ? "claimed" : "", q: search ?? "" }}
+            />
+          </div>
         }
       />
 

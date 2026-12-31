@@ -20,6 +20,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { BUYER_QUESTIONS } from "@/lib/buyer/questions";
+import { getCachedActiveCategories } from "@/lib/storefront-cache";
+import { getCustomerAnswers } from "@/lib/supplier/interest-analytics";
 import { createClient } from "@/lib/supabase/server";
 import { getAuthUser } from "@/lib/auth/session";
 import { LOGIN_PATH } from "@/lib/auth/paths";
@@ -79,7 +82,7 @@ export default async function CustomerDetailPage({
   // company (order_buyer_details only covers this supplier's own orders).
   const latestOrderId = detail?.orders[0]?.id;
   const buyerId = detail?.customer.buyer_id;
-  const [{ data: buyerDetails }, wallet, credits] = await Promise.all([
+  const [{ data: buyerDetails }, wallet, credits, told, categories] = await Promise.all([
     latestOrderId
       ? supabase
           .from("order_buyer_details")
@@ -89,6 +92,8 @@ export default async function CustomerDetailPage({
       : { data: null },
     buyerId && canBlockBuyers(ctx) ? getCustomerWallet(supabase, ctx.companyId, buyerId) : null,
     buyerId && canBlockBuyers(ctx) ? getCustomerWallet(supabase, ctx.companyId, buyerId, "credits") : null,
+    buyerId ? getCustomerAnswers(supabase, ctx.companyId, buyerId) : null,
+    getCachedActiveCategories(),
   ]);
 
   return (
@@ -192,6 +197,30 @@ export default async function CustomerDetailPage({
                 : ((buyerDetails ?? null) as BuyerDetails | null)
             }
           />
+
+          {told && (told.categories.length > 0 || Object.keys(told.answers).length > 0) ? (
+            <Card size="sm">
+              <CardHeader>
+                <CardTitle>What they told us</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
+                  {told.categories.map(({ shop, choices }) => (
+                    <div key={shop}>
+                      <dt className="text-muted-foreground">Sells most ({shop})</dt>
+                      <dd className="font-medium">{choices.map((choice) => (choice === "other" ? "Something else" : (categories.find((c) => c.slug === choice)?.name ?? choice))).join(", ")}</dd>
+                    </div>
+                  ))}
+                  {BUYER_QUESTIONS.filter((question) => told.answers[question.key]).map((question) => (
+                    <div key={question.key}>
+                      <dt className="text-muted-foreground">{question.short}</dt>
+                      <dd className="font-medium">{told.answers[question.key].join(", ")}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </CardContent>
+            </Card>
+          ) : null}
 
           {credits && buyerId ? (
             <CustomerWalletCard buyerId={buyerId} name={customerLabel(detail.customer)} wallet={credits} account="credits" own={buyerId === user.id} />

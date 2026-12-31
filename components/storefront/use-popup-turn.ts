@@ -2,6 +2,9 @@
 
 import { useEffect, useRef } from "react"
 
+/** Never in the way of signing in, paying or looking up an order. */
+export const QUIET_PAGES = /^\/(auth|cart|checkout|orders|account)(\/|$)/
+
 const RETRY_MS = 3000
 /** Quiet time after one popup before the next: never a queue of them. */
 const GAP_MS = 60_000

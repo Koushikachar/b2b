@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { ProductImage } from "@/components/storefront/product-image"
-import { firstTimeThisSession, usePopupTurn } from "@/components/storefront/use-popup-turn"
+import { QUIET_PAGES, firstTimeThisSession, usePopupTurn } from "@/components/storefront/use-popup-turn"
 import { keepInterest } from "@/components/storefront/save-pending-interest"
 import { LOGIN_PATH } from "@/lib/auth/paths"
 import { saveShopInterest } from "@/lib/buyer/shop-actions"
@@ -17,8 +17,6 @@ import type { ShopSlug } from "@/shops/shared/slugs"
 
 const OTHER = "other"
 const DELAY_MS = 2000
-/** Never in the way of signing in, paying or looking up an order. */
-const QUIET_PAGES = /^\/(auth|cart|checkout|orders|account)(\/|$)/
 
 export type InterestChoice = { value: string; label: string; href: string; image?: string | null }
 
@@ -68,7 +66,7 @@ export function InterestPrompt({ shop, options: offered, signedIn }: { shop: Sho
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className={saved ? "gap-4 sm:max-w-md" : "gap-4 sm:max-w-2xl"}>
+      <DialogContent className={saved ? "gap-4 sm:max-w-md" : "gap-3 sm:max-w-lg"}>
         {saved ? (
           <>
             <div>
@@ -90,40 +88,40 @@ export function InterestPrompt({ shop, options: offered, signedIn }: { shop: Sho
           </>
         ) : (
           <form
-            className="flex max-h-[calc(100dvh-6rem)] flex-col gap-4"
+            className="flex max-h-[calc(100dvh-8rem)] flex-col gap-3"
             onSubmit={(event) => {
               event.preventDefault()
               save()
             }}
           >
-            <div>
-              <DialogTitle className="text-xl font-extrabold tracking-tight">
+            <div className="pr-6">
+              <DialogTitle className="text-lg font-bold tracking-tight">
                 Which products do you sell most?
               </DialogTitle>
-              <DialogDescription className="mt-1">{signedIn ? "Pick one or more and we will recommend products for you." : "Pick one or more, then log in with your mobile number. We will recommend products for you."}</DialogDescription>
+              <DialogDescription className="mt-0.5">{signedIn ? "Pick one or more and we will recommend products for you." : "Pick one or more, then log in with your mobile number. We will recommend products for you."}</DialogDescription>
             </div>
-            <div role="group" aria-label="Your main categories" className="-mx-1 grid min-h-0 flex-1 auto-rows-max grid-cols-2 content-start gap-2.5 overflow-y-auto overscroll-contain p-1 sm:grid-cols-4">
+            <div role="group" aria-label="Your main categories" className="-mx-1 grid min-h-0 flex-1 auto-rows-max grid-cols-3 content-start gap-2 overflow-y-auto overscroll-contain p-1 sm:grid-cols-4">
               {[...options, { value: OTHER, label: "Something else", image: null }].map((option) => (
                 <label
                   key={option.value}
-                  className="press relative flex cursor-pointer flex-col overflow-hidden rounded-lg border border-border bg-card text-sm font-medium has-data-checked:border-primary has-data-checked:bg-brand-50 has-data-checked:ring-1 has-data-checked:ring-primary"
+                  className="press relative flex cursor-pointer flex-col overflow-hidden rounded-lg border border-border bg-card text-xs font-medium has-data-checked:border-primary has-data-checked:bg-brand-50 has-data-checked:ring-1 has-data-checked:ring-primary"
                 >
-                  <span className="relative flex aspect-[4/3] items-center justify-center bg-brand-50 sm:aspect-square">
+                  <span className="relative flex aspect-[4/3] items-center justify-center bg-brand-50">
                     {option.image ? (
-                      <ProductImage fit="cover" src={option.image} alt="" sizes="(min-width: 640px) 140px, 45vw" />
+                      <ProductImage fit="cover" src={option.image} alt="" sizes="(min-width: 640px) 110px, 30vw" />
                     ) : (
                       <span aria-hidden className="text-2xl font-bold text-brand-700">{option.value === OTHER ? "+" : option.label.charAt(0)}</span>
                     )}
                   </span>
                   <Checkbox
-                    className="absolute top-2 left-2 bg-card"
+                    className="absolute top-1.5 left-1.5 bg-card"
                     checked={choices.includes(option.value)}
                     onCheckedChange={(checked) => {
                       setChoices((now) => (checked ? [...now, option.value] : now.filter((value) => value !== option.value)))
                       setError("")
                     }}
                   />
-                  <span className="px-2 py-2 text-center leading-tight">{option.label}</span>
+                  <span className="flex min-h-9 items-center justify-center px-1 py-1 text-center leading-tight">{option.label}</span>
                 </label>
               ))}
             </div>
@@ -142,11 +140,11 @@ export function InterestPrompt({ shop, options: offered, signedIn }: { shop: Sho
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             ) : null}
-            <div className="flex flex-col gap-2">
-              <Button type="submit" size="lg" className="h-11 text-base font-bold" disabled={choices.length === 0 || pending}>
+            <div className="flex flex-col gap-1 sm:flex-row-reverse sm:gap-2">
+              <Button type="submit" size="lg" className="h-11 font-bold sm:flex-1" disabled={choices.length === 0 || pending}>
                 {pending ? "Saving…" : signedIn ? "Show me products" : "Log in and show me products"}
               </Button>
-              <Button type="button" variant="ghost" className="h-11" onClick={() => setOpen(false)}>
+              <Button type="button" variant="ghost" className="h-10 sm:h-11" onClick={() => setOpen(false)}>
                 Maybe later
               </Button>
             </div>

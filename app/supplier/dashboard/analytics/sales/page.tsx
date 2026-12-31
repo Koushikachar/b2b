@@ -23,6 +23,7 @@ import {
 import { getSalesAnalytics } from "@/lib/supplier/sales-analytics"
 import { getDashboardStore } from "@/lib/supplier/dashboard-store"
 import { DashboardRangeFilter } from "@/components/dashboard/dashboard-range-filter"
+import { ExcelButton } from "@/components/dashboard/excel-button"
 import { MetricCard } from "@/components/dashboard/metric-card"
 import { OrdersChart } from "@/components/dashboard/lazy-charts"
 import { SalesChart } from "@/components/dashboard/lazy-charts"
@@ -84,7 +85,10 @@ export default async function SalesAnalyticsPage({
             {DASHBOARD_RANGE_LABELS[range]} · paid orders only, by payment date · compared with the previous period
           </p>
         </div>
-        <DashboardRangeFilter range={range} base={SALES_BASE} />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <DashboardRangeFilter range={range} base={SALES_BASE} />
+          <ExcelButton report="sales" query={{ range }} />
+        </div>
       </div>
 
       {analyticsError || !analytics ? (

@@ -18,6 +18,7 @@ import { MobileSearchBar } from "@/components/layout/mobile-search-bar"
 import { WhatsAppButton } from "@/components/storefront/whatsapp-button"
 import { SavePendingInterest } from "@/components/storefront/save-pending-interest"
 import type { InterestChoice } from "@/components/storefront/interest-prompt"
+import type { BuyerQuestion } from "@/lib/buyer/questions"
 import { StoreTabs } from "@/shops/shared/store-tabs"
 import { StorefrontSession } from "@/components/storefront/storefront-session"
 import type { MegaMenuCategory } from "@/components/storefront/search-mega-menu"
@@ -41,6 +42,12 @@ const InterestPrompt = dynamic(
   { ssr: false },
 )
 
+// Only for customers with a question left to answer.
+const QuestionPrompt = dynamic(
+  () => import("@/components/storefront/question-prompt").then((mod) => mod.QuestionPrompt),
+  { ssr: false },
+)
+
 type User = { id: string; email: string; user_type: string; isStaff?: boolean; businessType?: string | null; phone?: string | null; fullName?: string | null; metaName?: string } | null
 type NavCategory = { slug: string; name: string }
 
@@ -56,6 +63,7 @@ export function StorefrontShell({
   dropshipOpen = false,
   packagePreview = false,
   interestOptions = [],
+  question = null,
   children,
 }: {
   user: User
@@ -73,6 +81,8 @@ export function StorefrontShell({
   packagePreview?: boolean
   /** Answers to offer in the "what do you sell" question; empty once answered. */
   interestOptions?: InterestChoice[]
+  /** One short question for a customer who has said what they sell. */
+  question?: BuyerQuestion | null
   children: ReactNode
 }) {
   // The header (cart count, logo, categories) comes from the shared layout,
@@ -156,6 +166,7 @@ export function StorefrontShell({
       {askInterest || asked === searchShop ? (
         <InterestPrompt key={searchShop} shop={searchShop} options={interestOptions} signedIn={Boolean(user)} />
       ) : null}
+      {question && asking && !askDetails && !askBusinessType ? <QuestionPrompt key={question.key} question={question} /> : null}
       {!hideBottomNav && (
         <StorefrontBottomNav user={user} cartCount={liveCartCount} shopHome={shopHome} />
       )}

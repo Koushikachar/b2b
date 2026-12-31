@@ -152,7 +152,7 @@ export default async function SupplierAudiencePage({
             variant="outline"
           >
             <HugeiconsIcon icon={Download01Icon} strokeWidth={2} data-icon="inline-start" />
-            Export
+            Excel
           </Button>
           <CustomerAddDialog />
         </div>

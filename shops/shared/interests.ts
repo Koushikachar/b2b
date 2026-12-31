@@ -1,6 +1,8 @@
 import "server-only"
 
 import { cookies } from "next/headers"
+import type { SupabaseClient } from "@supabase/supabase-js"
+import { QUESTION_PAUSE_COOKIE, nextQuestion, type BuyerQuestion } from "@/lib/buyer/questions"
 import { OUT_OF_STOCK } from "@/lib/stock"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import { getCachedMegaMenuCategories } from "@/lib/storefront-cache"
@@ -54,6 +56,17 @@ export async function getInterestOptions(shop: ShopSlug): Promise<InterestOption
 /** What this visitor answered in this shop: options and/or "other"; empty when not answered yet. */
 export async function getInterestAnswers(shop: ShopSlug): Promise<string[]> {
   return ((await cookies()).get(interestCookie(shop))?.value ?? "").split(",").filter(Boolean)
+}
+
+/** The short question to ask this customer now; null while one was asked in the last day. */
+export async function getOpenQuestion(supabase: SupabaseClient, buyerId: string): Promise<BuyerQuestion | null> {
+  if ((await cookies()).has(QUESTION_PAUSE_COOKIE)) return null
+  const { data, error } = await supabase.from("buyer_answers").select("question").eq("buyer_id", buyerId)
+  if (error) {
+    console.error("getOpenQuestion failed:", error.code)
+    return null
+  }
+  return nextQuestion(data.map((row) => row.question as string))
 }
 
 /** Answered in this browser, or by this customer on any other phone or computer: not asked again. */
