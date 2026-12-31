@@ -39,8 +39,13 @@ overrides:
   webpack-dev-middleware@<7.4.5: ^7.4.5
   # GHSA-ghv9-86vm-4v8m (critical, 2026-12-01): via shadcn > execa.
   cross-spawn@>=7.0.0 <7.1.0: ^7.1.0
-  # GHSA-37g9-w4hg-h9qr (high, 2026-12-02): via storybook.
-  ws@>=8.0.0 <8.23.0: ^8.23.0
+  # Checked 2026-12-31 (5 high). Developer tools only: storybook > ws, eslint > js-yaml.
+  ws@>=8.0.0 <8.23.4: ^8.23.4
+  js-yaml@>=4.0.0 <4.3.3: ^4.3.3
+  # Source map upload during the build (@sentry/bundler-plugins). Not glob 15: Sentry's
+  # upload filter crashes with it ("isDirectory is not a function", tried 2026-12-31).
+  glob@>=14.0.0 <14.0.9: ^14.0.9
+  "@isaacs/nonrecursive-glob-match@<1.1.11": ^1.1.11
   # Input sourcemap sourcesContent leak (moderate, 2026-12-02): via storybook webpack.
   terser@>=5.0.0 <5.51.3: ^5.51.3
   # elliptic (low, no patched version): removed. Only Storybook's browser crypto
@@ -52,7 +57,7 @@ overrides:
   # @typescript-eslint/typescript-estree call minimatch(...) by name (kept in
   # minimatch 11). Covered by tests/product-import-xlsx.test.ts and `pnpm lint`.
   uuid@<11.1.1: ^11.1.1
-  minimatch@>=10.0.0 <11.0.10: ^11.0.10
+  minimatch@>=10.0.0 <11.0.25: ^11.0.25
   # Checked 2026-12-26 (5 high, 10 moderate, 3 low). In the site itself:
   # recharts > es-toolkit, sanitize-html > htmlparser2 > domutils, sharp > semver.
   es-toolkit@<1.53.1: ^1.53.1
