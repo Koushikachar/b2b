@@ -412,6 +412,7 @@ export async function getDashboardMetrics(
         .eq("supplier_id", supplierId)
         .match(inStore)
         .not("session_id", "like", EPHEMERAL_SESSION_LIKE)
+        .is("excluded_as", null)
         .lt("created_at", toISO)
         .order("created_at", { ascending: true })
         .order("id", { ascending: true })

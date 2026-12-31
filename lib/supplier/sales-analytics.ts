@@ -144,7 +144,7 @@ function windowedQuery<T>(
     }
     if (storeId) query = query.eq("store_id", storeId);
     if (table === "storefront_events") {
-      query = query.not("session_id", "like", EPHEMERAL_SESSION_LIKE);
+      query = query.not("session_id", "like", EPHEMERAL_SESSION_LIKE).is("excluded_as", null);
     }
     return query as unknown as PromiseLike<{
       data: T[] | null;

@@ -65,7 +65,7 @@ export default async function TrafficAnalyticsPage({
         <div>
           <h1 className="text-xl font-bold tracking-tight">Traffic analytics</h1>
           <p className="text-sm text-muted-foreground">
-            {DASHBOARD_RANGE_LABELS[range]} · storefront visits only, never order counts
+            {DASHBOARD_RANGE_LABELS[range]} · customers and guests of this shop; your team is not counted
           </p>
         </div>
         <DashboardRangeFilter range={range} base={TRAFFIC_BASE} />

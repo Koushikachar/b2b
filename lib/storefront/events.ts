@@ -63,6 +63,8 @@ export async function logStorefrontEvent(input: {
   /** The shop, for events without a product (orders). */
   storeId?: string | null;
 }): Promise<void> {
+  // A local copy of the site uses the live database: its visits are ours, not customers'.
+  if (process.env.NODE_ENV === "development") return;
   try {
     // Server actions are the only writers. The service-role client keeps the
     // event log append-only from the browser's perspective while preserving
