@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { getAuthUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 export type AccountStore = {
@@ -12,30 +14,20 @@ export type AccountStore = {
  * account_stores membership table (one account → many stores). Returns an
  * empty array when the account has no linked stores.
  */
-export async function getAccountStores(): Promise<AccountStore[]> {
+export const getAccountStores = cache(async (): Promise<AccountStore[]> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) return [];
-
-  const { data } = await supabase
-    .from("account_stores")
-    .select("store_id")
-    .eq("profile_id", user.id);
-
-  const storeIds = (data ?? []).map((row) => row.store_id);
-  if (storeIds.length === 0) return [];
 
   const { data: stores } = await supabase
     .from("stores")
-    .select("id, name, slug, status")
-    .in("id", storeIds)
+    .select("id, name, slug, status, account_stores!inner()")
+    .eq("account_stores.profile_id", user.id)
     .eq("status", "active")
     .order("name");
 
   return (stores ?? []) as AccountStore[];
-}
+});
 
 /** Returns the ids of the stores the current account may access. */
 export async function getAccountStoreIds(): Promise<string[]> {

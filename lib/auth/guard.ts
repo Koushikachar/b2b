@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { LOGIN_PATH } from "@/lib/auth/paths";
+import { getAuthUser } from "@/lib/auth/session";
 import { requireAdminMfa } from "@/lib/auth/admin-mfa";
 import { getDashboardStore } from "@/lib/supplier/dashboard-store";
 import { hasFullDashboard } from "@/lib/store-context-types";
@@ -14,9 +15,7 @@ export type AuthContext = {
 
 export async function requireUser(): Promise<AuthContext> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
 
   if (!user) {
     redirect(LOGIN_PATH);
@@ -65,11 +64,14 @@ export const getSupplierContext = cache(async (
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string,
 ): Promise<SupplierContext | null> => {
-  const { data: owned } = await supabase
-    .from("companies")
-    .select("id, kyb_status")
-    .eq("owner_id", userId)
-    .maybeSingle();
+  const [{ data: owned }, { data: membership }] = await Promise.all([
+    supabase.from("companies").select("id, kyb_status").eq("owner_id", userId).maybeSingle(),
+    supabase
+      .from("company_members")
+      .select("role, company:company_id(id, kyb_status)")
+      .eq("user_id", userId)
+      .maybeSingle(),
+  ]);
   if (owned) {
     return {
       companyId: owned.id as string,
@@ -77,20 +79,10 @@ export const getSupplierContext = cache(async (
       verified: owned.kyb_status === "verified",
     };
   }
-  const { data: membership } = await supabase
-    .from("company_members")
-    .select("company_id, role")
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (!membership) return null;
-  const { data: company } = await supabase
-    .from("companies")
-    .select("id, kyb_status")
-    .eq("id", membership.company_id as string)
-    .maybeSingle();
-  if (!company) return null;
+  const company = (membership?.company ?? null) as unknown as { id: string; kyb_status: string } | null;
+  if (!membership || !company) return null;
   return {
-    companyId: company.id as string,
+    companyId: company.id,
     role: isMemberRole(membership.role) ? membership.role : "staff",
     verified: company.kyb_status === "verified",
   };

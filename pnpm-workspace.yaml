@@ -42,9 +42,10 @@ overrides:
   # Checked 2026-12-31 (5 high). Developer tools only: storybook > ws, eslint > js-yaml.
   ws@>=8.0.0 <8.23.4: ^8.23.4
   js-yaml@>=4.0.0 <4.3.3: ^4.3.3
-  # Source map upload during the build (@sentry/bundler-plugins). Not glob 15: Sentry's
-  # upload filter crashes with it ("isDirectory is not a function", tried 2026-12-31).
-  glob@>=14.0.0 <14.0.9: ^14.0.9
+  # @sentry/bundler-plugins. Its source map upload crashes with glob 15 ("isDirectory is not
+  # a function"), but this site never turns that on (no withSentryConfig in next.config.ts).
+  # Turning it on: first check that Sentry supports glob 15.
+  glob@>=14.0.0 <15.0.14: ^15.0.14
   "@isaacs/nonrecursive-glob-match@<1.1.11": ^1.1.11
   # Input sourcemap sourcesContent leak (moderate, 2026-12-02): via storybook webpack.
   terser@>=5.0.0 <5.51.3: ^5.51.3
@@ -73,10 +74,11 @@ overrides:
   # html-minifier-terser (2 high, 1 moderate, no patched version): removed 2026-12-30. webpack's
   # minimizer loads it only to minify HTML files, which nothing here asks for (via @sentry/nextjs).
   minimizer-webpack-plugin>html-minifier-terser: "-"
+  # Storybook's page: .storybook/main.ts turns that minifying off.
+  html-webpack-plugin>html-minifier-terser: "-"
+  terser-webpack-plugin>html-minifier-terser: "-"
 
 # Accepted advisories, each explained in SECURITY.md ("Accepted dependency advisories").
 auditConfig:
   ignoreGhsas:
     - GHSA-2756-j7rr-9464
-    - GHSA-8hjf-fpv2-qp3w
-    - GHSA-fqqw-8w82-9whr
