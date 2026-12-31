@@ -5,13 +5,17 @@ import { ProductCard, type ProductCardData } from "@/components/storefront/produ
 import { ProductImage } from "@/components/storefront/product-image"
 import { publicImageUrl } from "@/lib/storage"
 import { OUT_OF_STOCK } from "@/lib/stock"
+import { SHOPS } from "@/shops/shared/slugs"
 import { getCachedHomeBanners, getCachedMegaMenuCategories } from "@/lib/storefront-cache"
 
 type Tile = { id: string; slot: string; title: string | null; link_url: string | null; image_path: string }
 
 /** Category and industry tiles from Dashboard → Banners. */
 export async function getPackageTiles() {
-  const rows = ((await getCachedHomeBanners()) as Tile[]).filter((row) => row.image_path !== "pending")
+  const rows = ((await getCachedHomeBanners()) as Tile[])
+    .filter((row) => row.image_path !== "pending")
+    // Tiles saved with a product's old address open it without a redirect.
+    .map((row) => (row.link_url?.startsWith("/products/") ? { ...row, link_url: SHOPS["ecom-package"].home + row.link_url } : row))
   return {
     categories: rows.filter((row) => row.slot === "package_category"),
     industries: rows.filter((row) => row.slot === "package_industry"),
