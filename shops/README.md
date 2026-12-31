@@ -38,8 +38,8 @@ checkout both read it.
 
 **`select/`**: price shortcuts, Winning and Hot Selling cards, slider.
 
-**`dropship/`**: the home (`home.tsx`), the seller's credits and orders (`seller-panel.tsx`)
-and the recharge form.
+**`dropship/`**: the home (`home.tsx`), its opening with the seller's credits and parcels
+(`seller-panel.tsx`), the newest products with text to copy (`new-to-list.tsx`) and the recharge form.
 
 Dropship is a shop of its own that starts with every Select product. The database keeps a copy of
 each one (`products.source_product_id`). A copy can be edited in Dropship; that never changes Select.

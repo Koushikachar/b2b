@@ -226,6 +226,22 @@ out from the options (`shops/package/specs-and-questions.ts`). Photos are finish
 Photos carry no logo stamp; one whose description ends in "- <option>" shows when that
 option is chosen.
 
+### Dropship home (`shops/dropship/home.tsx`)
+
+Built around one idea: *your customer's parcel*. It must not look like Select's home, whose
+buyers stock up; a dropship seller sells first and orders one piece.
+- **Band** (`seller-panel.tsx`): edge-to-edge `brand-navy`, the only shop that opens on it.
+  Left: what Dropship is and the seller's credits. Right: a product photo with a delivery
+  label addressed to "Your customer"; once the seller has orders, their last three parcels
+  with a Packing / Shipped / Delivered bar. The three steps hang on one line (a real order of
+  events) and go away with the first order.
+- **New to list** (`new-to-list.tsx`): the newest product as a full sheet with five photos,
+  its text and "Copy title and description", then the next four as rows. No product rail.
+- **Categories** as an index with live product counts, not photo tiles.
+- **Your money, plainly**: only facts that the order and credits code keep.
+- Not here: Under ₹ prices, Winning, Hot Selling, delivery videos, category popup, margin or
+  profit figures (owner's decision).
+
 ### Home banner + quick actions (`shops/core/banner-actions.tsx`)
 
 Banner is a deliberate placeholder (artwork pending) using `brand-50`/`brand-100`
