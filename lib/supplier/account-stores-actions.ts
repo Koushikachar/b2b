@@ -1,5 +1,6 @@
 "use server";
 
+import { getSupplierContext } from "@/lib/auth/guard";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -17,6 +18,11 @@ export async function linkAccountToAllStores(): Promise<{
   } = await supabase.auth.getUser();
   if (!user) {
     return { ok: false, message: "Not signed in." };
+  }
+
+  // The team only; the database refuses everyone else too.
+  if (!(await getSupplierContext(supabase, user.id))) {
+    return { ok: false, message: "Only the Direct2Hub team can open the dashboard. Ask the owner to add you to the team." };
   }
 
   // Linking stores makes this account a supplier.

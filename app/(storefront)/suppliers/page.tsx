@@ -199,10 +199,10 @@ export default async function SuppliersPage({
         <section className="mt-5 flex flex-col items-start gap-3 rounded-xl border border-brand-100 bg-brand-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div>
             <h2 className="font-bold tracking-tight">Are you a manufacturer or supplier?</h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">List your products and reach buyers across India.</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">Contact us to supply Direct2Hub and reach buyers across India.</p>
           </div>
-          <Button nativeButton={false} render={<Link href="/supplier/onboarding" />}>
-            Become a supplier
+          <Button nativeButton={false} render={<Link href="/contact" />}>
+            Contact us
           </Button>
         </section>
       </div>
