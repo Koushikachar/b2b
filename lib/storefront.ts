@@ -1,4 +1,5 @@
 import { OUT_OF_STOCK } from "@/lib/stock";
+import { SUPABASE_PAGE_SIZE } from "@/lib/supabase/fetch-all";
 import { categoryRankColumn } from "@/lib/category-order";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CustomerPrices } from "@/lib/pricing";
@@ -561,6 +562,32 @@ export async function getProducts(supabase: SupabaseClient, params: ProductListP
   }
 }
 
+/**
+ * Every customer price within a range; the caller keeps its own products. Naming 1,000 products
+ * in the address filled half of Supabase's request log.
+ */
+async function fetchPricesInRange(
+  supabase: SupabaseClient,
+  minPrice?: number | null,
+  maxPrice?: number | null,
+): Promise<Map<string, number>> {
+  const read = (from: number) => {
+    let qb = supabase.from("storefront_prices").select("product_id, customer_price", { count: "exact" });
+    if (minPrice != null) qb = qb.gte("customer_price", minPrice);
+    if (maxPrice != null) qb = qb.lte("customer_price", maxPrice);
+    return qb.order("product_id").range(from, from + SUPABASE_PAGE_SIZE - 1);
+  };
+  const first = await read(0);
+  const later: number[] = [];
+  for (let from = SUPABASE_PAGE_SIZE; from < (first.count ?? 0); from += SUPABASE_PAGE_SIZE) later.push(from);
+  const prices = new Map<string, number>();
+  for (const { data, error } of [first, ...(await Promise.all(later.map(read)))]) {
+    if (error) throw error;
+    for (const r of data ?? []) prices.set(r.product_id as string, Number(r.customer_price));
+  }
+  return prices;
+}
+
 async function queryProducts(supabase: SupabaseClient, params: ProductListParams, useRanks: boolean) {
   const {
     query,
@@ -653,46 +680,29 @@ async function queryProducts(supabase: SupabaseClient, params: ProductListParams
   const needsPriceFilter = minPrice != null || maxPrice != null;
 
   if (needsPriceSort || needsPriceFilter) {
-    // Step 1: Get matching product IDs (no pagination yet, bounded so a
-    // broad filter cannot pull the whole table into memory / URL).
-    const { data: idRows } = await qb.order("id").limit(1000);
-
-    const allIds = (idRows ?? []).map((r) => r.id as string);
+    // Steps 1 and 2 together: every matching product ID, and the prices in the range. One answer
+    // holds 1,000 rows at most, so a larger shop's IDs are read in turns (one builder: each turn
+    // only moves its range).
+    const idQuery = qb.order("id");
+    const readIds = async () => {
+      const ids: string[] = [];
+      for (let total = 1; ids.length < total; ) {
+        const { data, count, error } = await idQuery.range(ids.length, ids.length + SUPABASE_PAGE_SIZE - 1);
+        if (error) throw error;
+        if (!data?.length) break;
+        ids.push(...data.map((r) => r.id as string));
+        total = count ?? 0;
+      }
+      return ids;
+    };
+    const [allIds, priceMap] = await Promise.all([
+      readIds(),
+      fetchPricesInRange(supabase, minPrice, maxPrice),
+    ]);
 
     if (allIds.length === 0) {
       return { products: [], total: 0, page, perPage, totalPages: 0 };
     }
-
-    // Step 2: Get prices for those IDs in bounded chunks — a single
-    // `.in()` with 1k+ IDs risks URL length / 414 and slow plans.
-    // Chunks are independent reads, so they run concurrently.
-    const priceById = new Map<string, number>();
-    const chunks: string[][] = [];
-    for (let i = 0; i < allIds.length; i += 200) {
-      chunks.push(allIds.slice(i, i + 200));
-    }
-    const chunkResults = await Promise.all(
-      chunks.map((chunk) => {
-        let priceQb = supabase
-          .from("storefront_prices")
-          .select("product_id, customer_price")
-          .in("product_id", chunk);
-
-        if (minPrice != null) {
-          priceQb = priceQb.gte("customer_price", minPrice);
-        }
-        if (maxPrice != null) {
-          priceQb = priceQb.lte("customer_price", maxPrice);
-        }
-        return priceQb;
-      }),
-    );
-    for (const { data: priceRows } of chunkResults) {
-      for (const r of (priceRows ?? []) as { product_id: string; customer_price: number }[]) {
-        priceById.set(r.product_id as string, Number(r.customer_price));
-      }
-    }
-    const priceMap = priceById;
 
     // Filter IDs by price range.
     const filteredIds = allIds.filter((id) => {
@@ -859,6 +869,7 @@ export const PRODUCT_DETAIL_COLUMNS = `
         carton_units, carton_dimensions, carton_weight_kg,
         youtube_url, youtube_id, created_at, supplier_id, store_id, source_product_id,
         mrp, is_out_of_stock, store:store_id(slug),
+        supplier:storefront_suppliers!supplier_id(id, business_name, city, state, logo_path),
         seo_title, seo_description, seo_image_path,
         category:category_id(id, name, slug),
         images:product_images(id, path, sort, alt),
@@ -876,15 +887,13 @@ export async function getProduct(supabase: SupabaseClient, productId: string) {
 
   if (!data) return null;
 
-  const [supplierMap, priceMap] = await Promise.all([
-    fetchSupplierMap(supabase, [data.supplier_id as string]),
-    fetchCustomerPriceMap(supabase, [data.id as string]),
-  ]);
+  const priceMap = await fetchCustomerPriceMap(supabase, [data.id as string]);
 
   return {
     ...data,
     store_slug: shopOf(data)?.slug ?? null,
-    supplier: supplierMap.get(data.supplier_id as string) ?? null,
+    // The API returns the one linked supplier as an object; its types say a list.
+    supplier: (data.supplier ?? null) as unknown as StorefrontSupplier | null,
     pricing: priceMap.get(data.id as string) ?? null,
   };
 }

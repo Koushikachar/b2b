@@ -43,8 +43,10 @@ export async function productMetadata({ params }: { params: Promise<{ id: string
     (product.seo_image_path as string | null) ??
     (product.images as { path: string }[] | null)?.[0]?.path ??
     null
+  // The site's own resized copy: Facebook fetches an advertised product's picture over a
+  // thousand times a day, and each one was the full-size file from Supabase.
   const image = seoImagePath
-    ? publicImageUrl("product_images", seoImagePath)
+    ? `${SITE_URL}/_next/image?url=${encodeURIComponent(publicImageUrl("product_images", seoImagePath))}&w=1080&q=75`
     : undefined
 
   return {
