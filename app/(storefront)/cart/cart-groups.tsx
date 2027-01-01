@@ -18,6 +18,7 @@ import {
   CartCouponBox,
   type AppliedCoupon,
 } from "@/components/storefront/cart-coupon-box"
+import { GUEST_CART_LOGIN } from "@/lib/guest-cart"
 import { CartLineControls } from "./cart-line-controls"
 
 /**
@@ -34,6 +35,7 @@ export function CartGroups({
   unavailableCount,
   minOrderValue,
   packs = false,
+  guest = false,
 }: {
   groups: CartSupplierGroup[]
   /** Persisted coupon codes by supplier, hydrated into each box on load. */
@@ -46,6 +48,8 @@ export function CartGroups({
   minOrderValue: number
   /** Package: every line is a pack, with no minimum quantity. */
   packs?: boolean
+  /** Not logged in: no coupons, and logging in comes before the checkout. */
+  guest?: boolean
 }) {
   const credits = useCredits()
   const money = (value: number) => formatMoney(value, credits)
@@ -159,6 +163,7 @@ export function CartGroups({
                 </Card>
               ))}
             </div>
+            {guest ? null : (
             <div className="mt-2">
               <CartCouponBox
                 supplierId={group.supplierId}
@@ -173,6 +178,7 @@ export function CartGroups({
                 onDiscountChange={onDiscountChange}
               />
             </div>
+            )}
           </section>
         ))}
       </div>
@@ -233,7 +239,11 @@ export function CartGroups({
             )}
           </div>
           ) : null}
-          {meetsMinimum ? (
+          {guest ? (
+            <Button size="lg" nativeButton={false} className="mt-4 w-full" render={<Link href={GUEST_CART_LOGIN} />}>
+              Log in to order
+            </Button>
+          ) : meetsMinimum ? (
             <Link href="/checkout" className="mt-4 block">
               <Button size="lg" className="w-full">
                 Proceed to Checkout

@@ -13,6 +13,18 @@ export function announceCartCount(count: number | undefined) {
   window.dispatchEvent(new CustomEvent<number>(EVENT, { detail: count }))
 }
 
+const GUEST_EVENT = "d2h:guest-add"
+
+/** Someone who is not logged in added a product (components/storefront/guest-cart.tsx answers). */
+export function announceGuestAdd() {
+  window.dispatchEvent(new Event(GUEST_EVENT))
+}
+
+export function onGuestAdd(listener: () => void): () => void {
+  window.addEventListener(GUEST_EVENT, listener)
+  return () => window.removeEventListener(GUEST_EVENT, listener)
+}
+
 /** The server's count, kept current by announcements between page loads. */
 export function useLiveCartCount(serverCount: number): number {
   const [count, setCount] = useState(serverCount)

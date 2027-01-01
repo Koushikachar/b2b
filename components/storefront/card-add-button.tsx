@@ -18,7 +18,7 @@ import {
   updateCartQty,
   type BuyerActionState,
 } from "@/lib/buyer/cart-actions";
-import { announceCartCount } from "@/lib/cart-count-event";
+import { announceCartCount, announceGuestAdd } from "@/lib/cart-count-event";
 import { setCartLine, useCartLine, type CartLine } from "@/lib/cart-lines-store";
 import { cn } from "@/lib/utils";
 
@@ -55,7 +55,8 @@ export function CardAddButton({
 
   useEffect(() => {
     if (state.ok) {
-      toast.add({ type: "success", title: "Added to cart" });
+      if (state.guest) announceGuestAdd();
+      else toast.add({ type: "success", title: "Added to cart" });
       // Only the cart badge changes: no page refresh, so nothing reloads or jumps.
       announceCartCount(state.cartCount);
       if (state.line?.id) setCartLine(productId, state.line);

@@ -2,6 +2,7 @@ import { localPackagePreview } from "@/shops/package/local-preview"
 import { createClient } from "@/lib/supabase/server"
 import { getAuthUser, getSessionUser } from "@/lib/auth/session"
 import { getCartCount } from "@/lib/buyer/cart-actions"
+import { readGuestCart } from "@/lib/buyer/guest-cart"
 import { canSeeShopSlug, getShopStore } from "@/shops/shared/current-shop"
 import {
   getCachedMegaMenuCategories,
@@ -17,13 +18,14 @@ export default async function StorefrontLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const supabase = await createClient()
-  const [authUser, shop, selectOpen, packageOpen, dropshipOpen, localPreview] = await Promise.all([
+  const [authUser, shop, selectOpen, packageOpen, dropshipOpen, localPreview, guestCart] = await Promise.all([
     getAuthUser(supabase),
     getShopStore(),
     canSeeShopSlug("d2h-select"),
     canSeeShopSlug("ecom-package"),
     canSeeShopSlug("dropshopping"),
     localPackagePreview(),
+    readGuestCart(),
   ])
   const [
     sessionUser,
@@ -36,7 +38,7 @@ export default async function StorefrontLayout({
     getCachedNavigationCategories(),
     // Package has no site categories of its own to list in the search panel.
     shop.slug === "ecom-package" ? [] : getCachedMegaMenuCategories(shop.id),
-    authUser ? getCartCount(supabase, authUser.id, shop.id) : Promise.resolve(0),
+    authUser ? getCartCount(supabase, authUser.id, shop.id) : guestCart.filter((line) => line.shop === shop.slug).length,
     // "Which products do you sell most?": Core and Select, until this visitor (or customer, on any device) has answered in this shop.
     // After that: one short question at a time for signed-in customers.
     shop.slug === "ecom-package" || shop.slug === "dropshopping"
@@ -56,6 +58,7 @@ export default async function StorefrontLayout({
         categories={navCategories}
         megaCategories={megaCategories}
         cartCount={cartCount}
+        hasGuestCart={guestCart.length > 0}
         shopHome={shop.homeHref}
         interestOptions={interestOptions}
         question={question}

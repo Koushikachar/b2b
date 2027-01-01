@@ -42,6 +42,18 @@ const InterestPrompt = dynamic(
   { ssr: false },
 )
 
+// Signed-out visitors: what happens to the cart they fill.
+const GuestCartPrompt = dynamic(
+  () => import("@/components/storefront/guest-cart").then((mod) => mod.GuestCartPrompt),
+  { ssr: false },
+)
+
+// Just logged in with a cart filled before.
+const SaveGuestCart = dynamic(
+  () => import("@/components/storefront/guest-cart").then((mod) => mod.SaveGuestCart),
+  { ssr: false },
+)
+
 // Only for customers with a question left to answer.
 const QuestionPrompt = dynamic(
   () => import("@/components/storefront/question-prompt").then((mod) => mod.QuestionPrompt),
@@ -57,6 +69,7 @@ export function StorefrontShell({
   categories,
   megaCategories,
   cartCount = 0,
+  hasGuestCart = false,
   shopHome = "/core",
   selectOpen = true,
   packageOpen = false,
@@ -72,6 +85,8 @@ export function StorefrontShell({
   categories?: NavCategory[]
   megaCategories?: MegaMenuCategory[]
   cartCount?: number
+  /** This browser holds products added before logging in. */
+  hasGuestCart?: boolean
   /** Home of the shop being browsed (Core "/" or Select "/select"). */
   shopHome?: string
   /** Select is open to this person (everyone, or its preview accounts while in testing). */
@@ -134,6 +149,7 @@ export function StorefrontShell({
     >
       <StorefrontSession />
       {user ? <SavePendingInterest /> : null}
+      {user ? (hasGuestCart ? <SaveGuestCart /> : null) : <GuestCartPrompt />}
       <ScrollAnchorRestore />
       {user ? <SignupBonus accountKey={user.id} onSettled={onBonusSettled} /> : <GuestSignupPrompt />}
       {askPhone && bonusSettled ? <PhoneRequiredPrompt phone={user?.phone ?? null} /> : null}

@@ -23,6 +23,11 @@ export function SignedOutRedirect() {
       const { createClient } = await import("@/lib/supabase/client")
       const { data } = await createClient().auth.getSession()
       if (cancelled || data.session) return
+      // Guests have a cart of their own: only an old copy of someone's account cart is replaced.
+      if (pathname === "/cart") {
+        if (document.querySelector("[data-account-cart]")) window.location.reload()
+        return
+      }
       const next = `${window.location.pathname}${window.location.search}`
       window.location.replace(`${LOGIN_PATH}?next=${encodeURIComponent(next)}`)
     }

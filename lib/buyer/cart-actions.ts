@@ -10,6 +10,8 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth/session";
+import { readGuestCart, writeGuestCart } from "@/lib/buyer/guest-cart";
+import { GUEST_CART_MAX_LINES, guestLineId, withGuestLine } from "@/lib/guest-cart";
 import { fetchCustomerPriceMap } from "@/lib/storefront";
 import { logStorefrontEvent } from "@/lib/storefront/events";
 import {
@@ -36,6 +38,8 @@ export type BuyerActionState = {
   cartCount?: number;
   /** After add: the base-product cart line, so a card can switch to its − qty + stepper. */
   line?: { id: string; quantity: number };
+  /** Added by someone who is not logged in: kept in their browser for a day. */
+  guest?: boolean;
 };
 
 const okState: BuyerActionState = { ok: true, message: "" };
@@ -73,6 +77,15 @@ async function variantRow(
   return { moq: (data.moq as number | null) ?? null, stock_qty: Number(data.stock_qty ?? 0) };
 }
 
+/**
+ * The cart page shows one shop's cart. Someone who opened a product from a
+ * search or a link may still be in another shop: follow the product's shop.
+ */
+async function followShop(slug: string) {
+  const jar = await cookies();
+  if (jar.get(STORE_COOKIE_NAME)?.value !== slug) jar.set(STORE_COOKIE_NAME, slug, SHOP_COOKIE_OPTIONS);
+}
+
 export async function addToCart(
   _prev: BuyerActionState,
   formData: FormData,
@@ -88,9 +101,6 @@ export async function addToCart(
 
   const supabase = await createClient();
   const user = await getSessionUser(supabase);
-  if (!user) {
-    return errState("You must be signed in to add items to your cart.");
-  }
 
   const { productId, variantId, quantity } = parsed.data;
 
@@ -139,6 +149,19 @@ export async function addToCart(
     return errState(violation);
   }
 
+  if (!user) {
+    const cart = await readGuestCart();
+    const id = variantId ?? productId;
+    const next = { productId, variantId: variantId ?? null, quantity: (cart.find((l) => guestLineId(l) === id)?.quantity ?? 0) + quantity, shop: shop.slug };
+    const lines = withGuestLine(cart, next);
+    if (lines.length > GUEST_CART_MAX_LINES) return errState("Your cart is full. Log in to add more products.");
+    await writeGuestCart(lines);
+    await followShop(shop.slug);
+    revalidatePath("/cart");
+    after(() => logStorefrontEvent({ supplierId: product.supplier_id, productId, event: "cart", buyerId: null }));
+    return { ...okState, guest: true, cartCount: lines.filter((l) => l.shop === shop.slug).length, line: variantId ? undefined : { id, quantity: next.quantity } };
+  }
+
   // Read-then-write instead of upsert: the unique constraint is NULLS NOT
   // DISTINCT, which PostgREST onConflict cannot reliably target for
   // base-product lines (variant_id null).
@@ -184,12 +207,7 @@ export async function addToCart(
     }
   }
 
-  // The cart page shows one shop's cart. Someone who opened this product from a
-  // search or a link may still be in another shop: follow the product's shop.
-  const jar = await cookies();
-  if (jar.get(STORE_COOKIE_NAME)?.value !== shop.slug) {
-    jar.set(STORE_COOKIE_NAME, shop.slug, SHOP_COOKIE_OPTIONS);
-  }
+  await followShop(shop.slug);
   revalidatePath("/cart");
   // Analytics must never delay the purchase response; it runs after the
   // response is sent and never throws (best-effort inside).
@@ -215,7 +233,9 @@ export async function addToCart(
 export async function getMyCartLines(): Promise<Record<string, { id: string; quantity: number }>> {
   const supabase = await createClient();
   const user = await getSessionUser(supabase);
-  if (!user) return {};
+  if (!user) {
+    return Object.fromEntries((await readGuestCart()).filter((l) => !l.variantId).map((l) => [l.productId, { id: guestLineId(l), quantity: l.quantity }]));
+  }
   const { data } = await supabase
     .from("cart_items")
     .select("id, product_id, quantity")
@@ -251,9 +271,6 @@ export async function updateCartQty(
 
   const supabase = await createClient();
   const user = await getSessionUser(supabase);
-  if (!user) {
-    return errState("You must be signed in.");
-  }
 
   const { cartItemId, quantity } = parsed.data;
 
@@ -262,12 +279,16 @@ export async function updateCartQty(
     return removeFromCart(_prev, formData);
   }
 
-  const { data: line } = await supabase
-    .from("cart_items")
-    .select("id, product_id, variant_id")
-    .eq("id", cartItemId)
-    .eq("buyer_id", user.id)
-    .maybeSingle();
+  const guestCart = user ? [] : await readGuestCart();
+  const guestLine = guestCart.find((l) => guestLineId(l) === cartItemId);
+  const { data: line } = user
+    ? await supabase
+        .from("cart_items")
+        .select("id, product_id, variant_id")
+        .eq("id", cartItemId)
+        .eq("buyer_id", user.id)
+        .maybeSingle()
+    : { data: guestLine ? { product_id: guestLine.productId, variant_id: guestLine.variantId } : null };
 
   if (!line) {
     return errState("This item is no longer in your cart.");
@@ -290,6 +311,12 @@ export async function updateCartQty(
   const violation = moqViolation(quantity, effectiveMoq, product.unit);
   if (violation) {
     return errState(violation);
+  }
+
+  if (!user) {
+    if (guestLine) await writeGuestCart(withGuestLine(guestCart, { ...guestLine, quantity }));
+    revalidatePath("/cart");
+    return okState;
   }
 
   const { error } = await supabase
@@ -321,7 +348,11 @@ export async function removeFromCart(
   const supabase = await createClient();
   const user = await getSessionUser(supabase);
   if (!user) {
-    return errState("You must be signed in.");
+    const left = (await readGuestCart()).filter((l) => guestLineId(l) !== parsed.data.cartItemId);
+    await writeGuestCart(left);
+    revalidatePath("/cart");
+    const { slug } = await getShopStore();
+    return { ...okState, cartCount: left.filter((l) => l.shop === slug).length };
   }
 
   const { error } = await supabase
@@ -337,6 +368,33 @@ export async function removeFromCart(
 
   revalidatePath("/cart");
   return { ...okState, cartCount: await getCartCount(supabase, user.id, (await getShopStore()).id) };
+}
+
+/** After logging in: what was added as a guest goes into the account, each product checked again. */
+export async function mergeGuestCart(): Promise<{ added: number; skipped: number }> {
+  const supabase = await createClient();
+  const cart = await readGuestCart();
+  if (cart.length === 0 || !(await getSessionUser(supabase))) return { added: 0, skipped: 0 };
+  const jar = await cookies();
+  const shop = jar.get(STORE_COOKIE_NAME)?.value;
+  // Removed first: a second tab must not add everything twice.
+  await writeGuestCart([]);
+  let added = 0;
+  for (let i = 0; i < cart.length; i += 6) {
+    const results = await Promise.all(
+      cart.slice(i, i + 6).map((line) => {
+        const form = new FormData();
+        form.set("productId", line.productId);
+        if (line.variantId) form.set("variantId", line.variantId);
+        form.set("quantity", String(line.quantity));
+        return addToCart({ ok: false, message: "" }, form);
+      }),
+    );
+    added += results.filter((result) => result.ok).length;
+  }
+  // Adding follows each product's shop; they stay in the one they were in.
+  if (shop) jar.set(STORE_COOKIE_NAME, shop, SHOP_COOKIE_OPTIONS);
+  return { added, skipped: cart.length - added };
 }
 
 // ---------------------------------------------------------------------------
@@ -376,16 +434,23 @@ type CartVariantRow = {
 
 export async function getCartSummary(
   supabase: SupabaseClient,
-  buyerId: string,
+  /** null: not logged in, the cart in their browser. */
+  buyerId: string | null,
   /** Each shop has its own cart and minimum. */
-  shop: { id: string; minOrderValue: number },
+  shop: { id: string; slug: string; minOrderValue: number },
 ): Promise<CartSummaryResult> {
-  const { data: items } = await supabase
-    .from("cart_items")
-    .select("id, product_id, variant_id, quantity")
-    .eq("buyer_id", buyerId)
-    .eq("store_id", shop.id)
-    .order("created_at", { ascending: true });
+  const { data: items } = buyerId
+    ? await supabase
+        .from("cart_items")
+        .select("id, product_id, variant_id, quantity")
+        .eq("buyer_id", buyerId)
+        .eq("store_id", shop.id)
+        .order("created_at", { ascending: true })
+    : {
+        data: (await readGuestCart())
+          .filter((l) => l.shop === shop.slug)
+          .map((l) => ({ id: guestLineId(l), product_id: l.productId, variant_id: l.variantId, quantity: l.quantity })),
+      };
 
   const rows = (items ?? []) as CartItemRow[];
   if (rows.length === 0) {

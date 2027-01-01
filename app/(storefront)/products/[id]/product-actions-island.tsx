@@ -91,7 +91,6 @@ export async function ProductActionsIsland({
           moq={moq}
           unit={unit}
           variants={variants}
-          signedIn={!!user}
           minOrderValue={shop.minOrderValue}
           gstIncluded={gstIncluded}
         />

@@ -16,6 +16,7 @@ import type { AccountStore } from "@/lib/supplier/account-stores";
 import { deliveryText } from "@/lib/supplier/customer-queries";
 import { getDashboardStore } from "@/lib/supplier/dashboard-store";
 import { allCustomers, getInterestPeople, getQuestionPeople } from "@/lib/supplier/interest-analytics";
+import { getOpenCarts, type OpenCart } from "@/lib/supplier/open-carts";
 import { canAccess, type DashboardArea } from "@/lib/supplier/permissions";
 import { getProductAnalytics } from "@/lib/supplier/product-analytics";
 import { getSalesAnalytics } from "@/lib/supplier/sales-analytics";
@@ -238,11 +239,31 @@ async function interests({ supabase, companyId, store, params }: Input): Promise
   ];
 }
 
+/** Carts that are not ordered yet: one sheet of customers, one of the products in their carts. */
+async function carts({ supabase, companyId, store, range }: Input): Promise<XlsxSheet[]> {
+  const { from, to } = resolveRangeBounds(range, new Date());
+  const list = await getOpenCarts(supabase, companyId, store.id, from, to);
+  const name = (cart: OpenCart) => (cart.name === "Name not added" ? "" : cart.name);
+  return [
+    {
+      name: "Customers",
+      columns: [["Name", 28], ["Mobile", 14], ["City", 18], ["Products", 10], ["Cart value without GST", 22], ["Last change", 12], ["Messages allowed", 17], ["In their cart", 90]],
+      rows: list.map((c) => [name(c), c.phone, c.city, c.items.length, c.value, istDay(new Date(c.updatedAt)), c.marketing ? "Yes" : "No", c.items.map((i) => `${i.title} × ${i.quantity}`).join("; ")]),
+    },
+    {
+      name: "Products in carts",
+      columns: [["Name", 28], ["Mobile", 14], ["Product", 60], ["SKU", 30], ["Quantity", 10], ["Total without GST", 18], ["Can be ordered", 14]],
+      rows: list.flatMap((c) => c.items.map((i) => [name(c), c.phone, i.title, i.sku, i.quantity, i.total, i.inStock ? "Yes" : "No"])),
+    },
+  ];
+}
+
 const REPORTS: Record<string, { area: DashboardArea; build: (input: Input) => Promise<XlsxSheet[]> }> = {
   orders: { area: "orders", build: orders },
   products: { area: "products", build: products },
   sales: { area: "all", build: sales },
   traffic: { area: "all", build: traffic },
+  carts: { area: "all", build: carts },
   "sold-products": { area: "all", build: soldProducts },
   "what-customers-sell": { area: "all", build: interests },
 };

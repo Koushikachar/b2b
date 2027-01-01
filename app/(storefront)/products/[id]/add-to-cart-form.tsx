@@ -9,7 +9,7 @@ import { ShoppingCart01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { addToCart, type BuyerActionState } from "@/lib/buyer/cart-actions";
-import { announceCartCount } from "@/lib/cart-count-event";
+import { announceCartCount, announceGuestAdd } from "@/lib/cart-count-event";
 import { parseQuantityInput } from "@/lib/buyer/cart";
 import { formatRupees } from "@/lib/format";
 import { setCartLine, useCartLine } from "@/lib/cart-lines-store";
@@ -31,7 +31,6 @@ export function AddToCartForm({
   moq,
   unit,
   variants,
-  signedIn,
   minOrderValue,
   gstIncluded,
 }: {
@@ -43,7 +42,6 @@ export function AddToCartForm({
   moq: number;
   unit: string;
   variants: AddToCartVariant[];
-  signedIn: boolean;
 }) {
   const pathname = usePathname();
   const hideBottomNav = /^\/products\/[^/]+$/.test(withoutShop(pathname));
@@ -59,7 +57,6 @@ export function AddToCartForm({
   const selected = variants.find((v) => v.id === variantId);
   const effectiveMoq = Math.max(1, selected?.moq ?? moq);
   const formId = `add-to-cart-form-${productId}`;
-  const loginHref = `/auth/login?next=${encodeURIComponent(pathname ?? `/products/${productId}`)}&reason=purchase`;
 
   const net = selected?.customer_price ?? gstIncluded?.basePrice;
   const addLabel = gstIncluded && net != null
@@ -94,11 +91,12 @@ export function AddToCartForm({
   // The base product's cart line (shared with the listing cards): when it's
   // already in the cart, show that quantity with − / + instead of a fresh add.
   const cartLine = useCartLine(productId);
-  const inCart = signedIn && variantId === "base" && cartLine !== null;
+  const inCart = variantId === "base" && cartLine !== null;
 
   useEffect(() => {
     if (state.ok) {
-      toast.add({ type: "success", title: "Added to cart" });
+      if (state.guest) announceGuestAdd();
+      else toast.add({ type: "success", title: "Added to cart" });
       // Only the cart badge changes: no page refresh, so nothing reloads or jumps.
       announceCartCount(state.cartCount);
       if (state.line?.id) setCartLine(productId, state.line);
@@ -132,7 +130,7 @@ export function AddToCartForm({
             min={effectiveMoq}
             className="h-11 flex-[1.6] text-base"
           />
-        ) : signedIn ? (
+        ) : (
           <Button
             type="submit"
             form={formId}
@@ -143,34 +141,10 @@ export function AddToCartForm({
             <HugeiconsIcon icon={ShoppingCart01Icon} strokeWidth={2} className="size-5" />
             {pending ? "Adding..." : addLabel}
           </Button>
-        ) : (
-          <Button
-            size="lg"
-            className={`h-11 flex-[1.6] font-semibold ${barText}`}
-            nativeButton={false}
-            render={<Link href={loginHref} />}
-          >
-            <HugeiconsIcon icon={ShoppingCart01Icon} strokeWidth={2} className="size-5" />
-            {addLabel}
-          </Button>
         )}
       </div>
     </div>
   );
-
-  if (!signedIn) {
-    return (
-      <>
-        <Link href={loginHref} className="hidden lg:block">
-          <Button size="lg" className="h-11 w-full text-base font-semibold">
-            <HugeiconsIcon icon={ShoppingCart01Icon} strokeWidth={2} className="size-5" />
-            {addLabel}
-          </Button>
-        </Link>
-        {stickyBar}
-      </>
-    );
-  }
 
   if (inCart && cartLine) {
     return (

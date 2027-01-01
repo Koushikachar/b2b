@@ -61,7 +61,7 @@ export type CheckoutPreview = {
 export async function getCheckoutPreview(
   supabase: SupabaseClient,
   buyerId: string,
-  shop: { id: string; minOrderValue: number },
+  shop: { id: string; slug: string; minOrderValue: number },
 ): Promise<CheckoutPreview> {
   const [summary, savedCoupons]: [CartSummaryResult, Record<string, string>] =
     await Promise.all([

@@ -18,6 +18,7 @@ import {
   Sorting01Icon,
   PuzzleIcon,
   SettingsIcon,
+  ShoppingBag01Icon,
   ShoppingCart01Icon,
   UserGroup02Icon,
   Video01Icon,
@@ -298,6 +299,18 @@ export function SupplierSidebar({
                     : [{ href: "/supplier/dashboard/analytics/interests", label: "What customers sell", icon: UserGroup02Icon, active: interestsActive }]),
                 ]}
               />
+
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  render={<Link href="/supplier/dashboard/carts" />}
+                  isActive={pathname.startsWith("/supplier/dashboard/carts")}
+                  onClick={closeMobile}
+                  tooltip="Carts"
+                >
+                  <HugeiconsIcon icon={ShoppingBag01Icon} strokeWidth={2} />
+                  <span>Carts</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
 
               <SidebarMenuItem>
                 <SidebarMenuButton
