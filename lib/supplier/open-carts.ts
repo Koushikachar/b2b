@@ -31,7 +31,7 @@ export type OpenCart = {
   city: string | null;
   /** They allow messages about products and offers. */
   marketing: boolean;
-  items: { productId: string; title: string; sku: string | null; quantity: number; total: number; inStock: boolean }[];
+  items: { productId: string; title: string; sku: string | null; quantity: number; total: number; inStock: boolean; /** Its first photo, in product_images. */ image: string | null }[];
   /** Products price without GST, at today's prices. */
   value: number;
   /** Last time they added or changed something. */
@@ -43,7 +43,7 @@ type Customer = { id: string; buyer_id: string | null; name: string; phone: stri
 const round = (value: number) => Math.round(value * 100) / 100;
 
 /** Cart lines to one cart per customer, newest first. */
-export function groupCarts(rows: CartRow[], prices: Map<string, CustomerPrices>, customers: Customer[]): OpenCart[] {
+export function groupCarts(rows: CartRow[], prices: Map<string, CustomerPrices>, customers: Customer[], images = new Map<string, string>()): OpenCart[] {
   const known = new Map(customers.flatMap((c) => (c.buyer_id ? [[c.buyer_id, c] as const] : [])));
   const carts = new Map<string, OpenCart>();
   for (const row of rows) {
@@ -55,12 +55,25 @@ export function groupCarts(rows: CartRow[], prices: Map<string, CustomerPrices>,
     const total = round((priceForQuantity(prices.get(row.product_id) ?? null, row.variant_id, row.quantity) ?? 0) * row.quantity);
     cart.items.push({
       productId: row.product_id, title: row.variant_label ? `${row.title} — ${row.variant_label}` : row.title, sku: row.sku, quantity: row.quantity, total, inStock: row.in_stock,
+      image: images.get(row.product_id) ?? null,
     });
     cart.value = round(cart.value + total);
     if (row.added_at > cart.updatedAt) cart.updatedAt = row.added_at;
     carts.set(row.buyer_id, cart);
   }
   return [...carts.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+/** First photo of each product; a cart without photos is still worth showing. */
+async function firstPhotos(supabase: SupabaseClient, ids: string[]): Promise<[string, string][]> {
+  const { data, error } = await supabase
+    .from("products")
+    .select("id, images:product_images(path)")
+    .in("id", ids)
+    .order("sort", { referencedTable: "images" })
+    .limit(1, { referencedTable: "images" });
+  if (error) console.error("Cart photos failed:", error.message);
+  return (data ?? []).flatMap((row) => (row.images[0] ? [[row.id as string, row.images[0].path as string]] : []));
 }
 
 /** Open carts of one shop whose owner last touched them between `from` and `to`. */
@@ -71,12 +84,13 @@ export async function getOpenCarts(supabase: SupabaseClient, supplierId: string,
   if (rows.length === 0) return [];
   const ids = [...new Set(rows.map((row) => row.product_id))];
   const batches = Array.from({ length: Math.ceil(ids.length / 150) }, (_, i) => ids.slice(i * 150, (i + 1) * 150));
-  const [customers, ...prices] = await Promise.all([
+  const [customers, prices, photos] = await Promise.all([
     allCustomers(supabase, supplierId),
-    ...batches.map((batch) => fetchCustomerPriceMap(supabase, batch)),
+    Promise.all(batches.map((batch) => fetchCustomerPriceMap(supabase, batch))),
+    Promise.all(batches.map((batch) => firstPhotos(supabase, batch))),
   ]);
   // The whole cart counts when its newest change falls in the period.
-  return groupCarts(rows, new Map(prices.flatMap((map) => [...map])), customers).filter((cart) => {
+  return groupCarts(rows, new Map(prices.flatMap((map) => [...map])), customers, new Map(photos.flat())).filter((cart) => {
     const at = new Date(cart.updatedAt);
     return at < to && (!from || at >= from);
   });

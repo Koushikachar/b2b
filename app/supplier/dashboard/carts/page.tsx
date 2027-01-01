@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
 import { DashboardRangeFilter } from "@/components/dashboard/dashboard-range-filter";
 import { ExcelButton } from "@/components/dashboard/excel-button";
@@ -80,15 +79,13 @@ export default async function CartsPage({ searchParams }: { searchParams: Promis
               <EmptyDescription>When a customer adds a product and does not order, it shows here.</EmptyDescription>
             </Empty>
           ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle>Who to remind</CardTitle>
-                <CardDescription>WhatsApp opens with a message ready. You check it and send it yourself.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <OpenCarts carts={carts} shop={shop} credits={credits} cartUrl={`${SITE_URL}/cart`} />
-              </CardContent>
-            </Card>
+            <section aria-labelledby="remind" className="flex flex-col gap-3">
+              <div>
+                <h2 id="remind" className="text-base font-semibold">Who to remind</h2>
+                <p className="text-sm text-muted-foreground">WhatsApp opens with a message ready. You check it and send it yourself.</p>
+              </div>
+              <OpenCarts carts={carts} shop={shop} credits={credits} cartUrl={`${SITE_URL}/cart`} />
+            </section>
           )}
         </>
       )}

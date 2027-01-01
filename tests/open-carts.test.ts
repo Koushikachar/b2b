@@ -18,13 +18,15 @@ const carts = groupCarts(
   [row("anu", "Clip", 2, "2026-12-01"), row("anu", "Mug", 10, "2026-12-30"), row("bo", "Box", 1, "2026-12-31", { variant_id: "big", variant_label: "Large", marketing: false }), row("anu", "Lamp", 1, "2026-12-02", { in_stock: false })],
   new Map([["Clip", price(5)], ["Mug", price(20)], ["Box", price(9)], ["Lamp", price(100)]]),
   [anu],
+  new Map([["Mug", "mug.webp"]]),
 )
 
 it("makes one cart per customer with today's prices, newest first", () => {
   expect(carts.map((cart) => cart.buyerId)).toEqual(["bo", "anu"])
   // 2 × 5, 10 × 19 (quantity price), 1 × 100
   expect(carts[1]).toMatchObject({ customerId: "page-1", name: "Anu Rao", phone: "9876543210", value: 300, updatedAt: "2026-12-30", marketing: true })
-  expect(carts[0]).toMatchObject({ customerId: null, name: null, value: 50, marketing: false, items: [{ title: "Box — Large" }] })
+  expect(carts[0]).toMatchObject({ customerId: null, name: null, value: 50, marketing: false, items: [{ title: "Box — Large", image: null }] })
+  expect(carts[1].items.map((item) => item.image)).toEqual([null, "mug.webp", null])
 })
 
 it("reminds only about products that can still be ordered", () => {
