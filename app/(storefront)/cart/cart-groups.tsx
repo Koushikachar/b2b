@@ -4,6 +4,8 @@ import { ShopLink } from "@/components/storefront/shop-link"
 import { useCallback, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { WhatsappIcon } from "@hugeicons/core-free-icons"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { publicTransformedImageUrl } from "@/lib/storage"
@@ -12,6 +14,7 @@ import {
   type CartSupplierGroup,
 } from "@/lib/buyer/cart"
 import { formatMoney } from "@/lib/format"
+import { d2hWhatsappLink } from "@/lib/orders/whatsapp-link"
 import { useCredits } from "@/components/layout/storefront-data"
 import { priceWithGst } from "@/shops/package/sizes-and-prices"
 import {
@@ -34,6 +37,7 @@ export function CartGroups({
   shortfall,
   unavailableCount,
   minOrderValue,
+  storeSlug,
   packs = false,
   guest = false,
 }: {
@@ -46,6 +50,8 @@ export function CartGroups({
   unavailableCount: number
   /** This shop's minimum order. */
   minOrderValue: number
+  /** This shop, named in the WhatsApp question. */
+  storeSlug: string
   /** Package: every line is a pack, with no minimum quantity. */
   packs?: boolean
   /** Not logged in: no coupons, and logging in comes before the checkout. */
@@ -258,6 +264,27 @@ export function CartGroups({
             {packs ? "GST is already included. Nothing is added at checkout." : credits ? "GST is added at checkout. You pay with credits." : "Prices include applicable slabs and are confirmed at checkout."}
           </p>
         </Card>
+        <section aria-labelledby="cart-help-title" className="mt-3 rounded-lg border border-whatsapp/30 bg-whatsapp/10 p-4">
+          <h2 id="cart-help-title" className="text-sm font-bold tracking-tight">Questions about a product or its price?</h2>
+          <p className="mt-1 text-sm text-whatsapp-dark">
+            Ask our team before you order. Your product list is already in the message.
+          </p>
+          <Button
+            size="lg"
+            nativeButton={false}
+            className="mt-3 w-full bg-whatsapp-dark text-white hover:bg-whatsapp-dark/90"
+            render={
+              <a
+                href={d2hWhatsappLink({ storeSlug, cart: groups.flatMap((group) => group.lines) })}
+                target="_blank"
+                rel="noopener noreferrer"
+              />
+            }
+          >
+            <HugeiconsIcon icon={WhatsappIcon} strokeWidth={2} aria-hidden />
+            Ask on WhatsApp
+          </Button>
+        </section>
       </section>
     </div>
   )

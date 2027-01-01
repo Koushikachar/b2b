@@ -96,6 +96,7 @@ export default async function CartPage() {
           shortfall={summary.shortfall}
           unavailableCount={summary.unavailableCount}
           minOrderValue={shop.minOrderValue}
+          storeSlug={shop.slug}
           packs={shop.slug === "ecom-package"}
           guest={!user}
         />

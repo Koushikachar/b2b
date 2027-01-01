@@ -48,14 +48,23 @@ export function d2hWhatsappLink({
   orderReference,
   productTitle,
   storeSlug,
+  cart = [],
 }: {
   orderReference?: string;
   productTitle?: string;
   storeSlug?: string | null;
+  /** A question from the cart: names its first products, never their prices. */
+  cart?: { title: string; quantity: number }[];
 }): string {
   const shop = isShopSlug(storeSlug) ? storeSlug : null;
   const message = orderReference
     ? `Hi Direct2Hub, I completed order ${orderReference}.`
+    : cart.length > 0
+      ? [
+          `Hi Direct2Hub${shop ? ` ${SHOPS[shop].label}` : ""}, I have a question about my cart:`,
+          ...cart.slice(0, 5).map((line) => `• ${line.title} × ${line.quantity}`),
+          ...(cart.length > 5 ? [`and ${cart.length - 5} more`] : []),
+        ].join("\n")
     : productTitle
       ? `Hi Direct2Hub ${SHOPS[shop ?? "d2h-core"].label}, I'm interested in ${productTitle}.`
       : shop === "ecom-package"

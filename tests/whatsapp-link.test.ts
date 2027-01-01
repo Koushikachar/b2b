@@ -40,6 +40,12 @@ describe("whatsappContactLink", () => {
 const text = (href: string) => new URL(href).searchParams.get("text");
 
 describe("d2hWhatsappLink", () => {
+  it("names the first five products of a cart, without prices", () => {
+    const cart = Array.from({ length: 7 }, (_, i) => ({ title: `Box ${i + 1}`, quantity: 2, lineTotal: 999 }));
+    const message = new URL(d2hWhatsappLink({ storeSlug: "d2h-select", cart })).searchParams.get("text");
+    expect(message).toBe("Hi Direct2Hub Select, I have a question about my cart:\n• Box 1 × 2\n• Box 2 × 2\n• Box 3 × 2\n• Box 4 × 2\n• Box 5 × 2\nand 2 more");
+  });
+
   it("support questions go to support, product pages to Direct2Hub Core", () => {
     expect(d2hWhatsappLink({}).startsWith("https://wa.me/919187166233?")).toBe(true);
     expect(d2hWhatsappLink({ productTitle: "Car Seat Belt Cover" }).startsWith("https://wa.me/919187166233?")).toBe(true);
