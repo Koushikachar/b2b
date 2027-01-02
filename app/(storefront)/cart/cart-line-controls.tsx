@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { toast } from "@/components/ui/toast";
 import {
   InputGroup,
   InputGroupAddon,
@@ -14,88 +14,92 @@ import {
 import { removeFromCart, updateCartQty } from "@/lib/buyer/cart-actions";
 import { parseQuantityInput } from "@/lib/buyer/cart";
 
-// Rapid +/- clicks coalesce into one server round-trip, so the quantity on
-// screen is never waiting on a network hop to move.
+// Rapid +/- clicks coalesce into one server round-trip; the prices on screen
+// move with every click (cart-groups.tsx).
 const COMMIT_DELAY_MS = 400;
+const NOT_SAVED = "Could not update your cart. Check your connection and try again.";
 
 export function CartLineControls({
   cartItemId,
   quantity,
   moq,
+  onChange,
+  onSaving,
 }: {
   cartItemId: string;
+  /** What the cart shows now, a change still being saved included. */
   quantity: number;
   moq: number;
+  /** Shows a quantity at once (0 = removed); null goes back to the saved one. */
+  onChange: (cartItemId: string, quantity: number | null) => void;
+  onSaving: (cartItemId: string, busy: boolean) => void;
 }) {
   const [error, setError] = useState("");
   // The stepper never goes below the line's MOQ; only Remove deletes a line.
   const floor = Math.max(1, moq);
-  // Displayed value: optimistic while stepping or typing, reconciled with the
-  // server truth below once the new cart lands.
   const [draft, setDraft] = useState(String(quantity));
-  const [busy, setBusy] = useState(false);
 
   const timerRef = useRef<number | null>(null);
   const targetRef = useRef<number>(quantity);
   const inFlightRef = useRef(false);
-  const refireRef = useRef(false);
+  const removedRef = useRef(false);
 
-  // Reconcile with the server truth after each commit. This adjusts state
-  // during render rather than in an effect, so a refresh can never paint a
-  // stale quantity (the bug where only the price appeared to update).
+  // The text follows the cart. Adjusted during render rather than in an effect,
+  // so a stale quantity is never painted.
   const [prevQuantity, setPrevQuantity] = useState(quantity);
   if (prevQuantity !== quantity) {
     setPrevQuantity(quantity);
     setDraft(String(quantity));
   }
 
-  // Never leave a debounce timer behind on unmount.
-  useEffect(
-    () => () => {
-      if (timerRef.current) window.clearTimeout(timerRef.current);
+  const save = useCallback(
+    async function run(value: number): Promise<void> {
+      const fd = new FormData();
+      fd.set("cartItemId", cartItemId);
+      fd.set("quantity", String(value));
+      inFlightRef.current = true;
+      // The new cart comes back with the answer (revalidatePath in the action).
+      const result = await updateCartQty({ ok: true, message: "" }, fd).catch(() => ({ ok: false, message: NOT_SAVED }));
+      inFlightRef.current = false;
+      // Removed meanwhile: the removal has the last word.
+      if (removedRef.current) return;
+      if (!result.ok) {
+        if (timerRef.current) window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+        setError(result.message);
+        onChange(cartItemId, null);
+        onSaving(cartItemId, false);
+        return;
+      }
+      // A click still waiting saves itself and ends the "saving" state.
+      if (timerRef.current) return;
+      // Clicks that landed meanwhile: save the newest quantity, the one on screen.
+      if (targetRef.current !== value) return run(targetRef.current);
+      onSaving(cartItemId, false);
     },
-    [],
+    [cartItemId, onChange, onSaving],
   );
 
-  function commit(value: number) {
-    const fd = new FormData();
-    fd.set("cartItemId", cartItemId);
-    fd.set("quantity", String(value));
-    inFlightRef.current = true;
-    setBusy(true);
-    setError("");
-    // The new cart comes back with the answer (revalidatePath in the action).
-    void updateCartQty({ ok: true, message: "" }, fd)
-      .then((result) => {
-        if (!result.ok) {
-          setError(result.message);
-          // Drop back to the last quantity the server actually holds.
-          setDraft(String(quantity));
-          targetRef.current = quantity;
-        }
-      })
-      .finally(() => {
-        inFlightRef.current = false;
-        setBusy(false);
-        // A click landed mid-flight: commit the newest target so rapid
-        // stepping converges on the value shown on screen, never a stale one.
-        if (refireRef.current) {
-          refireRef.current = false;
-          if (targetRef.current !== value) commit(targetRef.current);
-        }
-      });
-  }
+  // Leaving the page within the delay still saves what was on screen.
+  useEffect(
+    () => () => {
+      if (!timerRef.current) return;
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+      if (!inFlightRef.current) void save(targetRef.current);
+    },
+    [save],
+  );
 
   function schedule(value: number) {
     targetRef.current = value;
+    setError("");
+    onChange(cartItemId, value);
+    onSaving(cartItemId, true);
     if (timerRef.current) window.clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
-      if (inFlightRef.current) {
-        refireRef.current = true;
-        return;
-      }
-      commit(targetRef.current);
+      if (!inFlightRef.current) void save(targetRef.current);
     }, COMMIT_DELAY_MS);
   }
 
@@ -104,7 +108,6 @@ export function CartLineControls({
     const next = current + delta;
     if (next < floor) return;
     setDraft(String(next));
-    setError("");
     schedule(next);
   }
 
@@ -115,11 +118,6 @@ export function CartLineControls({
       return;
     }
     if (next === quantity) return;
-    // A typed value is explicit intent — commit immediately, no debounce.
-    if (timerRef.current) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
     setDraft(String(next));
     schedule(next);
   }
@@ -132,14 +130,21 @@ export function CartLineControls({
     }
     const fd = new FormData();
     fd.set("cartItemId", cartItemId);
-    setBusy(true);
-    setError("");
-    void removeFromCart({ ok: true, message: "" }, fd).then((result) => {
-      if (!result.ok) {
-        setError(result.message);
-        setBusy(false);
-      }
-    });
+    removedRef.current = true;
+    onSaving(cartItemId, true);
+    // Gone from the screen at once. A failure brings the line back, and a message
+    // says so: this row, with its own error text, is no longer there.
+    onChange(cartItemId, 0);
+    void removeFromCart({ ok: true, message: "" }, fd)
+      .catch(() => ({ ok: false, message: NOT_SAVED }))
+      .then((result) => {
+        if (!result.ok) {
+          removedRef.current = false;
+          onChange(cartItemId, null);
+          toast.add({ type: "error", title: result.message });
+        }
+        onSaving(cartItemId, false);
+      });
   }
 
   return (
@@ -149,20 +154,19 @@ export function CartLineControls({
           <InputGroupAddon align="inline-start">
             <InputGroupButton
               aria-label="Decrease quantity"
-              disabled={busy || (parseQuantityInput(draft, floor) ?? floor) <= floor}
+              disabled={(parseQuantityInput(draft, floor) ?? floor) <= floor}
               onClick={() => step(-1)}
             >
               −
             </InputGroupButton>
           </InputGroupAddon>
           <span aria-live="polite" className="sr-only">
-            {busy ? "Updating quantity" : `Quantity ${draft}`}
+            {`Quantity ${draft}`}
           </span>
           <InputGroupInput
             aria-label="Quantity"
             inputMode="numeric"
             autoComplete="off"
-            disabled={busy}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={commitDraft}
@@ -177,7 +181,6 @@ export function CartLineControls({
           <InputGroupAddon align="inline-end">
             <InputGroupButton
               aria-label="Increase quantity"
-              disabled={busy}
               onClick={() => step(1)}
             >
               +
@@ -187,15 +190,10 @@ export function CartLineControls({
         <Button
           type="button"
           variant="outline"
-          disabled={busy}
           aria-label="Remove item"
           onClick={remove}
         >
-          {busy ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            <HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />
-          )}
+          <HugeiconsIcon icon={Delete02Icon} strokeWidth={2} data-icon="inline-start" />
           {/* Icon only on phones so it fits beside the stepper. */}
           <span className="max-sm:sr-only">Remove</span>
         </Button>

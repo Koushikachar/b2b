@@ -18,11 +18,13 @@ type StoreTab = {
   icon: { src: string; width: number }
   /** null = not open yet ("Soon"). */
   href: string | null
+  /** Still open, closing soon. */
+  closing?: boolean
 }
 
 /** The store brands inside Direct2Hub. A closed shop shows "Soon". */
 const STORE_TABS: StoreTab[] = [
-  { id: "core", slug: "d2h-core", name: "Core", fullName: "Direct2Hub Core", icon: { src: "/stores/store-core-64.webp", width: 59 }, href: "/core" },
+  { id: "core", slug: "d2h-core", name: "Core", fullName: "Direct2Hub Core", icon: { src: "/stores/store-core-64.webp", width: 59 }, href: "/core", closing: true },
   { id: "select", slug: "d2h-select", name: "Select", fullName: "Direct2Hub Select", icon: { src: "/stores/store-select-64.webp", width: 90 }, href: "/select" },
   { id: "package", slug: "ecom-package", name: "Package", fullName: "Direct2Hub Package", icon: { src: "/stores/store-package-64.webp", width: 62 }, href: "/package" },
   { id: "dropship", slug: "dropshopping", name: "Dropship", fullName: "Direct2Hub Dropship", icon: { src: "/stores/store-dropship-64.webp", width: 95 }, href: "/dropship" },
@@ -61,9 +63,9 @@ function CardBody({ tab, soon }: { tab: StoreTab; soon: boolean }) {
       >
         {tab.name}
       </span>
-      {soon ? (
+      {soon || tab.closing ? (
         <span className="store-tab-badge top-1.5 right-1.5 rounded-md border border-border bg-card px-1 text-[10px] font-bold tracking-wide text-foreground/70 uppercase shadow-xs">
-          Soon
+          {soon ? "Soon" : "Closing"}
         </span>
       ) : null}
     </>
@@ -91,7 +93,7 @@ export function StoreTabs({ selectOpen = true, packageOpen = false, dropshipOpen
                 <Link
                   href={tab.href}
                   prefetch={false}
-                  aria-label={tab.fullName}
+                  aria-label={tab.closing ? `${tab.fullName}, closing soon` : tab.fullName}
                   aria-current={active ? "page" : undefined}
                   data-active={active}
                   style={style}

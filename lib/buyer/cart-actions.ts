@@ -531,6 +531,7 @@ export async function getCartSummary(
       supplierId: product.supplier_id,
       supplierName: supplierNames.get(product.supplier_id) ?? "Unknown store",
       gstRate: product.gst_rate == null ? null : Number(product.gst_rate),
+      pricing,
     });
   }
 

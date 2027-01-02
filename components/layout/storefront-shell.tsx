@@ -19,6 +19,7 @@ import { WhatsAppButton } from "@/components/storefront/whatsapp-button"
 import { SavePendingInterest } from "@/components/storefront/save-pending-interest"
 import type { InterestChoice } from "@/components/storefront/interest-prompt"
 import type { BuyerQuestion } from "@/lib/buyer/questions"
+import { CoreClosingNotice } from "@/shops/core/closing-notice"
 import { StoreTabs } from "@/shops/shared/store-tabs"
 import { StorefrontSession } from "@/components/storefront/storefront-session"
 import type { MegaMenuCategory } from "@/components/storefront/search-mega-menu"
@@ -113,6 +114,7 @@ export function StorefrontShell({
   useLayoutEffect(() => setRecentSearchShop(SHOPS[searchShop].home), [searchShop])
   const pathname = usePathname()
   const liveCartCount = useLiveCartCount(cartCount)
+  const inCart = pathname === "/cart" || pathname === "/checkout"
   // Product detail pages own a sticky buy bar, so the bottom nav (and its
   // reserved padding) is hidden there.
   const hideBottomNav = /^\/products\/[^/]+$/.test(withoutShop(pathname))
@@ -173,6 +175,7 @@ export function StorefrontShell({
             page background toward the centre so content stays clean. */}
         {/* pb-8: breathing room between the last product row and the footer. */}
         <main className="flex-1 bg-[linear-gradient(90deg,var(--brand-50),var(--background)_22%,var(--background)_78%,var(--brand-50))] pb-8">
+          {pageShop === "d2h-core" || (inCart && searchShop === "d2h-core") ? <CoreClosingNotice inCart={inCart && liveCartCount > 0} /> : null}
           {children}
         </main>
         <StorefrontFooter user={user} />

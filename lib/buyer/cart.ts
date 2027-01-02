@@ -29,6 +29,8 @@ export type CartLinePricing = {
   supplierName?: string;
   /** Product GST rate in percent (e.g. 5, 18); null/absent = no GST. */
   gstRate?: number | null;
+  /** Customer prices of the product, so the cart page can price a new quantity itself. */
+  pricing?: CustomerPrices;
 };
 
 export type PricedCartLine = CartLinePricing & {
@@ -131,6 +133,17 @@ export function summarizeCart(
     meetsMinimum,
     shortfall: meetsMinimum ? 0 : roundCurrency(minimum - subtotal),
   };
+}
+
+/**
+ * The cart as it will be once the customer's taps are saved: the same prices and rules as the
+ * server, with the quantities changed on screen. 0 = removed.
+ */
+export function cartWithChanges(lines: CartLinePricing[], changed: Record<string, number>, minimum: number): CartSummary {
+  const next = lines
+    .map((line) => ({ ...line, quantity: changed[line.cartItemId] ?? line.quantity }))
+    .filter((line) => line.quantity > 0);
+  return summarizeCart(next, (line) => priceForQuantity(line.pricing ?? null, line.variantId, line.quantity), minimum);
 }
 
 /**

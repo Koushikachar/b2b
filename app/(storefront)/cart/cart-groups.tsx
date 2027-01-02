@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { publicTransformedImageUrl } from "@/lib/storage"
 import {
+  cartWithChanges,
   gstIncludedAmounts,
   type CartSupplierGroup,
 } from "@/lib/buyer/cart"
@@ -32,9 +33,6 @@ import { CartLineControls } from "./cart-line-controls"
 export function CartGroups({
   groups,
   savedCoupons,
-  subtotal,
-  meetsMinimum,
-  shortfall,
   unavailableCount,
   minOrderValue,
   storeSlug,
@@ -44,9 +42,6 @@ export function CartGroups({
   groups: CartSupplierGroup[]
   /** Persisted coupon codes by supplier, hydrated into each box on load. */
   savedCoupons: Record<string, string>
-  subtotal: number
-  meetsMinimum: boolean
-  shortfall: number
   unavailableCount: number
   /** This shop's minimum order. */
   minOrderValue: number
@@ -82,12 +77,36 @@ export function CartGroups({
     []
   )
 
-  const savings = groups.reduce(
+  // Quantities tapped but not back from the server yet (0 = removed): priced here with the
+  // server's own rules, so the totals move with the tap.
+  const [changed, setChanged] = useState<Record<string, number>>({})
+  const [saving, setSaving] = useState<string[]>([])
+  const [seen, setSeen] = useState(groups)
+  if (seen !== groups) {
+    // The server's cart is here: forget every change it already holds.
+    setSeen(groups)
+    const held = new Map(groups.flatMap((group) => group.lines.map((line) => [line.cartItemId, line.quantity] as const)))
+    setChanged((now) => Object.fromEntries(Object.entries(now).filter(([id, quantity]) => held.has(id) && held.get(id) !== quantity)))
+  }
+  const onChange = useCallback((id: string, quantity: number | null) => {
+    setChanged((now) => {
+      const next = { ...now }
+      if (quantity === null) delete next[id]
+      else next[id] = quantity
+      return next
+    })
+  }, [])
+  const onSaving = useCallback((id: string, busy: boolean) => {
+    setSaving((now) => (busy ? [...new Set([...now, id])] : now.filter((other) => other !== id)))
+  }, [])
+  const { lines, subtotal, meetsMinimum, shortfall } = cartWithChanges(groups.flatMap((group) => group.lines), changed, minOrderValue)
+
+  const savings = Math.min(subtotal, groups.reduce(
     (sum, group) => sum + (applied[group.supplierId]?.discount ?? 0),
     0
-  )
+  ))
   // Package prices already have GST in them; the other shops add it at checkout.
-  const withGst = gstIncludedAmounts(groups.flatMap((group) => group.lines), subtotal, savings)
+  const withGst = gstIncludedAmounts(lines, subtotal, savings)
   const shown = packs
     ? { subtotal: withGst.products, savings: withGst.discount, total: withGst.total }
     : { subtotal, savings, total: subtotal - savings }
@@ -107,7 +126,7 @@ export function CartGroups({
         {groups.map((group) => (
           <section key={group.supplierId} aria-label="Cart items">
             <div className="flex flex-col gap-3">
-              {group.lines.map((line) => (
+              {lines.filter((line) => (line.supplierId ?? "unknown") === group.supplierId).map((line) => (
                 <Card key={line.cartItemId} className="rounded-lg p-4">
                   <div className="flex gap-3">
                     <ShopLink
@@ -159,6 +178,8 @@ export function CartGroups({
                           cartItemId={line.cartItemId}
                           quantity={line.quantity}
                           moq={line.moq}
+                          onChange={onChange}
+                          onSaving={onSaving}
                         />
                         <p className="text-sm font-bold tabular-nums">
                           {money(packs ? priceWithGst(line.lineTotal, line.gstRate) : line.lineTotal)}
@@ -246,7 +267,12 @@ export function CartGroups({
             )}
           </div>
           ) : null}
-          {guest ? (
+          {saving.length > 0 && (guest || meetsMinimum) ? (
+            // The next page reads the saved cart: wait the moment that takes.
+            <Button disabled size="lg" className="mt-4 w-full">
+              Saving your cart…
+            </Button>
+          ) : guest ? (
             <Button size="lg" nativeButton={false} className="mt-4 w-full" render={<Link href={GUEST_CART_LOGIN} />}>
               Log in to order
             </Button>
@@ -276,7 +302,7 @@ export function CartGroups({
             className="mt-3 w-full bg-whatsapp-dark text-white hover:bg-whatsapp-dark/90"
             render={
               <a
-                href={d2hWhatsappLink({ storeSlug, cart: groups.flatMap((group) => group.lines) })}
+                href={d2hWhatsappLink({ storeSlug, cart: lines })}
                 target="_blank"
                 rel="noopener noreferrer"
               />

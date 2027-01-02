@@ -43,6 +43,12 @@ it("counts only products that can still be ordered towards the minimum order", (
   expect(reachedMinimum(carts[1], 201)).toBe(false)
 })
 
+it("tells only Core customers that the Surat warehouse is closing", () => {
+  const text = (shop: string) => cartReminder(carts[1], shop, String, "x")
+  expect(text("Core")).toContain("closing its Surat warehouse soon")
+  expect(text("Select")).not.toContain("Surat")
+})
+
 it("reminds only about products that can still be ordered", () => {
   const text = cartReminder(carts[1], "Select", (value) => `₹${value}`, "https://direct2hub.in/cart")
   expect(text).toContain("Hi Anu, this is Direct2Hub.")

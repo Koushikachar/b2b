@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  cartWithChanges,
   MIN_CART_VALUE,
   groupCartLinesBySupplier,
   moqViolation,
@@ -201,5 +202,21 @@ describe("groupCartLinesBySupplier", () => {
     expect(groups).toHaveLength(1);
     expect(groups[0]?.supplierId).toBe("unknown");
     expect(groups[0]?.subtotal).toBe(200);
+  });
+});
+
+describe("cartWithChanges", () => {
+  const pricing = { customer_price: 50, customer_sample_price: null, customer_price_slabs: [{ min_qty: 10, price: 40 }], customer_variant_prices: [] };
+  const lines = [line({ cartItemId: "a", quantity: 2, pricing }), line({ cartItemId: "b", quantity: 1, pricing })];
+
+  it("prices a new quantity like the server, with its quantity price", () => {
+    expect(cartWithChanges(lines, {}, 300)).toMatchObject({ subtotal: 150, meetsMinimum: false, shortfall: 150 });
+    expect(cartWithChanges(lines, { a: 10 }, 300)).toMatchObject({ subtotal: 450, meetsMinimum: true });
+  });
+
+  it("leaves out a removed product", () => {
+    const cart = cartWithChanges(lines, { a: 0 }, 300);
+    expect(cart.lines.map((l) => l.cartItemId)).toEqual(["b"]);
+    expect(cart.subtotal).toBe(50);
   });
 });

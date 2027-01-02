@@ -91,9 +91,6 @@ export default async function CartPage() {
         <CartGroups
           groups={groups}
           savedCoupons={savedCoupons}
-          subtotal={summary.subtotal}
-          meetsMinimum={summary.meetsMinimum}
-          shortfall={summary.shortfall}
           unavailableCount={summary.unavailableCount}
           minOrderValue={shop.minOrderValue}
           storeSlug={shop.slug}

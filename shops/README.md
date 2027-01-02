@@ -34,7 +34,7 @@ checkout both read it.
 - `store-tabs.tsx`: the Core / Select / Package / Dropship tabs.
 - `showcase-page.tsx`: the Winning and Hot Selling pages of Core and Select.
 
-**`core/`**: banner shortcuts, offer popup, Winning / Hot Selling section, deal slider.
+**`core/`**: notice that the Surat warehouse is closing, banner shortcuts, offer popup, Winning / Hot Selling section, deal slider.
 
 **`select/`**: price shortcuts, Winning and Hot Selling cards, slider.
 

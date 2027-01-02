@@ -17,6 +17,8 @@ export function cartReminder(cart: Pick<OpenCart, "name" | "items" | "value">, s
     `You still have ${buyable.length} ${buyable.length === 1 ? "product" : "products"} in your ${shop} cart (${money(round(buyable.reduce((sum, item) => sum + item.total, 0)))}):`,
     ...shown,
     ...(more > 0 ? [`and ${more} more`] : []),
+    // Until the move is over: shops/core/closing-notice.tsx.
+    ...(shop === "Core" ? ["Core is closing its Surat warehouse soon and moving to Rajkot. If you want these products, please order now."] : []),
     `Open your cart: ${cartUrl}`,
     "Reply here if you need any help.",
   ].join("\n");
