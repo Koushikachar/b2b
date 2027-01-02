@@ -30,7 +30,7 @@ function save(blob: Blob, name: string) {
 /** On the large product photo: saves the photo shown, or all of them as one ZIP. */
 export function PhotoDownload({ paths, current, title }: { paths: string[]; /** -1 while the video is shown. */ current: number; title: string }) {
   const [busy, setBusy] = useState(false)
-  const name = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "product"
+  const name = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60).replace(/^-|-$/g, "") || "product"
 
   async function run(job: () => Promise<void>) {
     setBusy(true)

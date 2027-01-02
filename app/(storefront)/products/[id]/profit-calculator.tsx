@@ -14,7 +14,7 @@ import { useVariantSelection } from "./variant-selection"
 /** "1,299.50" as a number; empty or not a number counts as 0. */
 const amount = (text: string) => Math.max(0, Number(text.replace(/[,\s]/g, "")) || 0)
 
-function NumberField({ label, unit, value, onChange, placeholder = "0" }: { label: string; unit: "₹" | "%" | "pcs"; value: string; onChange: (value: string) => void; placeholder?: string }) {
+function NumberField({ label, unit, value, onChange, placeholder = "0" }: { label: string; unit: "₹" | "%" | "qty"; value: string; onChange: (value: string) => void; placeholder?: string }) {
   const id = useId()
   return (
     <div>
@@ -22,7 +22,7 @@ function NumberField({ label, unit, value, onChange, placeholder = "0" }: { labe
       <InputGroup className="mt-1 h-10">
         {unit === "₹" ? <InputGroupAddon align="inline-start"><InputGroupText>₹</InputGroupText></InputGroupAddon> : null}
         <InputGroupInput id={id} inputMode="decimal" autoComplete="off" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} className="font-semibold tabular-nums" />
-        {unit === "₹" ? null : <InputGroupAddon align="inline-end"><InputGroupText>{unit}</InputGroupText></InputGroupAddon>}
+        {unit !== "%" ? null : <InputGroupAddon align="inline-end"><InputGroupText>{unit}</InputGroupText></InputGroupAddon>}
       </InputGroup>
     </div>
   )
@@ -30,7 +30,7 @@ function NumberField({ label, unit, value, onChange, placeholder = "0" }: { labe
 
 /**
  * What a reseller earns on this product, at the price of the chosen option and quantity.
- * Closed until opened; nothing is filled in for them except the pieces, so it promises nothing.
+ * An item is what the price is for: one piece, or the chosen pack. Closed until opened; nothing is filled in except the quantity, so it promises nothing.
  */
 export function ProfitCalculator({ pricing, gstRate, moq }: { pricing: CustomerPrices; gstRate: number; moq: number }) {
   const { variantId } = useVariantSelection()
@@ -60,10 +60,10 @@ export function ProfitCalculator({ pricing, gstRate, moq }: { pricing: CustomerP
       </summary>
       <div className="border-t border-border p-3">
         <div className="grid grid-cols-2 gap-3">
-          <NumberField label="Selling price per piece" unit="₹" value={sell} onChange={setSell} />
-          <NumberField label="Pieces" unit="pcs" value={pieces} onChange={setPieces} placeholder="1" />
+          <NumberField label="Selling price per item" unit="₹" value={sell} onChange={setSell} />
+          <NumberField label="Quantity" unit="qty" value={pieces} onChange={setPieces} placeholder="1" />
           <NumberField label="Selling site fee" unit="%" value={fee} onChange={setFee} />
-          <NumberField label="Other costs per piece" unit="₹" value={other} onChange={setOther} placeholder="Delivery, ads" />
+          <NumberField label="Other costs per item" unit="₹" value={other} onChange={setOther} placeholder="Delivery, ads" />
         </div>
         <dl className="mt-3 flex flex-col gap-1.5 border-t border-border pt-3 text-sm">
           <div className="flex items-center justify-between gap-3">
@@ -81,12 +81,12 @@ export function ProfitCalculator({ pricing, gstRate, moq }: { pricing: CustomerP
           {ready ? (
             <div className="flex items-end justify-between gap-3">
               <p>
-                <span className="block text-xs font-medium">{loss ? "Loss" : "Profit"} per piece</span>
+                <span className="block text-xs font-medium">{loss ? "Loss" : "Profit"} per item</span>
                 <span className="block text-xl leading-7 font-bold tabular-nums">{formatRupees(Math.abs(result.perPiece))}</span>
               </p>
               <p className="text-right text-sm font-semibold tabular-nums">
                 <span className="block">{Math.abs(result.marginPct)}% of your price</span>
-                <span className="block">{formatRupees(Math.abs(result.total))} on {count.toLocaleString("en-IN")} {count === 1 ? "piece" : "pieces"}</span>
+                <span className="block">{formatRupees(Math.abs(result.total))} on {count.toLocaleString("en-IN")} {count === 1 ? "item" : "items"}</span>
               </p>
             </div>
           ) : (
