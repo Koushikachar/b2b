@@ -43,7 +43,7 @@ import { getAuthUser } from "@/lib/auth/session"
 import { LOGIN_PATH } from "@/lib/auth/paths"
 import { fetchCustomerPricing } from "@/lib/pricing-data"
 import { getAccountStores } from "@/lib/supplier/account-stores"
-import { formatRupees, stockLabel } from "@/lib/format"
+import { formatDateTime, formatRupees, stockLabel } from "@/lib/format"
 import { orderAmount } from "@/lib/orders/quotation"
 import {
   rangeLabel,
@@ -73,12 +73,7 @@ function logoUrl(path: string): string {
 
 function formatDate(value: string | null | undefined): string {
   if (!value) return "—"
-  return new Date(value).toLocaleDateString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
+  return formatDateTime(value)
 }
 
 const CARD_LINK_CLASS =

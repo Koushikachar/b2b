@@ -32,6 +32,7 @@ import { TeamAddForm } from "./team-add-form";
 import { TeamRemoveButton } from "./team-remove-button";
 import { TeamRoleSelect } from "./team-role-select";
 import { isMemberRole, type MemberRole } from "@/lib/supplier/permissions";
+import { formatDateTime } from "@/lib/format";
 
 type MemberRow = {
   id: string;
@@ -40,15 +41,6 @@ type MemberRow = {
   role: string;
   created_at: string;
 };
-
-function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
 
 export default async function SupplierTeamPage() {
   const supabase = await createClient();
@@ -139,7 +131,7 @@ export default async function SupplierTeamPage() {
                         />
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-muted-foreground">
-                        {formatDate(m.created_at)}
+                        {formatDateTime(m.created_at)}
                       </TableCell>
                       <TableCell className="text-right">
                         <TeamRemoveButton memberId={m.id} email={m.email ?? m.phone ?? "This person"} />

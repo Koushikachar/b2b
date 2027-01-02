@@ -24,7 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDateMed, formatRupees } from "@/lib/format";
+import { formatDateMed, formatDateTime, formatRupees } from "@/lib/format";
 import { BUSINESS_TYPES } from "@/lib/buyer/business-type";
 import { BlockBuyerButton } from "@/components/dashboard/block-buyer-button";
 import { customerLabel } from "@/lib/supplier/customers";
@@ -267,7 +267,7 @@ export function CustomerTable({
                         {[row.phone, row.email].filter(Boolean).join(" · ")}
                       </span>
                       {row.lastOrderAt ? (
-                        <span className="block text-xs text-muted-foreground">Last order {formatDateMed(row.lastOrderAt)}</span>
+                        <span className="block text-xs text-muted-foreground">Last order {formatDateTime(row.lastOrderAt)}</span>
                       ) : null}
                       {row.duplicate ? (
                         <span className="mt-0.5 block">

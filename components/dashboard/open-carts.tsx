@@ -12,7 +12,7 @@ import { Card } from "@/components/ui/card"
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
-import { formatDateMed, formatMoney } from "@/lib/format"
+import { formatDateTime, formatMoney } from "@/lib/format"
 import { publicImageUrl } from "@/lib/storage"
 import { whatsappContactLink } from "@/lib/orders/whatsapp-link"
 import { customerLabel } from "@/lib/supplier/customers"
@@ -25,9 +25,6 @@ const WIDE = 10
 const NARROW = 6
 
 type Part = "all" | "reached" | "below"
-
-/** "15:40", the same on the server and in every browser. */
-const timeIn = (value: string) => new Date(value).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })
 
 /**
  * Who has what in their cart, or in a checkout they started, with a WhatsApp reminder the team
@@ -152,7 +149,7 @@ export function OpenCarts({ carts, shop, credits, cartUrl, minimum, checkouts = 
                     <div className="sm:text-right">
                       <p className="text-lg leading-6 font-bold tabular-nums">{money(Math.round(cart.value))}</p>
                       <p className="text-sm text-muted-foreground">
-                        {cart.items.length} {cart.items.length === 1 ? "product" : "products"} · {formatDateMed(cart.updatedAt)}{checkouts ? `, ${timeIn(cart.updatedAt)}` : null}
+                        {cart.items.length} {cart.items.length === 1 ? "product" : "products"} · {formatDateTime(cart.updatedAt)}
                       </p>
                     </div>
                     {checkouts ? (

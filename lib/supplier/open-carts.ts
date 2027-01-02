@@ -112,6 +112,18 @@ export async function getOpenCarts(supabase: SupabaseClient, supplierId: string,
   });
 }
 
+/** Checkouts opened by the team's own accounts: left out of every number, but said on the page. */
+export async function countTeamCheckouts(supabase: SupabaseClient, supplierId: string, storeId: string, from: Date | null, to: Date): Promise<number> {
+  let query = supabase
+    .rpc("platform_checkouts", { p_company: supplierId, p_store: storeId }, { head: true, count: "exact" })
+    .eq("team", true)
+    .lt("updated_at", to.toISOString());
+  if (from) query = query.gte("updated_at", from.toISOString());
+  const { count, error } = await query;
+  if (error) console.error("Team checkouts failed:", error.message);
+  return count ?? 0;
+}
+
 type CheckoutRow = {
   id: string;
   buyer_id: string;
@@ -127,6 +139,7 @@ export async function getCheckouts(supabase: SupabaseClient, supplierId: string,
   const rows = await fetchAllRows<CheckoutRow>("Checkouts", (offset, limit) => {
     let query = supabase
       .rpc("platform_checkouts", { p_company: supplierId, p_store: storeId })
+      .eq("team", false)
       .lt("updated_at", to.toISOString())
       .order("updated_at", { ascending: false })
       .order("id")

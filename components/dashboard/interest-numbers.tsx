@@ -10,6 +10,7 @@ export async function InterestNumbers({ supplierId, storeId, range }: { supplier
   const { from, to } = resolveRangeBounds(range)
   let started = supabase
     .rpc("platform_checkouts", { p_company: supplierId, p_store: storeId }, { head: true, count: "exact" })
+    .eq("team", false)
     .lt("updated_at", to.toISOString())
   if (from) started = started.gte("updated_at", from.toISOString())
   const [products, { count, error }] = await Promise.all([

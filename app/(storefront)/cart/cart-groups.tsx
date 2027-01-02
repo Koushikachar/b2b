@@ -191,7 +191,8 @@ export function CartGroups({
 
       {/* Stays put on the right while the product list scrolls (desktop). */}
       <section aria-labelledby="order-summary-title" className="h-fit lg:sticky lg:top-32">
-        <Card className="rounded-lg p-4">
+        {/* gap-0: the rows bring their own spacing. */}
+        <Card className="gap-0! rounded-lg p-4">
           <h2 id="order-summary-title" className="text-sm font-bold tracking-tight">
             Order summary
           </h2>

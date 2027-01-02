@@ -45,6 +45,21 @@ const IST_DAY = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
+const IST_CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+/** "2 Jan 2027, 3:40 pm" in India. Put together by hand: browsers and the server differ in how they write "pm". */
+export function formatDateTime(value: string | Date): string {
+  const date = value instanceof Date ? value : new Date(value);
+  const [hour, minute] = IST_CLOCK.format(date).split(":");
+  return `${formatDateMed(date)}, ${Number(hour) % 12 || 12}:${minute} ${Number(hour) < 12 ? "am" : "pm"}`;
+}
+
+/** Day and time for Excel, which sorts correctly as text: "2027-01-02 15:40". */
+export function istStamp(value: string | Date): string {
+  const date = value instanceof Date ? value : new Date(value);
+  return `${istDay(date)} ${IST_CLOCK.format(date)}`;
+}
+
 /** The Indian calendar day as YYYY-MM-DD (toISOString gives the UTC day). */
 export function istDay(value: Date = new Date()): string {
   return IST_DAY.format(value);

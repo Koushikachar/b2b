@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
@@ -28,12 +27,11 @@ export function CartLineControls({
   quantity: number;
   moq: number;
 }) {
-  const router = useRouter();
   const [error, setError] = useState("");
   // The stepper never goes below the line's MOQ; only Remove deletes a line.
   const floor = Math.max(1, moq);
   // Displayed value: optimistic while stepping or typing, reconciled with the
-  // server truth below once a refresh lands.
+  // server truth below once the new cart lands.
   const [draft, setDraft] = useState(String(quantity));
   const [busy, setBusy] = useState(false);
 
@@ -66,6 +64,7 @@ export function CartLineControls({
     inFlightRef.current = true;
     setBusy(true);
     setError("");
+    // The new cart comes back with the answer (revalidatePath in the action).
     void updateCartQty({ ok: true, message: "" }, fd)
       .then((result) => {
         if (!result.ok) {
@@ -73,9 +72,7 @@ export function CartLineControls({
           // Drop back to the last quantity the server actually holds.
           setDraft(String(quantity));
           targetRef.current = quantity;
-          return;
         }
-        router.refresh();
       })
       .finally(() => {
         inFlightRef.current = false;
@@ -141,9 +138,7 @@ export function CartLineControls({
       if (!result.ok) {
         setError(result.message);
         setBusy(false);
-        return;
       }
-      router.refresh();
     });
   }
 

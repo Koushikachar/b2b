@@ -27,7 +27,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAuthUser } from "@/lib/auth/session";
 import { LOGIN_PATH } from "@/lib/auth/paths";
 import { getSupplierContext } from "@/lib/auth/guard";
-import { formatRupees, formatDateMed } from "@/lib/format";
+import { formatDateMed, formatDateTime, formatRupees } from "@/lib/format";
 import { orderAmount } from "@/lib/orders/quotation";
 import { KpiStat } from "@/components/dashboard/kpi-stat";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -110,7 +110,7 @@ export default async function CustomerDetailPage({
                   {detail.category === "signedup" ? "Signed up, no order" : detail.category === "new" ? "New" : detail.category === "returning" ? "Returning" : "Imported"}
                 </span>
                 <span>·</span>
-                <span>Customer since {formatDateMed(detail.customer.created_at)}</span>
+                <span>Customer since {formatDateTime(detail.customer.created_at)}</span>
                 {detail.blockedUntil ? <Badge variant="destructive">{blockLabel(detail.blockedUntil, formatDateMed)}</Badge> : null}
               </>
             ) : (
@@ -270,7 +270,7 @@ export default async function CustomerDetailPage({
                         <TableRow key={order.id}>
                           <TableCell className="text-xs font-semibold tabular-nums">{order.reference}</TableCell>
                           <TableCell className="hidden whitespace-nowrap text-muted-foreground sm:table-cell">
-                            {formatDateMed(order.created_at)}
+                            {formatDateTime(order.created_at)}
                           </TableCell>
                           <TableCell className="text-right font-medium tabular-nums">
                             {formatRupees(orderAmount(order.subtotal, order.quotations))}
@@ -306,7 +306,7 @@ export default async function CustomerDetailPage({
                           ) : null}
                         </span>
                         <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">
-                          {formatDateMed(item.created_at)}
+                          {formatDateTime(item.created_at)}
                         </span>
                       </li>
                     ))}

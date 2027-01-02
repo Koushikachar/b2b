@@ -1,4 +1,4 @@
-import { istDay } from "@/lib/format";
+import { istDay, istStamp } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { getSupplierContext } from "@/lib/auth/guard";
 import { parseDashboardRange, resolveRangeBounds } from "@/lib/supplier/analytics";
@@ -74,7 +74,7 @@ export async function GET(request: Request) {
         row.name === "Name not added" ? "" : row.name, row.phone, row.email, row.city, row.orderCount, row.totalSales, row.category, row.source,
         row.phoneVerified ? "Yes" : "No", row.marketing == null ? "" : row.marketing ? "Yes" : "No",
         BUSINESS_TYPES.find((type) => type.value === row.businessType)?.label, row.gstin, row.address,
-        row.lastOrderAt ? istDay(new Date(row.lastOrderAt)) : "",
+        row.lastOrderAt ? istStamp(row.lastOrderAt) : "",
         ...BUYER_QUESTIONS.map((q) => (row.buyer_id ? answered.get(row.buyer_id)?.[q.key]?.join(", ") : "")),
       ]),
     }]);

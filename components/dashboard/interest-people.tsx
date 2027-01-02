@@ -8,7 +8,7 @@ import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { formatDateMed } from "@/lib/format"
+import { formatDateTime } from "@/lib/format"
 import { customerLabel } from "@/lib/supplier/customers"
 import type { InterestPerson } from "@/lib/supplier/interest-analytics"
 
@@ -96,7 +96,7 @@ export function InterestPeople({ people, names }: {
                     {p.other ? <span className="text-sm text-muted-foreground">“{p.other}”</span> : null}
                   </span>
                 </TableCell>
-                <TableCell className="text-right whitespace-nowrap text-muted-foreground">{formatDateMed(p.answeredAt)}</TableCell>
+                <TableCell className="text-right whitespace-nowrap text-muted-foreground">{formatDateTime(p.answeredAt)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

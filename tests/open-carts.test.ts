@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest"
 vi.mock("@/lib/storefront", () => ({ fetchCustomerPriceMap: vi.fn() }))
 vi.mock("@/lib/supplier/interest-analytics", () => ({ allCustomers: vi.fn() }))
 
+import { formatDateTime, istStamp } from "@/lib/format"
 import type { CustomerPrices } from "@/lib/pricing"
 import { cartReminder, reachedMinimum } from "@/lib/supplier/cart-reminder"
 import { groupCarts, type CartRow } from "@/lib/supplier/open-carts"
@@ -20,6 +21,12 @@ const carts = groupCarts(
   [anu],
   new Map([["Mug", "mug.webp"]]),
 )
+
+it("writes the time in India, also just after midnight and at noon", () => {
+  expect(formatDateTime("2027-01-01T18:35:00Z")).toBe("2 Jan 2027, 12:05 am")
+  expect(formatDateTime("2027-01-02T06:30:00Z")).toBe("2 Jan 2027, 12:00 pm")
+  expect(istStamp("2027-01-02T10:10:00Z")).toBe("2027-01-02 15:40")
+})
 
 it("makes one cart per customer with today's prices, newest first", () => {
   expect(carts.map((cart) => cart.buyerId)).toEqual(["bo", "anu"])

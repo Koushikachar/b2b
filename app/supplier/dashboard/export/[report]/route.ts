@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAuthUser } from "@/lib/auth/session";
 import { getSupplierContext } from "@/lib/auth/guard";
 import { BUYER_QUESTIONS } from "@/lib/buyer/questions";
-import { istDay } from "@/lib/format";
+import { istDay, istStamp } from "@/lib/format";
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS, type OrderStatus, type PaymentStatus } from "@/lib/orders/lifecycle";
 import { orderAmount } from "@/lib/orders/quotation";
 import { orderSearchFilter, orderSearchTerm } from "@/lib/orders/search";
@@ -76,9 +76,9 @@ async function orders({ supabase, companyId, store, params }: Input): Promise<Xl
   return [
     {
       name: "Orders",
-      columns: [["Order no", 18], ["Date", 12], ["Status", 24], ["Payment", 20], ["Customer", 26], ["Mobile", 14], ["Address", 50], ["City", 18], ["State", 18], ["PIN code", 10], ["Products price", 14], ["GST", 10], ["Wallet used", 12], ["To collect", 12]],
+      columns: [["Order no", 18], ["Date", 17], ["Status", 24], ["Payment", 20], ["Customer", 26], ["Mobile", 14], ["Address", 50], ["City", 18], ["State", 18], ["PIN code", 10], ["Products price", 14], ["GST", 10], ["Wallet used", 12], ["To collect", 12]],
       rows: rows.map((o) => [
-        o.reference, istDay(new Date(o.created_at)), ORDER_STATUS_LABELS[o.status], PAYMENT_STATUS_LABELS[o.payment_status],
+        o.reference, istStamp(o.created_at), ORDER_STATUS_LABELS[o.status], PAYMENT_STATUS_LABELS[o.payment_status],
         o.delivery?.fullName, o.delivery?.phone, deliveryText(o.delivery), o.delivery?.city, o.delivery?.state, o.delivery?.pincode,
         Number(o.subtotal), Number(o.gst_amount ?? 0), Number(o.wallet_amount ?? 0),
         orderAmount(o.subtotal, o.quotations, o.gst_amount ?? 0, o.wallet_amount ?? 0),
@@ -86,10 +86,10 @@ async function orders({ supabase, companyId, store, params }: Input): Promise<Xl
     },
     {
       name: "Products in orders",
-      columns: [["Order no", 18], ["Date", 12], ["Status", 24], ["SKU", 30], ["Product", 60], ["Quantity", 10], ["Unit", 8], ["Price", 10], ["Total", 12]],
+      columns: [["Order no", 18], ["Date", 17], ["Status", 24], ["SKU", 30], ["Product", 60], ["Quantity", 10], ["Unit", 8], ["Price", 10], ["Total", 12]],
       rows: rows.flatMap((o) =>
         (byOrder.get(o.id) ?? []).map((i) => [
-          o.reference, istDay(new Date(o.created_at)), ORDER_STATUS_LABELS[o.status], i.variant?.seller_sku || i.product?.seller_sku,
+          o.reference, istStamp(o.created_at), ORDER_STATUS_LABELS[o.status], i.variant?.seller_sku || i.product?.seller_sku,
           i.variant_label ? `${i.title} — ${i.variant_label}` : i.title, Number(i.quantity), i.unit, Number(i.unit_price),
           Math.round(Number(i.quantity) * Number(i.unit_price) * 100) / 100,
         ]),
@@ -137,11 +137,11 @@ async function products({ supabase, companyId, store, params }: Input): Promise<
   }
   return [{
     name: "Products",
-    columns: [["Product", 60], ["SKU", 32], ["Category", 26], ["Status", 12], ["Shown in shop", 14], ["Stock", 10], ["Base price", 12], ["Buy price", 12], ["MRP", 10], ["Minimum quantity", 16], ["Unit", 8], ["GST %", 8], ["HSN", 12], ["Listed on", 12]],
+    columns: [["Product", 60], ["SKU", 32], ["Category", 26], ["Status", 12], ["Shown in shop", 14], ["Stock", 10], ["Base price", 12], ["Buy price", 12], ["MRP", 10], ["Minimum quantity", 16], ["Unit", 8], ["GST %", 8], ["HSN", 12], ["Listed on", 17]],
     rows: rows.map((p) => [
       p.title, p.seller_sku, p.category?.name, p.status === "approved" ? "Live" : p.status, p.is_hidden ? "Hidden" : p.is_out_of_stock ? "Out of stock" : "Yes",
       p.stock_qty, base.get(p.id), sell.get(p.id), p.mrp == null ? null : Number(p.mrp), p.moq, p.unit, p.gst_rate == null ? null : Number(p.gst_rate), p.hsn_code,
-      p.listed_at ? istDay(new Date(p.listed_at)) : null,
+      p.listed_at ? istStamp(p.listed_at) : null,
     ]),
   }];
 }
@@ -208,8 +208,8 @@ async function soldProducts({ supabase, companyId, store, range }: Input): Promi
   return [
     {
       name: "Products sold",
-      columns: [["Product", 60], ["SKU", 32], ["Category", 26], ["Units sold", 12], ["Orders", 10], ["Sales without GST", 18], ["Last sold", 12]],
-      rows: [...a.soldProducts].sort((x, y) => y.units - x.units).map((p) => [p.title, p.sku, p.category, p.units, p.orders, p.revenue, istDay(new Date(p.lastSoldAt))]),
+      columns: [["Product", 60], ["SKU", 32], ["Category", 26], ["Units sold", 12], ["Orders", 10], ["Sales without GST", 18], ["Last sold", 17]],
+      rows: [...a.soldProducts].sort((x, y) => y.units - x.units).map((p) => [p.title, p.sku, p.category, p.units, p.orders, p.revenue, istStamp(p.lastSoldAt)]),
     },
     { name: "Over time", columns: [["Date", 14], ["Units sold", 12]], rows: a.unitsSeries.map((p) => [p.label, p.units]) },
   ];
@@ -229,8 +229,8 @@ async function interests({ supabase, companyId, store, params }: Input): Promise
   return [
     {
       name: "Who sells what",
-      columns: [["Person", 28], ["Mobile", 14], ["City", 18], ["Categories", 60], ["They also wrote", 30], ["Answered on", 12]],
-      rows: people.map((p) => [p.name ?? "Guest", p.phone, p.city, p.choices.map(nameOf).join(", "), p.other, istDay(new Date(p.answeredAt))]),
+      columns: [["Person", 28], ["Mobile", 14], ["City", 18], ["Categories", 60], ["They also wrote", 30], ["Answered on", 17]],
+      rows: people.map((p) => [p.name ?? "Guest", p.phone, p.city, p.choices.map(nameOf).join(", "), p.other, istStamp(p.answeredAt)]),
     },
     { name: "Categories", columns: [["Category", 30], ["People", 10]], rows: [...counts].sort((a, b) => b[1] - a[1]).map(([value, count]) => [nameOf(value), count]) },
     {
@@ -268,8 +268,8 @@ async function cartSheets({ supabase, companyId, store, range }: Input, started:
   return [
     {
       name: "Customers",
-      columns: [["Name", 28], ["Mobile", 14], ["City", 18], ["Products", 10], ["Cart value without GST", 22], [started ? "Checkout" : "Last change", 12], ["Minimum order reached", 20], ...orderColumn, ["Messages allowed", 17], ["Products and quantities", 90]],
-      rows: list.map((c) => [name(c), c.phone, c.city, c.items.length, c.value, istDay(new Date(c.updatedAt)), reachedMinimum(c, minimum) ? "Yes" : "No", ...orderCell(c), c.marketing ? "Yes" : "No", c.items.map((i) => `${i.title} × ${i.quantity}`).join("; ")]),
+      columns: [["Name", 28], ["Mobile", 14], ["City", 18], ["Products", 10], ["Cart value without GST", 22], [started ? "Checkout" : "Last change", 17], ["Minimum order reached", 20], ...orderColumn, ["Messages allowed", 17], ["Products and quantities", 90]],
+      rows: list.map((c) => [name(c), c.phone, c.city, c.items.length, c.value, istStamp(c.updatedAt), reachedMinimum(c, minimum) ? "Yes" : "No", ...orderCell(c), c.marketing ? "Yes" : "No", c.items.map((i) => `${i.title} × ${i.quantity}`).join("; ")]),
     },
     {
       name: started ? "Products in checkouts" : "Products in carts",

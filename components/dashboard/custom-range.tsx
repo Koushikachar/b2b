@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Calendar03Icon } from "@hugeicons/core-free-icons"
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Spinner } from "@/components/ui/spinner"
 import { istDay } from "@/lib/format"
 import { customDays, rangeLabel, type DashboardRange } from "@/lib/supplier/analytics"
 
@@ -16,11 +17,12 @@ export function CustomRange({ range, base, keep }: { range: DashboardRange; base
   const router = useRouter()
   const chosen = customDays(range)
   const [open, setOpen] = useState(false)
+  const [loading, startLoading] = useTransition()
   const today = istDay()
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger render={<Button size="sm" variant={chosen ? "default" : "outline"} />}>
-        <HugeiconsIcon icon={Calendar03Icon} strokeWidth={2} aria-hidden />
+        {loading ? <Spinner /> : <HugeiconsIcon icon={Calendar03Icon} strokeWidth={2} aria-hidden />}
         {chosen ? rangeLabel(range) : "Custom dates"}
       </PopoverTrigger>
       <PopoverContent align="start">
@@ -30,7 +32,7 @@ export function CustomRange({ range, base, keep }: { range: DashboardRange; base
             event.preventDefault()
             const form = new FormData(event.currentTarget)
             const [from, to] = [String(form.get("from")), String(form.get("to"))].sort()
-            router.push(`${base}?${new URLSearchParams({ ...keep, range: `${from}..${to}` })}`)
+            startLoading(() => router.push(`${base}?${new URLSearchParams({ ...keep, range: `${from}..${to}` })}`))
             setOpen(false)
           }}
         >

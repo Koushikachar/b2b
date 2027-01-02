@@ -14,7 +14,7 @@ import { SITE_URL } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { rangeLabel, parseDashboardRange, resolveRangeBounds } from "@/lib/supplier/analytics";
 import { getDashboardStore } from "@/lib/supplier/dashboard-store";
-import { getCheckouts, type OpenCart } from "@/lib/supplier/open-carts";
+import { countTeamCheckouts, getCheckouts, type OpenCart } from "@/lib/supplier/open-carts";
 import { reachedMinimum } from "@/lib/supplier/cart-reminder";
 import { CREDIT_SHOP, SHOPS, isShopSlug } from "@/shops/shared/slugs";
 
@@ -36,13 +36,15 @@ export default async function CheckoutsPage({ searchParams }: { searchParams: Pr
 
   let carts: OpenCart[] | null = null;
   let minimum = 0;
+  let team = 0;
   try {
     const { from, to } = resolveRangeBounds(range, new Date());
-    const [list, { data: rules }] = await Promise.all([
+    const [list, teamCount, { data: rules }] = await Promise.all([
       getCheckouts(supabase, ctx.companyId, store.id, from, to),
+      countTeamCheckouts(supabase, ctx.companyId, store.id, from, to),
       supabase.from("stores").select("min_order_value").eq("id", store.id).single(),
     ]);
-    [carts, minimum] = [list, Number(rules?.min_order_value ?? 0)];
+    [carts, team, minimum] = [list, teamCount, Number(rules?.min_order_value ?? 0)];
   } catch (error) {
     console.error("Checkouts failed:", (error as Error).message);
   }
@@ -79,6 +81,11 @@ export default async function CheckoutsPage({ searchParams }: { searchParams: Pr
             <KpiStat label="Did not order" value={waiting.length} caption={`${worth(waiting)}, without GST`} />
             {minimum > 0 ? <KpiStat label="Reached the minimum order" value={ready.length} caption={`${worth(ready)} · minimum ${formatMoney(minimum, credits)}`} /> : null}
           </div>
+          {team > 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {team === 1 ? "1 checkout" : `${team} checkouts`} by your own team in this period {team === 1 ? "is" : "are"} not shown or counted.
+            </p>
+          ) : null}
           {carts.length === 0 ? (
             <Empty>
               <EmptyTitle>No checkouts in this period</EmptyTitle>

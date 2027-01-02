@@ -3,7 +3,7 @@ import { Wallet01Icon } from "@hugeicons/core-free-icons";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { WalletChangeButton } from "@/components/dashboard/wallet-change-button";
-import { formatDateMed, formatRupees } from "@/lib/format";
+import { formatDateTime, formatRupees } from "@/lib/format";
 import type { CustomerWallet } from "@/lib/supplier/customer-queries";
 
 /** One buyer's Direct2Hub wallet or Dropship credits: balance, add / remove and latest entries. */
@@ -52,7 +52,7 @@ export function CustomerWalletCard({
                 <div className="min-w-0">
                   <p className="break-words">{entry.description}</p>
                   <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    {formatDateMed(entry.created_at)}
+                    {formatDateTime(entry.created_at)}
                     {entry.reason === "supplier_adjustment" ? (
                       <Badge variant="secondary">{entry.direction === "credit" ? "Added by you" : "Removed by you"}</Badge>
                     ) : null}

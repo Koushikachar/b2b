@@ -16,7 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { StatusBadge } from "@/components/dashboard/status-badge"
-import { formatRupees } from "@/lib/format"
+import { formatDateTime, formatRupees } from "@/lib/format"
 
 export type SupplierOrderListItem = {
   id: string
@@ -29,15 +29,6 @@ export type SupplierOrderListItem = {
   buyerPhone: string | null
   createdAt: string
   updatedAt: string
-}
-
-function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
 }
 
 export function SupplierOrdersTable({
@@ -135,7 +126,7 @@ export function SupplierOrdersTable({
                       ) : null}
                     </TableCell>
                     <TableCell className="text-sm whitespace-nowrap text-muted-foreground">
-                      {formatDate(order.createdAt)}
+                      {formatDateTime(order.createdAt)}
                     </TableCell>
                     <TableCell className="text-right text-sm tabular-nums">
                       {order.itemCount}
@@ -189,7 +180,7 @@ export function SupplierOrdersTable({
                       <p className="truncate text-xs text-muted-foreground">
                         {order.buyerName ?? "Buyer"}
                         {order.buyerPhone ? ` · ${order.buyerPhone}` : ""} ·{" "}
-                        {formatDate(order.createdAt)}
+                        {formatDateTime(order.createdAt)}
                       </p>
                     </div>
                     <StatusBadge status="order" value={order.status} />
