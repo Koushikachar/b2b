@@ -28,7 +28,7 @@ export default function PrivacyPage() {
               <li>Account details: email address, name, mobile number and profile photo.</li>
               <li>Business details: GSTIN, business name and address, and supplier verification documents.</li>
               <li>Delivery addresses you save, and your orders, quotations, payments and wallet activity.</li>
-              <li>Usage information: pages and products viewed, searches and items added to cart. If you allow messages, we may remind you about products left in your cart. Without logging in, your cart stays in your own browser for 24 hours.</li>
+              <li>Usage information: pages and products viewed, searches and items added to cart. If you allow messages, we may remind you about products left in your cart. Without logging in, your cart stays in your own browser for 7 days.</li>
                 <li>Your answer to &ldquo;Which products do you sell most?&rdquo;, if you choose to give one, for each shop you use.</li>
                 <li>Your answers to our short questions, such as your state and where you sell, if you choose to give them.</li>
                 <li>Logos, designs and box sizes you send us for custom packaging.</li>

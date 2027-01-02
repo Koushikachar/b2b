@@ -15,7 +15,7 @@ import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import { CartSuggestions } from "@/components/storefront/cart-suggestions";
 import { readGuestCart } from "@/lib/buyer/guest-cart";
-import { GUEST_CART_HOURS, GUEST_CART_LOGIN } from "@/lib/guest-cart";
+import { GUEST_CART_DAYS, GUEST_CART_LOGIN } from "@/lib/guest-cart";
 import { CartGroups } from "./cart-groups";
 
 export const metadata: Metadata = {
@@ -65,7 +65,7 @@ export default async function CartPage() {
         <div className="mt-4 flex flex-col gap-3 rounded-lg border border-brand-200 bg-brand-50 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm">
             <span className="block font-semibold">You are not logged in</span>
-            Your cart is only on this device and is cleared after {GUEST_CART_HOURS} hours. Log in to keep it and order.
+            Your cart is only on this device and is cleared after {GUEST_CART_DAYS} days. Log in to keep it and order.
           </p>
           <Button nativeButton={false} className="shrink-0" render={<Link href={GUEST_CART_LOGIN} />}>Log in and keep my cart</Button>
         </div>

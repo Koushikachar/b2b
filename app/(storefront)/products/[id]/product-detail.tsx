@@ -30,6 +30,7 @@ import { PackageDetail } from "@/shops/package/product-page"
 import { closestProducts } from "@/shops/package/sizes-and-prices"
 import { ProductActionsIsland, ProductWishlistIcon } from "./product-actions-island"
 import { ProductHighlights } from "./product-highlights"
+import { ProfitCalculator } from "./profit-calculator"
 import { ProductServiceOptions } from "./product-service-options"
 import { ProductStoreCard } from "./product-store-card"
 import {
@@ -196,6 +197,7 @@ export function ProductDetail({ product }: { product: Product }) {
             title={product.title}
             negotiable={product.negotiable}
             youtubeId={product.youtube_id}
+            downloadable
           />
         </div>
 
@@ -232,6 +234,11 @@ export function ProductDetail({ product }: { product: Product }) {
           </div>
 
           <ProductHighlights rows={highlightRows(product)} />
+
+          {/* Dropship has no calculator (owner). */}
+          {pricing && product.store_slug !== "dropshopping" ? (
+            <ProfitCalculator pricing={pricing} gstRate={Number(product.gst_rate ?? 0)} moq={product.moq} />
+          ) : null}
 
           {supplier && (
             <ProductStoreCard supplier={supplier} storeSlug={product.store_slug ?? null} />

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CheckmarkCircle01Icon, PlayIcon } from "@hugeicons/core-free-icons";
+import { PhotoDownload } from "@/components/storefront/photo-download";
 import { publicTransformedImageUrl } from "@/lib/storage";
 import { youtubeEmbedUrl, youtubeThumbUrl } from "@/lib/supplier/products";
 import {
@@ -27,6 +28,7 @@ export function ProductGallery({
   youtubeId = null,
   showIndex = 0,
   finished = false,
+  downloadable = false,
 }: {
   images: GalleryImage[];
   title: string;
@@ -37,6 +39,8 @@ export function ProductGallery({
   showIndex?: number;
   /** Photos already sized and compressed for the web: shown without compressing them again. */
   finished?: boolean;
+  /** Shops for resellers: they need the photos for their own listings. */
+  downloadable?: boolean;
 }) {
   const [active, setActive] = useState(0);
   const slideCount = images.length + (youtubeId ? 1 : 0);
@@ -135,6 +139,11 @@ export function ProductGallery({
               Negotiable
             </span>
           )}
+          {downloadable && images.length > 0 ? (
+            <div className="absolute top-3 right-3">
+              <PhotoDownload paths={images.map((image) => image.path)} current={active === videoIndex ? -1 : active} title={title} />
+            </div>
+          ) : null}
           {/* Position dots (mobile, where thumbnails are secondary to swiping). */}
           {slideCount > 1 && (
             <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1.5 lg:hidden" aria-hidden>

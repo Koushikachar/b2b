@@ -2,12 +2,12 @@ import { LOGIN_PATH } from "@/lib/auth/paths";
 import { SHOP_SLUGS, isShopSlug, type ShopSlug } from "@/shops/shared/slugs";
 
 // The cart of someone who has not logged in. It lives in a cookie of their own browser for a
-// day and moves to their account when they log in (mergeGuestCart). Nothing is stored about them.
+// week and moves to their account when they log in (mergeGuestCart). Nothing is stored about them.
 
 export type GuestLine = { productId: string; variantId: string | null; quantity: number; shop: ShopSlug };
 
 export const GUEST_CART_COOKIE = "d2h_guest_cart";
-export const GUEST_CART_HOURS = 24;
+export const GUEST_CART_DAYS = 7;
 /** After logging in they see their cart, with everything they added. */
 export const GUEST_CART_LOGIN = `${LOGIN_PATH}?next=/cart`;
 /** Keeps the cookie well under the 4 KB a browser accepts. */

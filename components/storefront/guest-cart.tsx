@@ -11,7 +11,7 @@ import { toast } from "@/components/ui/toast"
 import { firstTimeThisSession } from "@/components/storefront/use-popup-turn"
 import { mergeGuestCart } from "@/lib/buyer/cart-actions"
 import { onGuestAdd } from "@/lib/cart-count-event"
-import { GUEST_CART_HOURS, GUEST_CART_LOGIN } from "@/lib/guest-cart"
+import { GUEST_CART_DAYS, GUEST_CART_LOGIN } from "@/lib/guest-cart"
 
 /** A guest added something: says once per visit how to keep the cart, then with a short message. */
 export function GuestCartPrompt() {
@@ -20,7 +20,7 @@ export function GuestCartPrompt() {
     () =>
       onGuestAdd(() => {
         if (firstTimeThisSession("d2h:guest-cart-told")) setOpen(true)
-        else toast.add({ type: "success", title: "Added to cart", description: `Log in to keep it. We clear it after ${GUEST_CART_HOURS} hours.` })
+        else toast.add({ type: "success", title: "Added to cart", description: `Log in to keep it. We clear it after ${GUEST_CART_DAYS} days.` })
       }),
     [],
   )
@@ -35,7 +35,7 @@ export function GuestCartPrompt() {
           <div>
             <DialogTitle className="text-lg leading-tight font-bold tracking-tight">Added to your cart</DialogTitle>
             <DialogDescription className="mt-1">
-              You are not logged in, so your cart is only on this device and is cleared after {GUEST_CART_HOURS} hours. Log in with your mobile number to keep it and order.
+              You are not logged in, so your cart is only on this device and is cleared after {GUEST_CART_DAYS} days. Log in with your mobile number to keep it and order.
             </DialogDescription>
           </div>
         </div>

@@ -1,13 +1,13 @@
 import "server-only";
 
 import { cookies } from "next/headers";
-import { GUEST_CART_COOKIE, GUEST_CART_HOURS, decodeGuestCart, encodeGuestCart, type GuestLine } from "@/lib/guest-cart";
+import { GUEST_CART_COOKIE, GUEST_CART_DAYS, decodeGuestCart, encodeGuestCart, type GuestLine } from "@/lib/guest-cart";
 
 export async function readGuestCart(): Promise<GuestLine[]> {
   return decodeGuestCart((await cookies()).get(GUEST_CART_COOKIE)?.value);
 }
 
-/** Server actions only. Every change keeps the cart for another day. */
+/** Server actions only. Every change keeps the cart for another week. */
 export async function writeGuestCart(lines: readonly GuestLine[]): Promise<void> {
   const jar = await cookies();
   if (lines.length === 0) {
@@ -19,6 +19,6 @@ export async function writeGuestCart(lines: readonly GuestLine[]): Promise<void>
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     httpOnly: true,
-    maxAge: GUEST_CART_HOURS * 60 * 60,
+    maxAge: GUEST_CART_DAYS * 24 * 60 * 60,
   });
 }

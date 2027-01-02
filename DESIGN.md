@@ -425,6 +425,10 @@ page owns only the clearance for its own mobile buy bar.
 - Highlights: two-column spec table (HSN Code, GST Rate, Carton Qty, Weight)
   with thin `foreground` rules. Values come from `getProduct`; missing values
   render `—`, never invented.
+- Profit calculator (`profit-calculator.tsx`; Core and Select, never Dropship or Package): one closed
+  row under Highlights. Only the pieces are filled in, and the result says it is an estimate.
+- Photo download (`photo-download.tsx`, not in Package): outline button on the large photo; this photo
+  or all photos as one ZIP, always JPG.
 - Store card: real `storefront_suppliers` data only (name, verified badge,
   location) and a "View More Information" link to `/store/[companyId]`. There
   are no rating/review columns, so no rating or review count is shown.
