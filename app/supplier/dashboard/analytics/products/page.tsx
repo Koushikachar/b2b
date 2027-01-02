@@ -20,7 +20,7 @@ import { getSupplierContext } from "@/lib/auth/guard";
 import { publicTransformedImageUrl } from "@/lib/storage";
 import { formatRupees } from "@/lib/format";
 import {
-  DASHBOARD_RANGE_LABELS,
+  rangeLabel,
   parseDashboardRange,
 } from "@/lib/supplier/analytics";
 import { getProductAnalytics } from "@/lib/supplier/product-analytics";
@@ -75,7 +75,7 @@ export default async function ProductsAnalyticsPage({
         <div>
           <h1 className="text-xl font-bold tracking-tight">Products analytics</h1>
           <p className="text-sm text-muted-foreground">
-            {DASHBOARD_RANGE_LABELS[range]} · paid orders only · units sold and revenue (without GST)
+            {rangeLabel(range)} · paid orders only · units sold and revenue (without GST)
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -103,7 +103,7 @@ export default async function ProductsAnalyticsPage({
                   />
                 </CardTitle>
                 <CardDescription>
-                  {analytics.totalUnits} units sold · {DASHBOARD_RANGE_LABELS[range].toLowerCase()}
+                  {analytics.totalUnits} units sold · {rangeLabel(range, true)}
                 </CardDescription>
               </CardHeader>
               <CardContent>

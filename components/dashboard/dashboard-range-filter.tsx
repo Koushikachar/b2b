@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { CustomRange } from "@/components/dashboard/custom-range";
 import {
   DASHBOARD_RANGES,
   DASHBOARD_RANGE_LABELS,
@@ -7,8 +8,8 @@ import {
 } from "@/lib/supplier/analytics";
 
 /**
- * Date-range presets as link buttons (same GET-searchParams pattern as the
- * product tabs). Server-rendered, no client state; charts + metrics below
+ * Date-range presets as link buttons, then any dates (same GET-searchParams pattern as the
+ * product tabs). Charts + metrics below
  * read the same `?range=` value.
  */
 export function DashboardRangeFilter({
@@ -35,6 +36,7 @@ export function DashboardRangeFilter({
           {DASHBOARD_RANGE_LABELS[preset]}
         </Button>
       ))}
+      <CustomRange key={range} range={range} base={base} keep={keep} />
     </nav>
   );
 }

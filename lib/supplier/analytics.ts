@@ -4,6 +4,7 @@ import { mergeVisitors } from "@/lib/supplier/visitors";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { latestAcceptedQuotation } from "@/lib/orders/quotation";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
+import { formatDateMed } from "@/lib/format";
 import { EPHEMERAL_SESSION_LIKE } from "@/lib/storefront/session-cookie";
 
 export const DASHBOARD_RANGES = [
@@ -16,10 +17,28 @@ export const DASHBOARD_RANGES = [
   "lifetime",
 ] as const;
 
-export type DashboardRange = (typeof DASHBOARD_RANGES)[number];
+type RangePreset = (typeof DASHBOARD_RANGES)[number];
+
+/** A preset, or chosen dates: "2026-12-01..2026-12-31", both days included (India time). */
+export type DashboardRange = RangePreset | `${string}..${string}`;
+
+const isPreset = (range: string): range is RangePreset => (DASHBOARD_RANGES as readonly string[]).includes(range);
+
+const istMidnight = (day: string): Date => new Date(`${day}T00:00:00+05:30`);
+
+/** First and last day of chosen dates; null for a preset or anything that is not two real dates in order. */
+export function customDays(range: string): [string, string] | null {
+  const match = /^(20\d\d-\d\d-\d\d)\.\.(20\d\d-\d\d-\d\d)$/.exec(range);
+  if (!match || match[1] > match[2]) return null;
+  // "2026-02-31" rolls over to March: not a real date.
+  const real = (day: string) => !Number.isNaN(Date.parse(day)) && new Date(`${day}T00:00:00Z`).toISOString().startsWith(day);
+  return real(match[1]) && real(match[2]) ? [match[1], match[2]] : null;
+}
 
 /** Number of whole calendar days a preset includes, including today. */
 export function rangeDayCount(range: DashboardRange): number {
+  const days = customDays(range);
+  if (days) return Math.round((istMidnight(days[1]).getTime() - istMidnight(days[0]).getTime()) / DAY_MS) + 1;
   switch (range) {
     case "today":
     case "yesterday":
@@ -32,12 +51,12 @@ export function rangeDayCount(range: DashboardRange): number {
       return 90;
     case "1y":
       return 365;
-    case "lifetime":
+    default:
       return 0;
   }
 }
 
-export const DASHBOARD_RANGE_LABELS: Record<DashboardRange, string> = {
+export const DASHBOARD_RANGE_LABELS: Record<RangePreset, string> = {
   today: "Today",
   yesterday: "Yesterday",
   "7d": "Last 7 days",
@@ -47,10 +66,16 @@ export const DASHBOARD_RANGE_LABELS: Record<DashboardRange, string> = {
   lifetime: "Lifetime",
 };
 
+/** "Last 7 days", or "1 Dec 2026 – 31 Dec 2026"; `inText` fits it into the middle of a sentence. */
+export function rangeLabel(range: DashboardRange, inText = false): string {
+  const days = customDays(range);
+  if (days) return [...new Set(days)].map((day) => formatDateMed(istMidnight(day))).join(" – ");
+  const label = DASHBOARD_RANGE_LABELS[range as RangePreset];
+  return inText ? label.toLowerCase() : label;
+}
+
 export function parseDashboardRange(raw: unknown): DashboardRange {
-  if (typeof raw === "string" && (DASHBOARD_RANGES as readonly string[]).includes(raw)) {
-    return raw as DashboardRange;
-  }
+  if (typeof raw === "string" && (isPreset(raw) || customDays(raw))) return raw as DashboardRange;
   return "30d";
 }
 
@@ -82,6 +107,11 @@ export function startOfIstDay(date: Date): Date {
  * presets are aligned to the start of the first included IST day.
  */
 export function resolveRangeBounds(range: DashboardRange, now: Date = new Date()): RangeBounds {
+  const days = customDays(range);
+  if (days) {
+    const end = new Date(istMidnight(days[1]).getTime() + DAY_MS);
+    return { from: istMidnight(days[0]), to: end < now ? end : now };
+  }
   const todayStart = startOfIstDay(now);
   switch (range) {
     case "today":

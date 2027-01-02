@@ -17,7 +17,7 @@ import { LOGIN_PATH } from "@/lib/auth/paths"
 import { getSupplierContext } from "@/lib/auth/guard"
 import { formatRupees } from "@/lib/format"
 import {
-  DASHBOARD_RANGE_LABELS,
+  rangeLabel,
   parseDashboardRange,
 } from "@/lib/supplier/analytics"
 import { getSalesAnalytics } from "@/lib/supplier/sales-analytics"
@@ -82,7 +82,7 @@ export default async function SalesAnalyticsPage({
         <div>
           <h1 className="text-xl font-bold tracking-tight">Sales analytics</h1>
           <p className="text-sm text-muted-foreground">
-            {DASHBOARD_RANGE_LABELS[range]} · paid orders only, by payment date · compared with the previous period
+            {rangeLabel(range)} · paid orders only, by payment date · compared with the previous period
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">

@@ -16,8 +16,10 @@ import type { AccountStore } from "@/lib/supplier/account-stores";
 import { deliveryText } from "@/lib/supplier/customer-queries";
 import { getDashboardStore } from "@/lib/supplier/dashboard-store";
 import { allCustomers, getInterestPeople, getQuestionPeople } from "@/lib/supplier/interest-analytics";
-import { getOpenCarts, type OpenCart } from "@/lib/supplier/open-carts";
+import { getCheckouts, getOpenCarts, type OpenCart } from "@/lib/supplier/open-carts";
+import { reachedMinimum } from "@/lib/supplier/cart-reminder";
 import { canAccess, type DashboardArea } from "@/lib/supplier/permissions";
+import { getViewedProducts } from "@/lib/supplier/viewed-products";
 import { getProductAnalytics } from "@/lib/supplier/product-analytics";
 import { getSalesAnalytics } from "@/lib/supplier/sales-analytics";
 import { getTrafficAnalytics } from "@/lib/supplier/traffic-analytics";
@@ -239,19 +241,38 @@ async function interests({ supabase, companyId, store, params }: Input): Promise
   ];
 }
 
-/** Carts that are not ordered yet: one sheet of customers, one of the products in their carts. */
-async function carts({ supabase, companyId, store, range }: Input): Promise<XlsxSheet[]> {
+/** Every product looked at or put in a cart, most viewed first. */
+async function viewedProducts({ supabase, companyId, store, range }: Input): Promise<XlsxSheet[]> {
+  const list = await getViewedProducts(supabase, companyId, range, store.id);
+  return [{
+    name: "Most viewed",
+    columns: [["Place", 8], ["Product", 60], ["SKU", 32], ["Views", 10], ["People who viewed", 18], ["Times added to cart", 18], ["People who added", 18], ["Can be ordered", 14]],
+    rows: list.map((p, i) => [i + 1, p.title, p.sku, p.views, p.viewers, p.adds, p.adders, p.inStock ? "Yes" : "No"]),
+  }];
+}
+
+const carts = (input: Input) => cartSheets(input, false);
+const checkouts = (input: Input) => cartSheets(input, true);
+
+/** Open carts or started checkouts: one sheet of customers, one of their products. */
+async function cartSheets({ supabase, companyId, store, range }: Input, started: boolean): Promise<XlsxSheet[]> {
   const { from, to } = resolveRangeBounds(range, new Date());
-  const list = await getOpenCarts(supabase, companyId, store.id, from, to);
+  const [list, { data: rules }] = await Promise.all([
+    (started ? getCheckouts : getOpenCarts)(supabase, companyId, store.id, from, to),
+    supabase.from("stores").select("min_order_value").eq("id", store.id).single(),
+  ]);
+  const minimum = Number(rules?.min_order_value ?? 0);
+  const orderColumn = started ? ([["Order", 20]] as const) : [];
+  const orderCell = (c: OpenCart) => (started ? [c.orderReference ?? "Not ordered"] : []);
   const name = (cart: OpenCart) => (cart.name === "Name not added" ? "" : cart.name);
   return [
     {
       name: "Customers",
-      columns: [["Name", 28], ["Mobile", 14], ["City", 18], ["Products", 10], ["Cart value without GST", 22], ["Last change", 12], ["Messages allowed", 17], ["In their cart", 90]],
-      rows: list.map((c) => [name(c), c.phone, c.city, c.items.length, c.value, istDay(new Date(c.updatedAt)), c.marketing ? "Yes" : "No", c.items.map((i) => `${i.title} × ${i.quantity}`).join("; ")]),
+      columns: [["Name", 28], ["Mobile", 14], ["City", 18], ["Products", 10], ["Cart value without GST", 22], [started ? "Checkout" : "Last change", 12], ["Minimum order reached", 20], ...orderColumn, ["Messages allowed", 17], ["Products and quantities", 90]],
+      rows: list.map((c) => [name(c), c.phone, c.city, c.items.length, c.value, istDay(new Date(c.updatedAt)), reachedMinimum(c, minimum) ? "Yes" : "No", ...orderCell(c), c.marketing ? "Yes" : "No", c.items.map((i) => `${i.title} × ${i.quantity}`).join("; ")]),
     },
     {
-      name: "Products in carts",
+      name: started ? "Products in checkouts" : "Products in carts",
       columns: [["Name", 28], ["Mobile", 14], ["Product", 60], ["SKU", 30], ["Quantity", 10], ["Total without GST", 18], ["Can be ordered", 14]],
       rows: list.flatMap((c) => c.items.map((i) => [name(c), c.phone, i.title, i.sku, i.quantity, i.total, i.inStock ? "Yes" : "No"])),
     },
@@ -264,6 +285,8 @@ const REPORTS: Record<string, { area: DashboardArea; build: (input: Input) => Pr
   sales: { area: "all", build: sales },
   traffic: { area: "all", build: traffic },
   carts: { area: "all", build: carts },
+  checkouts: { area: "all", build: checkouts },
+  "most-viewed": { area: "all", build: viewedProducts },
   "sold-products": { area: "all", build: soldProducts },
   "what-customers-sell": { area: "all", build: interests },
 };

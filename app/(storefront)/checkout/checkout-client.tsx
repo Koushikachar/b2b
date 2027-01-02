@@ -1,7 +1,7 @@
 "use client";
 
 import { ShopLink } from "@/components/storefront/shop-link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -31,6 +31,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { placeOrder, type CheckoutActionState } from "@/lib/buyer/checkout-actions";
+import { recordCheckoutStart } from "@/lib/buyer/checkout-start";
 import type { CheckoutPreview } from "@/lib/buyer/checkout-queries";
 import type { BuyerAddress } from "@/lib/orders/delivery";
 import { formatDeliveryLine } from "@/lib/orders/delivery";
@@ -67,6 +68,14 @@ export function CheckoutClient({
   // click reuse it, so the server never creates duplicate orders.
   const [requestId] = useState(() => crypto.randomUUID());
   const [state, action, pending] = useActionState(placeOrder, initialState);
+
+  // In the browser, so a prefetched or crawled page is not a started checkout.
+  const recorded = useRef(false);
+  useEffect(() => {
+    if (recorded.current) return;
+    recorded.current = true;
+    void recordCheckoutStart().catch(() => {});
+  }, []);
 
   const defaultAddress = addresses.find((a) => a.isDefault) ?? addresses[0];
   const [addressId, setAddressId] = useState(defaultAddress?.id ?? "");

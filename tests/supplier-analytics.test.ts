@@ -3,6 +3,8 @@ import {
   buildTrendSeries,
   paidProductsValue,
   parseDashboardRange,
+  rangeDayCount,
+  rangeLabel,
   resolvePreviousBounds,
   resolveRangeBounds,
 } from "../lib/supplier/analytics";
@@ -20,6 +22,29 @@ describe("parseDashboardRange", () => {
     expect(parseDashboardRange("lifetime")).toBe("lifetime");
     expect(parseDashboardRange("bogus")).toBe("30d");
     expect(parseDashboardRange(undefined)).toBe("30d");
+  });
+});
+
+describe("chosen dates", () => {
+  const september = parseDashboardRange("2026-09-01..2026-09-30");
+
+  it("includes both days in India time", () => {
+    const { from, to } = resolveRangeBounds(september, NOW);
+    expect([from?.toISOString(), to.toISOString()]).toEqual(["2026-08-31T18:30:00.000Z", "2026-09-30T18:30:00.000Z"]);
+    expect(rangeDayCount(september)).toBe(30);
+    expect(rangeLabel(september)).toMatch(/^1 Sept? 2026 – 30 Sept? 2026$/);
+    expect(resolvePreviousBounds(september, NOW)?.from?.toISOString()).toBe("2026-08-01T18:30:00.000Z");
+  });
+
+  it("stops at this moment when the last day is today or later", () => {
+    expect(resolveRangeBounds("2026-10-13..2026-10-20", NOW).to).toBe(NOW);
+    expect(rangeLabel("2026-10-13..2026-10-13")).toBe("13 Oct 2026");
+  });
+
+  it("refuses dates that are not real or not in order", () => {
+    for (const bad of ["2026-02-31..2026-03-01", "2026-09-30..2026-09-01", "2026-13-01..2026-13-02", "x..y", "2026-09-01"]) {
+      expect(parseDashboardRange(bad)).toBe("30d");
+    }
   });
 });
 

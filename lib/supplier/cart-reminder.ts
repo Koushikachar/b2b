@@ -3,6 +3,9 @@ import type { OpenCart } from "@/lib/supplier/open-carts";
 const round = (value: number) => Math.round(value * 100) / 100;
 const LISTED = 5;
 
+/** Large enough to order in this shop; a shop without a minimum has nothing to reach. */
+export const reachedMinimum = (cart: Pick<OpenCart, "orderable">, minimum: number) => cart.orderable >= minimum;
+
 /** The reminder a team member sends from their own WhatsApp; nothing is sent by itself. */
 export function cartReminder(cart: Pick<OpenCart, "name" | "items" | "value">, shop: string, money: (value: number) => string, cartUrl: string): string {
   const first = cart.name && cart.name !== "Name not added" ? ` ${cart.name.split(/\s+/)[0]}` : "";

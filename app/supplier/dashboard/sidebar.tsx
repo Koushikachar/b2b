@@ -19,6 +19,8 @@ import {
   PuzzleIcon,
   SettingsIcon,
   ShoppingBag01Icon,
+  ShoppingCartCheck01Icon,
+  ViewIcon,
   ShoppingCart01Icon,
   UserGroup02Icon,
   Video01Icon,
@@ -198,6 +200,7 @@ export function SupplierSidebar({
   const productsAnalyticsActive = pathname.startsWith(
     "/supplier/dashboard/analytics/products"
   )
+  const viewsActive = pathname.startsWith("/supplier/dashboard/analytics/views")
   const interestsActive = pathname.startsWith("/supplier/dashboard/analytics/interests")
   const analyticsActive = pathname.startsWith("/supplier/dashboard/analytics")
   const discountsActive = pathname.startsWith("/supplier/dashboard/discounts")
@@ -293,6 +296,7 @@ export function SupplierSidebar({
                   { href: "/supplier/dashboard/analytics/sales", label: "Sales", icon: ChartAverageIcon, active: salesActive },
                   { href: "/supplier/dashboard/analytics/traffic", label: "Traffic", icon: UserGroup02Icon, active: trafficActive },
                   { href: "/supplier/dashboard/analytics/products", label: "Products", icon: Package01Icon, active: productsAnalyticsActive },
+                  { href: "/supplier/dashboard/analytics/views", label: "Most viewed", icon: ViewIcon, active: viewsActive },
                   // Dropship does not ask the question.
                   ...(dropship
                     ? []
@@ -309,6 +313,18 @@ export function SupplierSidebar({
                 >
                   <HugeiconsIcon icon={ShoppingBag01Icon} strokeWidth={2} />
                   <span>Carts</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  render={<Link href="/supplier/dashboard/checkouts" />}
+                  isActive={pathname.startsWith("/supplier/dashboard/checkouts")}
+                  onClick={closeMobile}
+                  tooltip="Checkouts"
+                >
+                  <HugeiconsIcon icon={ShoppingCartCheck01Icon} strokeWidth={2} />
+                  <span>Checkouts</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
 

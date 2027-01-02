@@ -46,11 +46,13 @@ import { getAccountStores } from "@/lib/supplier/account-stores"
 import { formatRupees, stockLabel } from "@/lib/format"
 import { orderAmount } from "@/lib/orders/quotation"
 import {
-  DASHBOARD_RANGE_LABELS,
+  rangeLabel,
   getDashboardMetrics,
   parseDashboardRange,
 } from "@/lib/supplier/analytics"
+import { InterestNumbers } from "@/components/dashboard/interest-numbers"
 import { KpiStat } from "@/components/dashboard/kpi-stat"
+import { KpiRowSkeleton } from "@/components/dashboard/skeletons"
 import {
   AttentionPanel,
   type AttentionItem,
@@ -389,7 +391,7 @@ export default async function SupplierOverviewPage({
             Sales analytics
           </h2>
           <p className="text-sm text-muted-foreground">
-            {DASHBOARD_RANGE_LABELS[range]} · live from your orders and store
+            {rangeLabel(range)} · live from your orders and store
             visits
           </p>
         </div>
@@ -399,6 +401,12 @@ export default async function SupplierOverviewPage({
       {activeStore && isShopSlug(activeStore.slug) && activeStore.slug !== "dropshopping" ? (
         <Suspense fallback={null}>
           <ShopInterestsCard storeId={activeStore.id} shop={activeStore.slug} />
+        </Suspense>
+      ) : null}
+
+      {activeStore ? (
+        <Suspense fallback={<KpiRowSkeleton count={3} />}>
+          <InterestNumbers supplierId={company.id} storeId={activeStore.id} range={range} />
         </Suspense>
       ) : null}
 
@@ -417,7 +425,7 @@ export default async function SupplierOverviewPage({
               <KpiStat
                 label="Total sales"
                 value={formatRupees(metrics.salesTotal)}
-                caption={`${metrics.orderCount} paid order${metrics.orderCount === 1 ? "" : "s"} · products price · ${DASHBOARD_RANGE_LABELS[range].toLowerCase()}`}
+                caption={`${metrics.orderCount} paid order${metrics.orderCount === 1 ? "" : "s"} · products price · ${rangeLabel(range, true)}`}
                 icon={Wallet01Icon}
               />
             </Link>
@@ -479,7 +487,7 @@ export default async function SupplierOverviewPage({
                 <CardTitle>Sales</CardTitle>
                 <CardDescription>
                   Revenue per {metrics.seriesGranularity} ·{" "}
-                  {DASHBOARD_RANGE_LABELS[range].toLowerCase()}
+                  {rangeLabel(range, true)}
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -500,7 +508,7 @@ export default async function SupplierOverviewPage({
                 <CardTitle>Conversion</CardTitle>
                 <CardDescription>
                   Visitors who ordered ÷ all visitors ·{" "}
-                  {DASHBOARD_RANGE_LABELS[range].toLowerCase()}
+                  {rangeLabel(range, true)}
                 </CardDescription>
               </CardHeader>
               <CardContent>

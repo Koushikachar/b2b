@@ -18,7 +18,7 @@ import { getAuthUser } from "@/lib/auth/session";
 import { LOGIN_PATH } from "@/lib/auth/paths";
 import { getSupplierContext } from "@/lib/auth/guard";
 import {
-  DASHBOARD_RANGE_LABELS,
+  rangeLabel,
   parseDashboardRange,
 } from "@/lib/supplier/analytics";
 import { getTrafficAnalytics } from "@/lib/supplier/traffic-analytics";
@@ -66,7 +66,7 @@ export default async function TrafficAnalyticsPage({
         <div>
           <h1 className="text-xl font-bold tracking-tight">Traffic analytics</h1>
           <p className="text-sm text-muted-foreground">
-            {DASHBOARD_RANGE_LABELS[range]} · customers and guests of this shop; your team is not counted
+            {rangeLabel(range)} · customers and guests of this shop; your team is not counted
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">

@@ -11,7 +11,7 @@ import { LOGIN_PATH } from "@/lib/auth/paths";
 import { getAuthUser } from "@/lib/auth/session";
 import { BUYER_QUESTIONS } from "@/lib/buyer/questions";
 import { createClient } from "@/lib/supabase/server";
-import { DASHBOARD_RANGE_LABELS, parseDashboardRange, resolveRangeBounds } from "@/lib/supplier/analytics";
+import { rangeLabel, parseDashboardRange, resolveRangeBounds } from "@/lib/supplier/analytics";
 import { getDashboardStore } from "@/lib/supplier/dashboard-store";
 import { allCustomers, getInterestPeople, getQuestionPeople, type InterestPerson, type QuestionPerson } from "@/lib/supplier/interest-analytics";
 import { OTHER_INTEREST, getInterestOptions } from "@/shops/shared/interests";
@@ -58,7 +58,7 @@ export default async function InterestAnalyticsPage({ searchParams }: { searchPa
         <div>
           <h1 className="text-xl font-bold tracking-tight">What customers sell</h1>
           <p className="text-sm text-muted-foreground">
-            {DASHBOARD_RANGE_LABELS[range]} · {SHOPS[store.slug].label} · answers to “Which products do you sell most?”
+            {rangeLabel(range)} · {SHOPS[store.slug].label} · answers to “Which products do you sell most?”
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">

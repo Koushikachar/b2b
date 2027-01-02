@@ -4,7 +4,7 @@ vi.mock("@/lib/storefront", () => ({ fetchCustomerPriceMap: vi.fn() }))
 vi.mock("@/lib/supplier/interest-analytics", () => ({ allCustomers: vi.fn() }))
 
 import type { CustomerPrices } from "@/lib/pricing"
-import { cartReminder } from "@/lib/supplier/cart-reminder"
+import { cartReminder, reachedMinimum } from "@/lib/supplier/cart-reminder"
 import { groupCarts, type CartRow } from "@/lib/supplier/open-carts"
 
 const price = (customer_price: number): CustomerPrices => ({
@@ -27,6 +27,13 @@ it("makes one cart per customer with today's prices, newest first", () => {
   expect(carts[1]).toMatchObject({ customerId: "page-1", name: "Anu Rao", phone: "9876543210", value: 300, updatedAt: "2026-12-30", marketing: true })
   expect(carts[0]).toMatchObject({ customerId: null, name: null, value: 50, marketing: false, items: [{ title: "Box — Large", image: null }] })
   expect(carts[1].items.map((item) => item.image)).toEqual([null, "mug.webp", null])
+})
+
+it("counts only products that can still be ordered towards the minimum order", () => {
+  // Value 300, of which the sold out Lamp is 100.
+  expect(carts[1].orderable).toBe(200)
+  expect(reachedMinimum(carts[1], 200)).toBe(true)
+  expect(reachedMinimum(carts[1], 201)).toBe(false)
 })
 
 it("reminds only about products that can still be ordered", () => {

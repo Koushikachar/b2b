@@ -6,6 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { UserIcon, WhatsappIcon } from "@hugeicons/core-free-icons"
 import { ProductImage } from "@/components/storefront/product-image"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty"
@@ -15,7 +16,7 @@ import { formatDateMed, formatMoney } from "@/lib/format"
 import { publicImageUrl } from "@/lib/storage"
 import { whatsappContactLink } from "@/lib/orders/whatsapp-link"
 import { customerLabel } from "@/lib/supplier/customers"
-import { cartReminder } from "@/lib/supplier/cart-reminder"
+import { cartReminder, reachedMinimum } from "@/lib/supplier/cart-reminder"
 import type { OpenCart } from "@/lib/supplier/open-carts"
 
 const PAGE = 25
@@ -23,15 +24,42 @@ const PAGE = 25
 const WIDE = 10
 const NARROW = 6
 
-/** Who has what in their cart, with a WhatsApp reminder the team member sends themselves. */
-export function OpenCarts({ carts, shop, credits, cartUrl }: { carts: OpenCart[]; shop: string; credits: boolean; cartUrl: string }) {
+type Part = "all" | "reached" | "below"
+
+/** "15:40", the same on the server and in every browser. */
+const timeIn = (value: string) => new Date(value).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })
+
+/**
+ * Who has what in their cart, or in a checkout they started, with a WhatsApp reminder the team
+ * member sends themselves.
+ */
+export function OpenCarts({ carts, shop, credits, cartUrl, minimum, checkouts = false }: {
+  carts: OpenCart[]
+  shop: string
+  credits: boolean
+  cartUrl: string
+  /** The shop's minimum order; 0 = none, so there is nothing to filter. */
+  minimum: number
+  /** A list of started checkouts instead of open carts. */
+  checkouts?: boolean
+}) {
+  const [part, setPart] = useState<Part>("all")
+  const [ordered, setOrdered] = useState("")
   const [query, setQuery] = useState("")
   const [sort, setSort] = useState("newest")
   const [shown, setShown] = useState(PAGE)
   const [opened, setOpened] = useState<string[]>([])
   const money = (value: number) => formatMoney(value, credits)
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const reached = carts.filter((cart) => reachedMinimum(cart, minimum)).length
+  const parts: [Part, string, number][] = [
+    ["all", checkouts ? "All checkouts" : "All carts", carts.length],
+    ["reached", `Minimum reached (${money(minimum)} or more)`, reached],
+    ["below", `Below ${money(minimum)}`, carts.length - reached],
+  ]
   const rows = carts.filter((cart) => {
+    if (part !== "all" && reachedMinimum(cart, minimum) !== (part === "reached")) return false
+    if (ordered && Boolean(cart.orderReference) !== (ordered === "yes")) return false
     const text = `${cart.name ?? ""} ${cart.phone ?? ""} ${cart.city ?? ""} ${cart.items.map((item) => `${item.title} ${item.sku ?? ""}`).join(" ")}`.toLowerCase()
     return words.every((word) => text.includes(word))
   })
@@ -39,10 +67,28 @@ export function OpenCarts({ carts, shop, credits, cartUrl }: { carts: OpenCart[]
 
   return (
     <div className="flex flex-col gap-3">
+      {minimum > 0 ? (
+        <div role="group" aria-label="Minimum order" className="flex flex-wrap gap-1.5">
+          {parts.map(([key, text, count]) => (
+            <Button
+              key={key}
+              size="sm"
+              variant={part === key ? "default" : "outline"}
+              aria-pressed={part === key}
+              onClick={() => {
+                setPart(key)
+                setShown(PAGE)
+              }}
+            >
+              {text} <span className="tabular-nums">· {count}</span>
+            </Button>
+          ))}
+        </div>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         <Input
           type="search"
-          aria-label="Search carts"
+          aria-label={checkouts ? "Search checkouts" : "Search carts"}
           placeholder="Search name, mobile, product…"
           value={query}
           onChange={(e) => {
@@ -51,26 +97,40 @@ export function OpenCarts({ carts, shop, credits, cartUrl }: { carts: OpenCart[]
           }}
           className="min-w-48 flex-1 sm:max-w-xs"
         />
-        <NativeSelect aria-label="Sort carts" value={sort} onChange={(e) => setSort(e.target.value)}>
+        <NativeSelect aria-label="Order of the list" value={sort} onChange={(e) => setSort(e.target.value)}>
           <NativeSelectOption value="newest">Newest first</NativeSelectOption>
           <NativeSelectOption value="value">Highest value first</NativeSelectOption>
         </NativeSelect>
+        {checkouts ? (
+          <NativeSelect
+            aria-label="Ordered or not"
+            value={ordered}
+            onChange={(e) => {
+              setOrdered(e.target.value)
+              setShown(PAGE)
+            }}
+          >
+            <NativeSelectOption value="">Ordered or not</NativeSelectOption>
+            <NativeSelectOption value="no">Not ordered</NativeSelectOption>
+            <NativeSelectOption value="yes">Ordered</NativeSelectOption>
+          </NativeSelect>
+        ) : null}
       </div>
       {rows.length === 0 ? (
         <Empty>
-          <EmptyTitle>No cart matches</EmptyTitle>
-          <EmptyDescription>Try another name, number or product.</EmptyDescription>
+          <EmptyTitle>{checkouts ? "No checkout matches" : "No cart matches"}</EmptyTitle>
+          <EmptyDescription>Try another filter, name, number or product.</EmptyDescription>
         </Empty>
       ) : (
         <ul className="flex flex-col gap-3">
           {rows.slice(0, shown).map((cart) => {
-            const all = opened.includes(cart.buyerId)
+            const all = opened.includes(cart.key)
             const label = customerLabel({ name: cart.name ?? "Name not added", phone: cart.phone ?? "" })
             const name = cart.name && cart.name !== "Name not added" ? cart.name : null
             // Nothing to remind about when every product has sold out.
             const link = cart.items.some((item) => item.inStock) ? whatsappContactLink(cart.phone, cartReminder(cart, shop, money, cartUrl)) : null
             return (
-              <li key={cart.buyerId}>
+              <li key={cart.key}>
                 <Card className="gap-4! [--card-spacing:--spacing(4)]">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-(--card-spacing)">
                     <div className="flex min-w-0 flex-1 basis-52 items-center gap-3">
@@ -92,10 +152,13 @@ export function OpenCarts({ carts, shop, credits, cartUrl }: { carts: OpenCart[]
                     <div className="sm:text-right">
                       <p className="text-lg leading-6 font-bold tabular-nums">{money(Math.round(cart.value))}</p>
                       <p className="text-sm text-muted-foreground">
-                        {cart.items.length} {cart.items.length === 1 ? "product" : "products"} · {formatDateMed(cart.updatedAt)}
+                        {cart.items.length} {cart.items.length === 1 ? "product" : "products"} · {formatDateMed(cart.updatedAt)}{checkouts ? `, ${timeIn(cart.updatedAt)}` : null}
                       </p>
                     </div>
-                    {!cart.marketing ? (
+                    {checkouts ? (
+                      <Badge variant={cart.orderReference ? "success" : "warning"}>{cart.orderReference ? `Ordered ${cart.orderReference}` : "Not ordered"}</Badge>
+                    ) : null}
+                    {cart.orderReference ? null : !cart.marketing ? (
                       <span className="text-sm text-muted-foreground">Does not want messages</span>
                     ) : link ? (
                       <Button
@@ -131,7 +194,7 @@ export function OpenCarts({ carts, shop, credits, cartUrl }: { carts: OpenCart[]
                     <button
                       type="button"
                       aria-expanded={all}
-                      onClick={() => setOpened((now) => (all ? now.filter((id) => id !== cart.buyerId) : [...now, cart.buyerId]))}
+                      onClick={() => setOpened((now) => (all ? now.filter((id) => id !== cart.key) : [...now, cart.key]))}
                       className={`mx-(--card-spacing) min-h-6 self-start text-sm font-semibold text-brand-700 hover:underline ${cart.items.length <= WIDE ? "xl:hidden" : ""}`}
                     >
                       {all ? "Show less" : `Show all ${cart.items.length} products`}
