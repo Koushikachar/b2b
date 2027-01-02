@@ -151,9 +151,10 @@ export function CartLineControls({
           toast.add({ type: "error", title: result.message });
         } else {
           announceCartCount(result.cartCount);
+          // Only when it worked: without a connection this would leave the page.
+          router.refresh();
         }
         onSaving(cartItemId, false);
-        router.refresh();
       });
   }
 
