@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { announceCartCount } from "@/lib/cart-count-event";
 import { removeFromCart, updateCartQty } from "@/lib/buyer/cart-actions";
 import { parseQuantityInput } from "@/lib/buyer/cart";
 
@@ -30,10 +32,11 @@ export function CartLineControls({
   /** What the cart shows now, a change still being saved included. */
   quantity: number;
   moq: number;
-  /** Shows a quantity at once (0 = removed); null goes back to the saved one. */
-  onChange: (cartItemId: string, quantity: number | null) => void;
+  /** Shows a quantity at once; 0 = removed. */
+  onChange: (cartItemId: string, quantity: number) => void;
   onSaving: (cartItemId: string, busy: boolean) => void;
 }) {
+  const router = useRouter();
   const [error, setError] = useState("");
   // The stepper never goes below the line's MOQ; only Remove deletes a line.
   const floor = Math.max(1, moq);
@@ -41,6 +44,8 @@ export function CartLineControls({
 
   const timerRef = useRef<number | null>(null);
   const targetRef = useRef<number>(quantity);
+  /** The last quantity the server accepted: what a failed change goes back to. */
+  const savedRef = useRef<number>(quantity);
   const inFlightRef = useRef(false);
   const removedRef = useRef(false);
 
@@ -58,7 +63,6 @@ export function CartLineControls({
       fd.set("cartItemId", cartItemId);
       fd.set("quantity", String(value));
       inFlightRef.current = true;
-      // The new cart comes back with the answer (revalidatePath in the action).
       const result = await updateCartQty({ ok: true, message: "" }, fd).catch(() => ({ ok: false, message: NOT_SAVED }));
       inFlightRef.current = false;
       // Removed meanwhile: the removal has the last word.
@@ -67,17 +71,20 @@ export function CartLineControls({
         if (timerRef.current) window.clearTimeout(timerRef.current);
         timerRef.current = null;
         setError(result.message);
-        onChange(cartItemId, null);
+        onChange(cartItemId, savedRef.current);
         onSaving(cartItemId, false);
         return;
       }
+      savedRef.current = value;
       // A click still waiting saves itself and ends the "saving" state.
       if (timerRef.current) return;
       // Clicks that landed meanwhile: save the newest quantity, the one on screen.
       if (targetRef.current !== value) return run(targetRef.current);
       onSaving(cartItemId, false);
+      // Coupon and item count are worked out by the server.
+      router.refresh();
     },
-    [cartItemId, onChange, onSaving],
+    [cartItemId, onChange, onSaving, router],
   );
 
   // Leaving the page within the delay still saves what was on screen.
@@ -136,14 +143,17 @@ export function CartLineControls({
     // says so: this row, with its own error text, is no longer there.
     onChange(cartItemId, 0);
     void removeFromCart({ ok: true, message: "" }, fd)
-      .catch(() => ({ ok: false, message: NOT_SAVED }))
+      .catch(() => ({ ok: false, message: NOT_SAVED, cartCount: undefined }))
       .then((result) => {
         if (!result.ok) {
           removedRef.current = false;
-          onChange(cartItemId, null);
+          onChange(cartItemId, savedRef.current);
           toast.add({ type: "error", title: result.message });
+        } else {
+          announceCartCount(result.cartCount);
         }
         onSaving(cartItemId, false);
+        router.refresh();
       });
   }
 

@@ -1,7 +1,7 @@
 "use client"
 
 import { ShopLink } from "@/components/storefront/shop-link"
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -22,6 +22,7 @@ import {
   CartCouponBox,
   type AppliedCoupon,
 } from "@/components/storefront/cart-coupon-box"
+import { onGuestAdd } from "@/lib/cart-count-event"
 import { GUEST_CART_LOGIN } from "@/lib/guest-cart"
 import { CartLineControls } from "./cart-line-controls"
 
@@ -77,25 +78,14 @@ export function CartGroups({
     []
   )
 
-  // Quantities tapped but not back from the server yet (0 = removed): priced here with the
-  // server's own rules, so the totals move with the tap.
+  // Quantities changed on this page (0 = removed), priced here with the server's own rules, so the
+  // totals move with the tap. They stay after saving: when changes follow each other quickly, an
+  // older copy of the cart can arrive last and would bring the old numbers back.
   const [changed, setChanged] = useState<Record<string, number>>({})
   const [saving, setSaving] = useState<string[]>([])
-  const [seen, setSeen] = useState(groups)
-  if (seen !== groups) {
-    // The server's cart is here: forget every change it already holds.
-    setSeen(groups)
-    const held = new Map(groups.flatMap((group) => group.lines.map((line) => [line.cartItemId, line.quantity] as const)))
-    setChanged((now) => Object.fromEntries(Object.entries(now).filter(([id, quantity]) => held.has(id) && held.get(id) !== quantity)))
-  }
-  const onChange = useCallback((id: string, quantity: number | null) => {
-    setChanged((now) => {
-      const next = { ...now }
-      if (quantity === null) delete next[id]
-      else next[id] = quantity
-      return next
-    })
-  }, [])
+  const onChange = useCallback((id: string, quantity: number) => setChanged((now) => ({ ...now, [id]: quantity })), [])
+  // A guest's line has its product's id: added again, a removed product is back.
+  useEffect(() => onGuestAdd(() => setChanged((now) => Object.fromEntries(Object.entries(now).filter(([, quantity]) => quantity > 0)))), [])
   const onSaving = useCallback((id: string, busy: boolean) => {
     setSaving((now) => (busy ? [...new Set([...now, id])] : now.filter((other) => other !== id)))
   }, [])
